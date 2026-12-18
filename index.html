@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#0D473B" id="metaThemeColor">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230D473B'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23E2F0D9' stroke-opacity='.38' stroke-width='2.4'/%3E%3Cpath d='M32 4v6M32 54v6M4 32h6M54 32h6' stroke='%23E2F0D9' stroke-opacity='.62' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpolygon points='47,17 36.5,36.5 27.5,27.5' fill='%2334D399'/%3E%3Cpolygon points='17,47 27.5,27.5 36.5,36.5' fill='%23FAF9F5'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%230D473B' stroke='%23FAF9F5' stroke-width='2'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#1B4332" id="metaThemeColor">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231B4332'/%3E%3Ccircle cx='32' cy='32' r='24' fill='none' stroke='%23EAE2D2' stroke-opacity='.45' stroke-width='2.2'/%3E%3Cpath d='M32 4v6M32 54v6M4 32h6M54 32h6' stroke='%23FAF6EE' stroke-opacity='.72' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpolygon points='49,15 36.2,36.2 27.8,27.8' fill='%2352B788'/%3E%3Cpolygon points='15,49 27.8,27.8 36.2,36.2' fill='%23EAE2D2'/%3E%3Cpath d='M32 17L35.4 28.6L47 32L35.4 35.4L32 47L28.6 35.4L17 32L28.6 28.6Z' fill='%23FAF6EE' stroke='%231B4332' stroke-width='1.6' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='32' r='3.1' fill='%231B4332'/%3E%3C/svg%3E">
   <script>
     (function () {
       try {
@@ -13,7 +13,7 @@
         var theme = (saved === 'dark' || saved === 'light') ? saved : (prefersDark ? 'dark' : 'light');
         document.documentElement.setAttribute('data-theme', theme);
         var meta = document.getElementById('metaThemeColor');
-        if (meta) meta.setAttribute('content', theme === 'dark' ? '#0C1211' : '#0D473B');
+        if (meta) meta.setAttribute('content', theme === 'dark' ? '#102019' : '#1B4332');
       } catch (e) {}
     })();
   </script>
@@ -22,25 +22,25 @@
   <style>
     :root {
       color-scheme: light;
-      --bg-main: #F6F7F2;
-      --surface-white: #FFFFFF;
+      --bg-main: #FAF6EE;
+      --surface-white: #FFFDF8;
       --surface-elevated: #FFFFFF;
-      --surface-subtle: #FAF9F5;
-      --surface-muted: #F3F4F6;
-      --usm-green: #0D473B;
-      --usm-green-light: #165B4C;
-      --usm-green-text: #0D473B;
-      --brand-accent: #10B981;
-      --usm-mint: #E2F0D9;
-      --soft-green-bg: #E6F0EC;
-      --soft-green-border: #DFE8E1;
-      --accent-cream: #FAF9F5;
-      --border-color: #E2E4DC;
-      --divider-soft: #F3F4F6;
-      --text-main: #1C2826;
-      --text-secondary: #374151;
-      --text-subtle: #4B5563;
-      --text-muted: #66706E;
+      --surface-subtle: #F2ECE0;
+      --surface-muted: #EBE3D5;
+      --usm-green: #1B4332;
+      --usm-green-light: #2D6A4F;
+      --usm-green-text: #1B4332;
+      --brand-accent: #40916C;
+      --usm-mint: #E6EFE6;
+      --soft-green-bg: #E6EFE8;
+      --soft-green-border: #C9D8CC;
+      --accent-cream: #F2ECE0;
+      --border-color: #D8CFC0;
+      --divider-soft: #E8E0D2;
+      --text-main: #1B4332;
+      --text-secondary: #2D4A3E;
+      --text-subtle: #415F53;
+      --text-muted: #52796F;
       --danger-bg: #FDE8E8;
       --danger-text: #9B1C1C;
       --warn-bg: #FEF3C7;
@@ -65,16 +65,16 @@
       --sim-row-border: #F3E8FF;
       --sim-btn-bg: #E9D5FF;
       --sim-btn-hover: #D8B4FE;
-      --btn-sec-bg: #E5E7EB;
-      --btn-sec-hover: #D1D5DB;
-      --btn-sec-text: #374151;
-      --pill-bg: #F4F7F4;
-      --tabs-bg: #F2F4EF;
-      --dropzone-bg: #F4F8F5;
-      --strength-off: #E5E7EB;
-      --card-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
-      --card-hover-shadow: 0 4px 12px rgba(13, 71, 59, 0.08);
-      --badge-mat070: #0D473B;
+      --btn-sec-bg: #EAE3D5;
+      --btn-sec-hover: #DDD3C1;
+      --btn-sec-text: #1B4332;
+      --pill-bg: #F2ECE0;
+      --tabs-bg: #ECE4D6;
+      --dropzone-bg: #F3EFE4;
+      --strength-off: #E0D8C8;
+      --card-shadow: 0 2px 6px rgba(27, 67, 50, 0.05);
+      --card-hover-shadow: 0 6px 16px rgba(27, 67, 50, 0.11);
+      --badge-mat070: #1B4332;
       --badge-mat061: #6B46C1;
       --badge-fis111: #059669;
       --badge-inf129: #D97706;
@@ -84,25 +84,25 @@
 
     html[data-theme="dark"] {
       color-scheme: dark;
-      --bg-main: #0C1211;
-      --surface-white: #141E1C;
-      --surface-elevated: #1A2724;
-      --surface-subtle: #111A18;
-      --surface-muted: #1E2C29;
-      --usm-green: #0F5A4A;
-      --usm-green-light: #17735F;
-      --usm-green-text: #6EE7B7;
-      --brand-accent: #34D399;
-      --usm-mint: #153429;
-      --soft-green-bg: #17332B;
-      --soft-green-border: #285245;
-      --accent-cream: #1B2825;
-      --border-color: #263834;
-      --divider-soft: #22312E;
-      --text-main: #EBF2F0;
-      --text-secondary: #C8D6D2;
-      --text-subtle: #A7B9B4;
-      --text-muted: #93A7A2;
+      --bg-main: #102019;
+      --surface-white: #172C23;
+      --surface-elevated: #1F382D;
+      --surface-subtle: #13251D;
+      --surface-muted: #213A2F;
+      --usm-green: #2D6A4F;
+      --usm-green-light: #40916C;
+      --usm-green-text: #74C69D;
+      --brand-accent: #52B788;
+      --usm-mint: #1D3B2E;
+      --soft-green-bg: #1E3B2E;
+      --soft-green-border: #2F5644;
+      --accent-cream: #20392E;
+      --border-color: #264236;
+      --divider-soft: #213A2F;
+      --text-main: #F4EDE1;
+      --text-secondary: #DED5C5;
+      --text-subtle: #BEB5A5;
+      --text-muted: #95B8A6;
       --danger-bg: #3A1A1D;
       --danger-text: #FCA5A5;
       --warn-bg: #382B10;
@@ -127,16 +127,16 @@
       --sim-row-border: #32214A;
       --sim-btn-bg: #3B265C;
       --sim-btn-hover: #4C3175;
-      --btn-sec-bg: #22312E;
-      --btn-sec-hover: #2C3F3B;
-      --btn-sec-text: #E2ECE9;
-      --pill-bg: #182924;
-      --tabs-bg: #0F1816;
-      --dropzone-bg: #12211D;
-      --strength-off: #263834;
-      --card-shadow: 0 2px 6px rgba(0, 0, 0, 0.32);
-      --card-hover-shadow: 0 6px 18px rgba(0, 0, 0, 0.48);
-      --badge-mat070: #126150;
+      --btn-sec-bg: #223B30;
+      --btn-sec-hover: #2C4C3E;
+      --btn-sec-text: #F4EDE1;
+      --pill-bg: #1D362B;
+      --tabs-bg: #0E1C16;
+      --dropzone-bg: #162B22;
+      --strength-off: #264236;
+      --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.34);
+      --card-hover-shadow: 0 6px 18px rgba(0, 0, 0, 0.50);
+      --badge-mat070: #2D6A4F;
       --badge-personal: #475569;
     }
 
@@ -749,10 +749,10 @@
       padding: 1.25rem;
       overflow-y: auto;
       background:
-        radial-gradient(circle at 15% 20%, rgba(74, 222, 128, 0.22), transparent 42%),
-        radial-gradient(circle at 85% 80%, rgba(16, 185, 129, 0.18), transparent 45%),
-        radial-gradient(circle at 50% 0%, rgba(226, 240, 217, 0.12), transparent 50%),
-        linear-gradient(155deg, #06211B 0%, #0B3A30 48%, #115445 100%);
+        radial-gradient(circle at 15% 20%, rgba(82, 183, 136, 0.22), transparent 42%),
+        radial-gradient(circle at 85% 80%, rgba(45, 106, 79, 0.28), transparent 45%),
+        radial-gradient(circle at 50% 0%, rgba(244, 237, 225, 0.14), transparent 50%),
+        linear-gradient(155deg, #0E231A 0%, #173B2C 48%, #24553F 100%);
     }
     .auth-gate::before {
       content: "";
@@ -790,14 +790,14 @@
       width: 64px;
       height: 64px;
       border-radius: 18px;
-      background: linear-gradient(135deg, #0D473B, #16725E);
+      background: linear-gradient(135deg, #1B4332, #2D6A4F);
       color: #FFFFFF;
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 2rem;
       font-weight: 800;
-      box-shadow: 0 12px 24px rgba(13, 71, 59, 0.28);
+      box-shadow: 0 12px 24px rgba(27, 67, 50, 0.28);
       margin-bottom: 0.65rem;
     }
     .auth-brand-title {
@@ -856,7 +856,7 @@
     .auth-tab-btn.active {
       background: var(--surface-elevated);
       color: var(--usm-green-text);
-      box-shadow: 0 2px 8px rgba(13, 71, 59, 0.1);
+      box-shadow: 0 2px 8px rgba(27, 67, 50, 0.12);
     }
 
     .auth-pass-wrap {
@@ -1065,11 +1065,11 @@
       box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
     }
     html[data-theme="dark"] .auth-bento-card {
-      border-color: rgba(52, 211, 153, 0.22);
+      border-color: rgba(82, 183, 136, 0.24);
       box-shadow: 0 28px 60px rgba(0, 0, 0, 0.58);
     }
     html[data-theme="dark"] .auth-logo-md {
-      background: linear-gradient(135deg, #0F5A4A, #1B876F);
+      background: linear-gradient(135deg, #1F4D3A, #2D6A4F);
       box-shadow: 0 12px 24px rgba(0, 0, 0, 0.42);
     }
     html[data-theme="dark"] .auth-tab-btn.active {
@@ -1123,11 +1123,11 @@
       display: none;
       place-items: center;
       background:
-        radial-gradient(circle at 18% 22%, rgba(52, 211, 153, 0.22), transparent 44%),
-        radial-gradient(circle at 82% 78%, rgba(16, 185, 129, 0.18), transparent 46%),
-        radial-gradient(circle at 50% 0%, rgba(226, 240, 217, 0.12), transparent 50%),
-        linear-gradient(155deg, #06211B 0%, #0B3A30 48%, #115445 100%);
-      color: #FAF9F5;
+        radial-gradient(circle at 18% 22%, rgba(82, 183, 136, 0.22), transparent 44%),
+        radial-gradient(circle at 82% 78%, rgba(45, 106, 79, 0.28), transparent 46%),
+        radial-gradient(circle at 50% 0%, rgba(244, 237, 225, 0.14), transparent 50%),
+        linear-gradient(155deg, #0E231A 0%, #173B2C 48%, #24553F 100%);
+      color: #F4EDE1;
       opacity: 1;
       transition: opacity 0.55s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
       overflow: hidden;
@@ -1159,8 +1159,8 @@
       gap: 0.85rem;
     }
     .rumbo-dial-svg {
-      width: 204px;
-      height: 204px;
+      width: 248px;
+      height: 248px;
       overflow: visible;
     }
     .rumbo-dial-ticks line {
@@ -1182,9 +1182,9 @@
       stroke: url(#rumboTrailGrad);
       stroke-width: 6.5;
       stroke-linecap: round;
-      stroke-dasharray: 389.56;
-      stroke-dashoffset: 389.56;
-      filter: drop-shadow(0 0 11px rgba(52, 211, 153, 0.6));
+      stroke-dasharray: 427.26;
+      stroke-dashoffset: 427.26;
+      filter: drop-shadow(0 0 12px rgba(82, 183, 136, 0.62));
     }
     .rumbo-dial-needle-group {
       transform-box: view-box;
@@ -1193,7 +1193,7 @@
     }
     .rumbo-dial-glow-ring {
       fill: none;
-      stroke: #34D399;
+      stroke: #52B788;
       stroke-width: 2;
       opacity: 0;
       transform-box: fill-box;
@@ -1214,19 +1214,19 @@
       transform: translateY(14px);
     }
     .rumbo-intro-title {
-      font-size: 2.05rem;
+      font-size: 2.15rem;
       font-weight: 800;
       letter-spacing: -0.04em;
       line-height: 1.05;
-      color: #FAF9F5;
+      color: #F4EDE1;
     }
     .rumbo-intro-title span {
-      color: #34D399;
+      color: #52B788;
     }
     .rumbo-intro-sub {
       font-size: 0.8rem;
       font-weight: 600;
-      color: rgba(226, 240, 217, 0.8);
+      color: rgba(244, 237, 225, 0.82);
       letter-spacing: 0.08em;
       text-transform: uppercase;
       margin-top: 0.25rem;
@@ -1254,7 +1254,7 @@
     }
 
     @keyframes rumboTrailSweep {
-      0%   { stroke-dashoffset: 389.56; opacity: 0.25; }
+      0%   { stroke-dashoffset: 427.26; opacity: 0.25; }
       15%  { opacity: 1; }
       100% { stroke-dashoffset: 0; opacity: 0.9; }
     }
@@ -1285,8 +1285,8 @@
     }
 
     @media (max-width: 600px) {
-      .rumbo-dial-svg { width: 168px; height: 168px; }
-      .rumbo-intro-title { font-size: 1.75rem; }
+      .rumbo-dial-svg { width: 204px; height: 204px; }
+      .rumbo-intro-title { font-size: 1.85rem; }
     }
     @media (prefers-reduced-motion: reduce) {
       .rumbo-intro-overlay { display: none !important; }
@@ -1362,39 +1362,42 @@
       <svg class="rumbo-dial-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <linearGradient id="rumboTrailGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#34D399" stop-opacity="0.14"/>
-            <stop offset="55%" stop-color="#34D399" stop-opacity="0.92"/>
-            <stop offset="100%" stop-color="#FAF9F5" stop-opacity="1"/>
+            <stop offset="0%" stop-color="#52B788" stop-opacity="0.16"/>
+            <stop offset="55%" stop-color="#52B788" stop-opacity="0.92"/>
+            <stop offset="100%" stop-color="#FAF6EE" stop-opacity="1"/>
           </linearGradient>
         </defs>
         <g class="rumbo-dial-ticks">
-          <line class="tick-major" x1="100" y1="15" x2="100" y2="26"/>
-          <line x1="100" y1="16" x2="100" y2="22" transform="rotate(30 100 100)"/>
-          <line x1="100" y1="16" x2="100" y2="22" transform="rotate(60 100 100)"/>
-          <line class="tick-major" x1="100" y1="15" x2="100" y2="26" transform="rotate(90 100 100)"/>
-          <line x1="100" y1="16" x2="100" y2="22" transform="rotate(120 100 100)"/>
-          <line x1="100" y1="16" x2="100" y2="22" transform="rotate(150 100 100)"/>
-          <line class="tick-major" x1="100" y1="15" x2="100" y2="26" transform="rotate(180 100 100)"/>
-          <line x1="100" y1="16" x2="100" y2="22" transform="rotate(210 100 100)"/>
-          <line x1="100" y1="16" x2="100" y2="22" transform="rotate(240 100 100)"/>
-          <line class="tick-major" x1="100" y1="15" x2="100" y2="26" transform="rotate(270 100 100)"/>
-          <line x1="100" y1="16" x2="100" y2="22" transform="rotate(300 100 100)"/>
-          <line x1="100" y1="16" x2="100" y2="22" transform="rotate(330 100 100)"/>
+          <line class="tick-major" x1="100" y1="10" x2="100" y2="22"/>
+          <line x1="100" y1="11" x2="100" y2="18" transform="rotate(30 100 100)"/>
+          <line x1="100" y1="11" x2="100" y2="18" transform="rotate(60 100 100)"/>
+          <line class="tick-major" x1="100" y1="10" x2="100" y2="22" transform="rotate(90 100 100)"/>
+          <line x1="100" y1="11" x2="100" y2="18" transform="rotate(120 100 100)"/>
+          <line x1="100" y1="11" x2="100" y2="18" transform="rotate(150 100 100)"/>
+          <line class="tick-major" x1="100" y1="10" x2="100" y2="22" transform="rotate(180 100 100)"/>
+          <line x1="100" y1="11" x2="100" y2="18" transform="rotate(210 100 100)"/>
+          <line x1="100" y1="11" x2="100" y2="18" transform="rotate(240 100 100)"/>
+          <line class="tick-major" x1="100" y1="10" x2="100" y2="22" transform="rotate(270 100 100)"/>
+          <line x1="100" y1="11" x2="100" y2="18" transform="rotate(300 100 100)"/>
+          <line x1="100" y1="11" x2="100" y2="18" transform="rotate(330 100 100)"/>
         </g>
-        <circle class="rumbo-dial-base" cx="100" cy="100" r="62"/>
-        <circle class="rumbo-dial-trail" cx="100" cy="100" r="62" transform="rotate(-90 100 100)"/>
-        <circle class="rumbo-dial-glow-ring" cx="100" cy="100" r="62"/>
+        <circle class="rumbo-dial-base" cx="100" cy="100" r="68"/>
+        <circle class="rumbo-dial-trail" cx="100" cy="100" r="68" transform="rotate(-90 100 100)"/>
+        <circle class="rumbo-dial-glow-ring" cx="100" cy="100" r="68"/>
         <g class="rumbo-dial-needle-group">
-          <line x1="100" y1="100" x2="162" y2="100" stroke="#FAF9F5" stroke-width="2.6" stroke-linecap="round" opacity="0.9"/>
-          <circle cx="162" cy="100" r="4.6" fill="#FAF9F5"/>
+          <line x1="100" y1="100" x2="168" y2="100" stroke="#FAF6EE" stroke-width="2.6" stroke-linecap="round" opacity="0.92"/>
+          <circle cx="168" cy="100" r="5" fill="#FAF6EE"/>
         </g>
         <g class="rumbo-dial-core">
-          <circle cx="100" cy="100" r="36" fill="#0D473B" stroke="rgba(250,249,245,0.28)" stroke-width="2"/>
-          <circle cx="100" cy="100" r="24" fill="none" stroke="#E2F0D9" stroke-opacity="0.34" stroke-width="1.9"/>
-          <path d="M100 72v5M100 123v5M72 100h5M123 100h5" stroke="#E2F0D9" stroke-opacity="0.58" stroke-width="2" stroke-linecap="round"/>
-          <polygon points="116,84 105,105 95,95" fill="#34D399"/>
-          <polygon points="84,116 95,95 105,105" fill="#FAF9F5"/>
-          <circle cx="100" cy="100" r="4" fill="#0D473B" stroke="#FAF9F5" stroke-width="2"/>
+          <circle cx="100" cy="100" r="46" fill="#1B4332" stroke="rgba(250, 246, 238, 0.34)" stroke-width="2.2"/>
+          <g transform="translate(58.4 58.4) scale(1.3)">
+            <circle cx="32" cy="32" r="24" fill="none" stroke="#EAE2D2" stroke-opacity="0.45" stroke-width="2.2"/>
+            <path d="M32 4v6M32 54v6M4 32h6M54 32h6" stroke="#FAF6EE" stroke-opacity="0.72" stroke-width="2.4" stroke-linecap="round"/>
+            <polygon points="49,15 36.2,36.2 27.8,27.8" fill="#52B788"/>
+            <polygon points="15,49 27.8,27.8 36.2,36.2" fill="#EAE2D2"/>
+            <path d="M32 17 L35.4 28.6 L47 32 L35.4 35.4 L32 47 L28.6 35.4 L17 32 L28.6 28.6 Z" fill="#FAF6EE" stroke="#1B4332" stroke-width="1.6" stroke-linejoin="round"/>
+            <circle cx="32" cy="32" r="3.1" fill="#1B4332"/>
+          </g>
         </g>
       </svg>
       <div class="rumbo-intro-wordmark">
@@ -1411,11 +1414,12 @@
       <div class="auth-brand-center">
         <div class="auth-logo-md">
           <svg class="rumbo-mark-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <circle cx="32" cy="32" r="22" stroke="#E2F0D9" stroke-opacity="0.36" stroke-width="2.4"/>
-            <path d="M32 4v6M32 54v6M4 32h6M54 32h6" stroke="#E2F0D9" stroke-opacity="0.62" stroke-width="2.4" stroke-linecap="round"/>
-            <polygon points="47,17 36.5,36.5 27.5,27.5" fill="#34D399"/>
-            <polygon points="17,47 27.5,27.5 36.5,36.5" fill="#FAF9F5"/>
-            <circle cx="32" cy="32" r="4" fill="#0D473B" stroke="#FAF9F5" stroke-width="2"/>
+            <circle cx="32" cy="32" r="24" stroke="#EAE2D2" stroke-opacity="0.45" stroke-width="2.2"/>
+            <path d="M32 4v6M32 54v6M4 32h6M54 32h6" stroke="#FAF6EE" stroke-opacity="0.72" stroke-width="2.4" stroke-linecap="round"/>
+            <polygon points="49,15 36.2,36.2 27.8,27.8" fill="#52B788"/>
+            <polygon points="15,49 27.8,27.8 36.2,36.2" fill="#EAE2D2"/>
+            <path d="M32 17 L35.4 28.6 L47 32 L35.4 35.4 L32 47 L28.6 35.4 L17 32 L28.6 28.6 Z" fill="#FAF6EE" stroke="#1B4332" stroke-width="1.6" stroke-linejoin="round"/>
+            <circle cx="32" cy="32" r="3.1" fill="#1B4332"/>
           </svg>
         </div>
         <div class="auth-brand-title">rumbo<span>.</span></div>
@@ -1520,11 +1524,12 @@
       <button type="button" class="brand" onclick="navigate('dashboard')">
         <div class="brand-logo">
           <svg class="rumbo-mark-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <circle cx="32" cy="32" r="22" stroke="#E2F0D9" stroke-opacity="0.36" stroke-width="2.4"/>
-            <path d="M32 4v6M32 54v6M4 32h6M54 32h6" stroke="#E2F0D9" stroke-opacity="0.62" stroke-width="2.4" stroke-linecap="round"/>
-            <polygon points="47,17 36.5,36.5 27.5,27.5" fill="#34D399"/>
-            <polygon points="17,47 27.5,27.5 36.5,36.5" fill="#FAF9F5"/>
-            <circle cx="32" cy="32" r="4" fill="#0D473B" stroke="#FAF9F5" stroke-width="2"/>
+            <circle cx="32" cy="32" r="24" stroke="#EAE2D2" stroke-opacity="0.45" stroke-width="2.2"/>
+            <path d="M32 4v6M32 54v6M4 32h6M54 32h6" stroke="#FAF6EE" stroke-opacity="0.72" stroke-width="2.4" stroke-linecap="round"/>
+            <polygon points="49,15 36.2,36.2 27.8,27.8" fill="#52B788"/>
+            <polygon points="15,49 27.8,27.8 36.2,36.2" fill="#EAE2D2"/>
+            <path d="M32 17 L35.4 28.6 L47 32 L35.4 35.4 L32 47 L28.6 35.4 L17 32 L28.6 28.6 Z" fill="#FAF6EE" stroke="#1B4332" stroke-width="1.6" stroke-linejoin="round"/>
+            <circle cx="32" cy="32" r="3.1" fill="#1B4332"/>
           </svg>
         </div>
         <div>
@@ -1589,7 +1594,7 @@
     };
 
     const initialCatalogData = [
-      { id: 'MAT070', name: 'Introducción al Cálculo', sct: 6, bg: 'bg-mat070', hex: '#0D473B' },
+      { id: 'MAT070', name: 'Introducción al Cálculo', sct: 6, bg: 'bg-mat070', hex: '#1B4332' },
       { id: 'MAT061', name: 'Álgebra Lineal', sct: 6, bg: 'bg-mat061', hex: '#6B46C1' },
       { id: 'FIS111', name: 'Física General Mecánica', sct: 6, bg: 'bg-fis111', hex: '#059669' },
       { id: 'INF129', name: 'Introducción a la Programación', sct: 7, bg: 'bg-inf129', hex: '#D97706' },
@@ -1608,7 +1613,7 @@
         '2026-2': {
           name: '2026 - 2° Semestre',
           courses: [
-            { id: 'MAT070', name: 'Introducción al Cálculo', sct: 6, bg: 'bg-mat070', hex: '#0D473B' },
+            { id: 'MAT070', name: 'Introducción al Cálculo', sct: 6, bg: 'bg-mat070', hex: '#1B4332' },
             { id: 'MAT061', name: 'Álgebra Lineal', sct: 6, bg: 'bg-mat061', hex: '#6B46C1' },
             { id: 'FIS111', name: 'Física General Mecánica', sct: 6, bg: 'bg-fis111', hex: '#059669' },
             { id: 'INF129', name: 'Introducción a la Programación', sct: 7, bg: 'bg-inf129', hex: '#D97706' }
@@ -1797,7 +1802,7 @@
         authBtn.setAttribute('aria-pressed', String(isDark));
       }
       if (metaColor) {
-        metaColor.setAttribute('content', isDark ? '#0C1211' : '#0D473B');
+        metaColor.setAttribute('content', isDark ? '#102019' : '#1B4332');
       }
     }
 
@@ -1850,6 +1855,7 @@
       navigate(state.activeTab || 'dashboard', { preserveScroll: true });
       initFirestoreCatalog();
       updateAuthGateUI();
+      playRumboIntro(false);
     }
 
     function saveLocalCacheOnly() {
@@ -2510,7 +2516,7 @@
       const globalGradeVal = getSemGrades()[courseId]?.['global'] ?? '';
 
       container.innerHTML = `
-        <div class="card hero-card" style="background-color: ${safeHex(course.hex, '#0D473B')}">
+        <div class="card hero-card" style="background-color: ${safeHex(course.hex, '#1B4332')}">
           <div class="hero-header">
             <div>
               <span class="course-badge" style="background: rgba(255,255,255,0.2);">${escapeHtml(course.id)} · ${course.sct} SCT</span>
@@ -3925,7 +3931,7 @@
           '2026-2': {
             name: '2026 - 2° Semestre',
             courses: [
-              { id: 'MAT070', name: 'Introducción al Cálculo', sct: 6, bg: 'bg-mat070', hex: '#0D473B' },
+              { id: 'MAT070', name: 'Introducción al Cálculo', sct: 6, bg: 'bg-mat070', hex: '#1B4332' },
               { id: 'MAT061', name: 'Álgebra Lineal', sct: 6, bg: 'bg-mat061', hex: '#6B46C1' },
               { id: 'FIS111', name: 'Física General Mecánica', sct: 6, bg: 'bg-fis111', hex: '#059669' },
               { id: 'INF129', name: 'Introducción a la Programación', sct: 7, bg: 'bg-inf129', hex: '#D97706' }
@@ -4016,7 +4022,6 @@
     }
 
     // ============ INTRO DE ENTRADA OPCIÓN 2 (DIAL + ESTELA LÍQUIDA) ============
-    const INTRO_STORAGE_KEY = 'rumbo_intro_seen_v1';
     let introHasRunThisLoad = false;
     let introLeaveTimer = null;
     let introCleanupTimer = null;
@@ -4032,17 +4037,9 @@
         forceByUrl = new URLSearchParams(window.location.search).get('intro') === '1';
       } catch (e) {}
 
-      let seen = false;
-      try {
-        seen = localStorage.getItem(INTRO_STORAGE_KEY) === '1';
-      } catch (e) {}
-
-      if (reduced || (!force && !forceByUrl && (seen || introHasRunThisLoad))) return;
+      if (reduced || (!force && !forceByUrl && introHasRunThisLoad)) return;
 
       introHasRunThisLoad = true;
-      try {
-        if (!forceByUrl) localStorage.setItem(INTRO_STORAGE_KEY, '1');
-      } catch (e) {}
 
       clearTimeout(introLeaveTimer);
       clearTimeout(introCleanupTimer);
@@ -4065,9 +4062,13 @@
       }, 1450);
     }
 
+    window.addEventListener('pageshow', (e) => {
+      if (e.persisted) playRumboIntro(true);
+    });
+
     window.replayRumboIntro = function () {
       const gate = document.getElementById('authGateOverlay');
-      if (gate) gate.classList.remove('hidden');
+      if (gate && !window.currentUser && !window.guestMode) gate.classList.remove('hidden');
       playRumboIntro(true);
     };
 
@@ -4912,7 +4913,7 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
         importerParsedData = {
           sigla: String(parsed?.sigla || '').toUpperCase().replace(/[^A-Z0-9]/g, ''),
           sct: Number(parsed?.sct) || 6,
-          hex: '#0D473B',
+          hex: '#1B4332',
           evalGroups: Array.isArray(parsed?.evalGroups) ? parsed.evalGroups : []
         };
 
@@ -4956,7 +4957,7 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
           </div>
           <div class="form-group" style="margin:0;">
             <label class="form-label" for="impCourseHex">Color</label>
-            <input type="color" class="form-input" id="impCourseHex" value="${safeHex(importerParsedData.hex, '#0D473B')}" style="height:42px; padding:0.2rem;">
+            <input type="color" class="form-input" id="impCourseHex" value="${safeHex(importerParsedData.hex, '#1B4332')}" style="height:42px; padding:0.2rem;">
           </div>
         </div>
 
@@ -5028,7 +5029,7 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
       const name = (document.getElementById('impCourseName')?.value || '').trim();
       const sigla = (document.getElementById('impCourseSigla')?.value || '').toUpperCase().trim();
       const sct = parseInt(document.getElementById('impCourseSct')?.value, 10) || 6;
-      const hex = safeHex(document.getElementById('impCourseHex')?.value, '#0D473B');
+      const hex = safeHex(document.getElementById('impCourseHex')?.value, '#1B4332');
       const errBox = document.getElementById('impConfirmError');
       errBox.style.display = 'none';
 
