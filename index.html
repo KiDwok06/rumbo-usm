@@ -18,6 +18,8 @@
       --text-muted: #66706E;
       --danger-bg: #FDE8E8;
       --danger-text: #9B1C1C;
+      --warn-bg: #FEF3C7;
+      --warn-text: #92400E;
       --badge-mat070: #0D473B;
       --badge-mat061: #6B46C1;
       --badge-fis111: #059669;
@@ -27,18 +29,43 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
-    body { background-color: var(--bg-main); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; }
+    body { background-color: var(--bg-main); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
+
+    button { font-family: inherit; }
 
     header {
       background-color: var(--surface-white);
       border-bottom: 1px solid var(--border-color);
-      padding: 1rem 2rem;
+      padding: 0.85rem 1.75rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 0.75rem;
       position: sticky;
       top: 0;
-      z-index: 100;
+      z-index: 120;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      min-width: 0;
+    }
+
+    .menu-toggle {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+      background: var(--surface-white);
+      color: var(--usm-green);
+      font-size: 1.2rem;
+      cursor: pointer;
+      flex-shrink: 0;
     }
 
     .brand {
@@ -47,6 +74,10 @@
       gap: 0.75rem;
       cursor: pointer;
       text-decoration: none;
+      background: transparent;
+      border: none;
+      padding: 0;
+      text-align: left;
     }
     .brand-logo {
       background-color: var(--usm-green);
@@ -59,15 +90,36 @@
       justify-content: center;
       font-weight: 800;
       font-size: 1.2rem;
+      flex-shrink: 0;
     }
-    .brand-title { font-size: 1.4rem; font-weight: 800; color: var(--usm-green); letter-spacing: -0.5px; }
+    .brand-title { font-size: 1.4rem; font-weight: 800; color: var(--usm-green); letter-spacing: -0.5px; line-height: 1.1; }
     .brand-title span { color: #10B981; }
     .brand-sub { font-size: 0.75rem; color: var(--text-muted); font-weight: 500; }
 
-    .layout { display: flex; flex: 1; }
+    .header-actions {
+      display: flex;
+      gap: 0.65rem;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
 
-    sidebar {
+    .semester-select {
+      padding: 0.5rem 0.9rem;
+      border-radius: 20px;
+      border: 1px solid var(--border-color);
+      font-weight: 700;
+      font-size: 0.85rem;
+      background: white;
+      color: var(--text-main);
+      max-width: 240px;
+    }
+
+    .layout { display: flex; flex: 1; position: relative; }
+
+    aside.sidebar {
       width: 280px;
+      flex-shrink: 0;
       background-color: var(--surface-white);
       border-right: 1px solid var(--border-color);
       padding: 1.5rem;
@@ -76,8 +128,34 @@
       gap: 1.5rem;
     }
 
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      z-index: 105;
+    }
+    .sidebar-backdrop.open { display: block; }
+
     .nav-group { display: flex; flex-direction: column; gap: 0.4rem; }
-    .nav-label { font-size: 0.7rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.4rem; }
+    .nav-label { font-size: 0.7rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.4rem; display: flex; justify-content: space-between; align-items: center; }
+
+    .btn-icon-add {
+      background: #E6F0EC;
+      color: var(--usm-green);
+      border: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      font-size: 1.1rem;
+      font-weight: 800;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn-icon-add:hover { background: var(--usm-green); color: white; }
 
     .nav-btn {
       display: flex;
@@ -102,15 +180,22 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 0.5rem;
       padding: 0.6rem 0.8rem;
       border-radius: 8px;
       cursor: pointer;
       transition: background 0.2s;
       font-size: 0.85rem;
       font-weight: 600;
+      border: none;
+      background: transparent;
+      width: 100%;
+      text-align: left;
+      color: var(--text-main);
     }
     .course-nav-item:hover { background-color: var(--accent-cream); }
     .course-nav-item.active { background-color: #E6F0EC; color: var(--usm-green); }
+    .course-nav-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
     .course-badge {
       font-size: 0.7rem;
@@ -118,6 +203,8 @@
       border-radius: 6px;
       font-weight: 700;
       color: white;
+      flex-shrink: 0;
+      display: inline-block;
     }
     .bg-mat070 { background-color: var(--badge-mat070); }
     .bg-mat061 { background-color: var(--badge-mat061); }
@@ -126,7 +213,7 @@
     .bg-mat071 { background-color: var(--badge-mat071); }
     .bg-personal { background-color: var(--badge-personal); }
 
-    main { flex: 1; padding: 2rem; max-width: 1280px; margin: 0 auto; width: 100%; }
+    main { flex: 1; padding: 2rem; max-width: 1280px; margin: 0 auto; width: 100%; min-width: 0; }
 
     .card {
       background-color: var(--surface-white);
@@ -137,6 +224,21 @@
       box-shadow: 0 2px 4px rgba(0,0,0,0.02);
     }
 
+    .dashboard-course-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      cursor: pointer;
+      width: 100%;
+      text-align: left;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .dashboard-course-card:hover {
+      border-color: var(--usm-green);
+      box-shadow: 0 4px 12px rgba(13, 71, 59, 0.08);
+    }
+
     .hero-card {
       background-color: var(--usm-green);
       color: white;
@@ -145,35 +247,40 @@
       position: relative;
       overflow: hidden;
     }
-    .hero-header { display: flex; justify-content: space-between; align-items: flex-start; }
+    .hero-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
     .hero-title { font-size: 2rem; font-weight: 800; margin-bottom: 0.5rem; }
-    .hero-score-box { display: flex; align-items: baseline; gap: 0.5rem; margin: 1rem 0; }
+    .hero-score-box { display: flex; align-items: baseline; gap: 0.5rem; margin: 1rem 0; flex-wrap: wrap; }
     .hero-score { font-size: 4rem; font-weight: 800; line-height: 1; }
-    .hero-max { font-size: 1.2rem; opacity: 0.8; }
+    .hero-max { font-size: 1.1rem; opacity: 0.85; }
+    .hero-sub { font-size: 0.88rem; opacity: 0.9; margin-top: 0.35rem; }
 
     .status-pill {
       display: inline-flex;
       align-items: center;
       gap: 0.4rem;
-      padding: 0.4rem 1rem;
+      padding: 0.4rem 0.95rem;
       border-radius: 20px;
       font-size: 0.85rem;
       font-weight: 700;
+      white-space: nowrap;
     }
     .status-approved { background-color: #D1FAE5; color: #065F46; }
     .status-failed { background-color: #FEE2E2; color: #991B1B; }
     .status-inprogress { background-color: #FEF3C7; color: #92400E; }
+    .status-risk { background-color: #FFEDD5; color: #9A3412; }
 
     .rules-btn {
-      background: rgba(255,255,255,0.15);
-      border: 1px solid rgba(255,255,255,0.3);
+      background: rgba(255,255,255,0.18);
+      border: 1px solid rgba(255,255,255,0.35);
       color: white;
       padding: 0.5rem 1rem;
       border-radius: 10px;
       font-weight: 600;
       cursor: pointer;
       backdrop-filter: blur(5px);
+      white-space: nowrap;
     }
+    .rules-btn:hover { background: rgba(255,255,255,0.28); }
 
     .required-card {
       background-color: #FEFCE8;
@@ -183,24 +290,23 @@
       margin-bottom: 1.5rem;
     }
     .required-number {
-      font-size: 3.5rem;
+      font-size: 3.2rem;
       font-weight: 800;
       color: #854D0E;
-      line-height: 1;
-      margin: 0.5rem 0;
+      line-height: 1.05;
+      margin: 0.4rem 0;
     }
 
     .course-grid {
       display: grid;
-      grid-template-columns: 1fr 340px;
+      grid-template-columns: minmax(0, 1fr) 340px;
       gap: 1.5rem;
     }
-
-    @media (max-width: 992px) {
-      .course-grid { grid-template-columns: 1fr; }
+    .course-grid > div {
+      min-width: 0;
     }
 
-    .condition-card {
+    .condition-card, .global-card {
       background: white;
       border: 1px solid var(--border-color);
       border-radius: 14px;
@@ -211,22 +317,17 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 0.5rem;
       padding: 0.6rem 0;
       border-bottom: 1px solid #F3F4F6;
     }
     .condition-item:last-child { border-bottom: none; }
     .condition-text { font-size: 0.9rem; font-weight: 600; color: #374151; display: flex; align-items: center; gap: 0.5rem; }
-    .condition-tag { font-size: 0.8rem; font-weight: 700; padding: 0.25rem 0.6rem; border-radius: 12px; }
+    .condition-tag { font-size: 0.8rem; font-weight: 700; padding: 0.25rem 0.6rem; border-radius: 12px; white-space: nowrap; }
     .tag-pending { color: #854D0E; background: #FEF3C7; }
     .tag-passed { color: #065F46; background: #D1FAE5; }
+    .tag-failed { color: #991B1B; background: #FEE2E2; }
 
-    .global-card {
-      background: white;
-      border: 1px solid var(--border-color);
-      border-radius: 14px;
-      padding: 1.2rem;
-      margin-bottom: 1rem;
-    }
     .global-tag {
       display: inline-block;
       font-size: 0.75rem;
@@ -237,7 +338,8 @@
       border-radius: 8px;
       margin-bottom: 0.8rem;
     }
-    .global-desc { font-size: 0.85rem; color: #4B5563; line-height: 1.4; margin-bottom: 1rem; }
+    .global-tag.active { color: #065F46; background: #D1FAE5; }
+    .global-desc { font-size: 0.85rem; color: #4B5563; line-height: 1.45; margin-bottom: 1rem; }
     .global-input-box {
       border: 1px solid var(--border-color);
       border-radius: 10px;
@@ -251,22 +353,13 @@
       outline: none;
       font-size: 1.2rem;
       font-weight: 800;
-      width: 80px;
+      width: 90px;
       color: var(--text-main);
     }
 
-    .meta-card {
-      background: #F7F7F2;
-      border: 1px solid #E5E7EB;
-      border-radius: 14px;
-      padding: 1.2rem;
-    }
-    .meta-title { font-size: 0.95rem; font-weight: 800; color: #1F2937; margin-bottom: 0.4rem; }
-    .meta-desc { font-size: 0.85rem; color: #4B5563; line-height: 1.4; }
-
     .eval-group-header {
       background: #FAF9F5;
-      padding: 0.6rem 0.8rem;
+      padding: 0.65rem 1rem;
       font-weight: 800;
       font-size: 0.9rem;
       color: var(--usm-green);
@@ -277,12 +370,13 @@
       align-items: center;
     }
 
-    table { width: 100%; border-collapse: collapse; margin-bottom: 1.5rem; }
-    th { text-align: left; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); padding: 0.75rem 0.5rem; border-bottom: 2px solid var(--border-color); }
-    td { padding: 0.75rem 0.5rem; border-bottom: 1px solid var(--border-color); vertical-align: middle; }
-    
+    .table-responsive { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 0.75rem; min-width: 480px; }
+    th { text-align: left; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); padding: 0.75rem 0.75rem; border-bottom: 2px solid var(--border-color); }
+    td { padding: 0.75rem 0.75rem; border-bottom: 1px solid var(--border-color); vertical-align: middle; }
+
     .input-grade {
-      width: 80px;
+      width: 82px;
       padding: 0.5rem;
       border: 1px solid var(--border-color);
       border-radius: 8px;
@@ -290,36 +384,93 @@
       text-align: center;
       font-size: 0.95rem;
     }
+    .input-grade:focus, .input-date:focus, .global-input:focus {
+      outline: 2px solid var(--usm-green);
+      border-color: var(--usm-green);
+    }
+    .date-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      flex-wrap: nowrap;
+    }
     .input-date {
-      padding: 0.4rem;
+      padding: 0.4rem 0.5rem;
       border: 1px solid var(--border-color);
       border-radius: 6px;
       font-size: 0.85rem;
+      max-width: 150px;
     }
-    .btn-delete-date { background: none; border: none; color: #9CA3AF; cursor: pointer; font-size: 1rem; padding: 0.2rem; }
+    .btn-delete-date {
+      background: #F3F4F6;
+      border: none;
+      color: #6B7280;
+      cursor: pointer;
+      font-size: 0.85rem;
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .btn-delete-date:hover { background: var(--danger-bg); color: var(--danger-text); }
 
     .simulator-container { background: #FAF5FF; border: 1px solid #E9D5FF; border-radius: 14px; padding: 1.5rem; margin-top: 1.5rem; }
-    .simulator-title { font-size: 1.2rem; font-weight: 800; color: #581C87; margin-bottom: 0.3rem; }
+    .simulator-title { font-size: 1.1rem; font-weight: 800; color: #581C87; margin-bottom: 0.3rem; }
     .simulator-sub { font-size: 0.85rem; color: #6B21A8; margin-bottom: 1.2rem; }
     .simulator-controls { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
     .sim-select-group { display: flex; flex-direction: column; gap: 0.3rem; flex: 1; min-width: 180px; }
     .sim-select-label { font-size: 0.75rem; font-weight: 700; color: #6B21A8; text-transform: uppercase; }
-    .sim-select { padding: 0.6rem; border-radius: 8px; border: 1px solid #D8B4FE; background: white; font-weight: 600; font-size: 0.9rem; }
-    
-    .sim-row { display: flex; justify-content: space-between; align-items: center; padding: 0.8rem 1rem; background: white; border-radius: 10px; margin-bottom: 0.5rem; border: 1px solid #F3E8FF; }
-    .sim-grade { font-size: 1.3rem; font-weight: 800; color: #581C87; width: 60px; }
-    .sim-needed { font-size: 0.95rem; font-weight: 700; color: var(--text-main); }
-    .btn-try { background: #E9D5FF; color: #581C87; border: none; padding: 0.45rem 1.1rem; border-radius: 8px; font-weight: 700; cursor: pointer; }
+    .sim-select { padding: 0.6rem; border-radius: 8px; border: 1px solid #D8B4FE; background: white; font-weight: 600; font-size: 0.9rem; width: 100%; }
 
-    .cal-header-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
-    .cal-nav-btn { background: white; border: 1px solid var(--border-color); padding: 0.5rem 1rem; border-radius: 8px; font-weight: 700; cursor: pointer; color: var(--text-main); }
+    .sim-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.9rem;
+      padding: 0.85rem 1rem;
+      background: white;
+      border-radius: 10px;
+      margin-bottom: 0.5rem;
+      border: 1px solid #F3E8FF;
+      flex-wrap: wrap;
+    }
+    .sim-grade {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #581C87;
+      min-width: 56px;
+      flex-shrink: 0;
+    }
+    .sim-needed { font-size: 0.92rem; font-weight: 600; color: var(--text-main); flex: 1; min-width: 180px; }
+    .btn-try { background: #E9D5FF; color: #581C87; border: none; padding: 0.45rem 1rem; border-radius: 8px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+    .btn-try:hover { background: #D8B4FE; }
+
+    .cal-header-bar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+    .cal-nav-actions { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+    .cal-nav-btn { background: white; border: 1px solid var(--border-color); padding: 0.5rem 0.9rem; border-radius: 8px; font-weight: 700; cursor: pointer; color: var(--text-main); font-size: 0.85rem; }
     .cal-nav-btn:hover { background: var(--accent-cream); border-color: var(--usm-green); }
 
-    .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.5rem; margin-top: 1rem; }
-    .cal-day-header { text-align: center; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); padding: 0.5rem; }
-    .cal-day-cell { background: white; border: 1px solid var(--border-color); min-height: 90px; border-radius: 10px; padding: 0.4rem; cursor: pointer; transition: all 0.2s; }
+    .calendar-scroll { width: 100%; overflow-x: auto; padding-bottom: 0.25rem; }
+    .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(78px, 1fr)); gap: 0.5rem; margin-top: 0.5rem; min-width: 560px; }
+    .cal-day-header { text-align: center; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); padding: 0.4rem; }
+    .cal-day-cell {
+      background: white;
+      border: 1px solid var(--border-color);
+      min-height: 90px;
+      border-radius: 10px;
+      padding: 0.4rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+    }
     .cal-day-cell:hover { border-color: var(--usm-green); box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
-    .cal-day-cell.cal-day-empty { background: #FAF9F5; border-color: transparent; cursor: default; }
+    .cal-day-cell.cal-day-empty { background: #FAF9F5; border-color: transparent; cursor: default; pointer-events: none; }
     .cal-day-num { font-weight: 700; font-size: 0.85rem; margin-bottom: 0.3rem; color: var(--text-main); }
     .cal-event-tag { font-size: 0.65rem; font-weight: 700; color: white; padding: 0.2rem 0.4rem; border-radius: 4px; margin-bottom: 0.2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -327,30 +478,152 @@
     .filter-pill { padding: 0.4rem 0.9rem; border-radius: 20px; border: 1px solid var(--border-color); background: white; font-size: 0.8rem; font-weight: 700; cursor: pointer; color: var(--text-muted); }
     .filter-pill.active { background: var(--usm-green); color: white; border-color: var(--usm-green); }
 
-    .modal-overlay { position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center; z-index: 1000; opacity:0; pointer-events:none; transition: opacity 0.2s; }
-    .modal-overlay.open { opacity:1; pointer-events:auto; }
-    .modal-content { background: white; border-radius: 16px; padding: 2rem; max-width: 650px; width: 90%; max-height: 85vh; overflow-y: auto; }
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 1rem;
+      z-index: 1000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: auto; }
+    .modal-content {
+      background: white;
+      border-radius: 16px;
+      padding: 1.5rem;
+      max-width: 680px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
 
-    .prof-card { border: 1px solid var(--border-color); border-radius: 12px; padding: 1rem; margin-bottom: 0.75rem; display: flex; justify-content: space-between; align-items: center; }
+    .prof-card {
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1rem;
+      margin-bottom: 0.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
     .prof-name { font-weight: 700; color: var(--usm-green); }
     .prof-meta { font-size: 0.8rem; color: var(--text-muted); }
 
-    .btn-primary { background: var(--usm-green); color: white; border: none; padding: 0.75rem 1.5rem; border-radius: 10px; font-weight: 700; cursor: pointer; }
+    .btn-primary { background: var(--usm-green); color: white; border: none; padding: 0.65rem 1.25rem; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 0.9rem; }
     .btn-primary:hover { background: var(--usm-green-light); }
-    .btn-secondary { background: #E5E7EB; color: #374151; border: none; padding: 0.75rem 1.5rem; border-radius: 10px; font-weight: 700; cursor: pointer; }
-    .btn-danger { background: var(--danger-bg); color: var(--danger-text); border: none; padding: 0.5rem 1rem; border-radius: 8px; font-weight: 700; cursor: pointer; }
+    .btn-secondary { background: #E5E7EB; color: #374151; border: none; padding: 0.65rem 1.25rem; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 0.9rem; }
+    .btn-secondary:hover { background: #D1D5DB; }
+    .btn-danger { background: var(--danger-bg); color: var(--danger-text); border: none; padding: 0.5rem 0.9rem; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.85rem; }
 
-    .search-bar { width: 100%; padding: 0.75rem 1rem; border: 1px solid var(--border-color); border-radius: 10px; margin-bottom: 1.5rem; font-size: 0.95rem; }
+    .search-bar { width: 100%; padding: 0.75rem 1rem; border: 1px solid var(--border-color); border-radius: 10px; margin-bottom: 1.25rem; font-size: 0.95rem; }
 
-    .form-group { margin-bottom: 1.2rem; }
+    .form-group { margin-bottom: 1rem; }
     .form-label { display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.4rem; color: var(--text-main); }
-    .form-input, .form-select, .form-textarea { width: 100%; padding: 0.75rem; border: 1px solid var(--border-color); border-radius: 10px; font-size: 0.95rem; font-weight: 600; }
+    .form-input, .form-select, .form-textarea { width: 100%; padding: 0.65rem 0.75rem; border: 1px solid var(--border-color); border-radius: 10px; font-size: 0.92rem; font-weight: 600; background: white; }
+
+    .alert-box {
+      padding: 0.75rem 1rem;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+    }
+    .alert-error { background: var(--danger-bg); color: var(--danger-text); }
+    .alert-info { background: #E6F0EC; color: var(--usm-green); }
+    .alert-warn { background: var(--warn-bg); color: var(--warn-text); }
+
+    .builder-group {
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 0.9rem;
+      margin-bottom: 0.85rem;
+      background: #FAF9F5;
+    }
+    .builder-group-top {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+      margin-bottom: 0.65rem;
+      flex-wrap: wrap;
+    }
+    .builder-item-row {
+      display: grid;
+      grid-template-columns: 76px 1fr 90px 34px;
+      gap: 0.45rem;
+      align-items: center;
+      margin-bottom: 0.45rem;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      background: var(--usm-green);
+      color: white;
+      padding: 0.8rem 1.2rem;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.18);
+      z-index: 2000;
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: all 0.25s ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.error { background: #9B1C1C; }
+
+    @media (max-width: 992px) {
+      .course-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    @media (max-width: 900px) {
+      header { padding: 0.75rem 1rem; }
+      .menu-toggle { display: inline-flex; }
+      .brand-sub { display: none; }
+      .semester-select { max-width: 155px; font-size: 0.8rem; padding: 0.45rem 0.7rem; }
+
+      aside.sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 275px;
+        max-width: 82vw;
+        z-index: 130;
+        transform: translateX(-100%);
+        transition: transform 0.25s ease;
+        overflow-y: auto;
+        box-shadow: 4px 0 24px rgba(0,0,0,0.15);
+      }
+      aside.sidebar.open { transform: translateX(0); }
+
+      main { padding: 1rem; }
+      .hero-card { padding: 1.35rem; }
+      .hero-title { font-size: 1.45rem; }
+      .hero-score { font-size: 3rem; }
+      .required-number { font-size: 2.5rem; }
+      .dashboard-course-card { flex-direction: column; align-items: flex-start; }
+      .dashboard-course-card-right { width: 100%; display: flex; justify-content: space-between; align-items: center; text-align: left !important; }
+      .builder-item-row { grid-template-columns: 1fr 1fr; }
+    }
   </style>
 
   <!-- FIREBASE SDK (JS ES MODULES) -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-    import { getFirestore, collection, onSnapshot, addDoc, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+    import { getFirestore, collection, onSnapshot, setDoc, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBbbGZ1aBY7mK5OcbZQIz_gXUtGKp-5cUQ",
@@ -365,57 +638,75 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
+    const auth = getAuth(app);
 
     window.db = db;
-    window.fs = { collection, onSnapshot, addDoc, deleteDoc, doc };
+    window.auth = auth;
+    window.currentAdminUser = null;
+    window.fs = { collection, onSnapshot, setDoc, deleteDoc, doc };
+    window.fbAuth = { signInWithEmailAndPassword, signOut };
+
+    onAuthStateChanged(auth, (user) => {
+      window.currentAdminUser = user;
+      if (typeof window.onAdminAuthChange === 'function') {
+        window.onAdminAuthChange(user);
+      }
+    });
   </script>
 </head>
 <body>
 
   <header>
-    <a class="brand" onclick="navigate('dashboard')">
-      <div class="brand-logo">R</div>
-      <div>
-        <div class="brand-title">rumbo<span>.</span></div>
-        <div class="brand-sub">USM · San Joaquín</div>
-      </div>
-    </a>
-    <div style="display: flex; gap: 1rem; align-items: center;">
-      <select id="semesterSelect" onchange="changeSemester(this.value)" style="padding: 0.5rem 1rem; border-radius: 20px; border: 1px solid var(--border-color); font-weight: 700; background: white;">
-        <option value="2026-2">Semestre 2026 - 2°</option>
-      </select>
-      <button class="btn-secondary" style="font-size: 0.85rem; padding: 0.5rem 1rem;" onclick="promptAdminPassword()">⚙️ Administrador</button>
+    <div class="header-left">
+      <button type="button" class="menu-toggle" aria-label="Abrir menú" onclick="toggleSidebar()">☰</button>
+      <button type="button" class="brand" onclick="navigate('dashboard')">
+        <div class="brand-logo">R</div>
+        <div>
+          <div class="brand-title">rumbo<span>.</span></div>
+          <div class="brand-sub">USM · San Joaquín</div>
+        </div>
+      </button>
+    </div>
+    <div class="header-actions">
+      <select id="semesterSelect" class="semester-select" aria-label="Seleccionar semestre" onchange="changeSemester(this.value)"></select>
+      <button type="button" class="btn-secondary" id="adminHeaderBtn" style="font-size: 0.85rem; padding: 0.5rem 0.9rem;" onclick="openAdminAccess()">⚙️ Administrador</button>
     </div>
   </header>
 
   <div class="layout">
-    <sidebar>
+    <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeSidebar()"></div>
+    <aside class="sidebar" id="appSidebar">
       <div class="nav-group">
         <div class="nav-label">General</div>
-        <button class="nav-btn active" id="btn-nav-dashboard" onclick="navigate('dashboard')">📊 Mis Notas</button>
-        <button class="nav-btn" id="btn-nav-calendar" onclick="navigate('calendar')">📅 Calendario</button>
-        <button class="nav-btn" id="btn-nav-profs" onclick="navigate('profs')">👨‍🏫 Horarios de Consulta</button>
-        <button class="nav-btn" id="btn-nav-library" onclick="navigate('library')">📚 Biblioteca Semestres</button>
+        <button type="button" class="nav-btn active" id="btn-nav-dashboard" onclick="navigate('dashboard')">📊 Mis Notas</button>
+        <button type="button" class="nav-btn" id="btn-nav-calendar" onclick="navigate('calendar')">📅 Calendario</button>
+        <button type="button" class="nav-btn" id="btn-nav-profs" onclick="navigate('profs')">👨‍🏫 Horarios de Consulta</button>
+        <button type="button" class="nav-btn" id="btn-nav-library" onclick="navigate('library')">📚 Biblioteca Semestres</button>
       </div>
 
       <div class="nav-group">
-        <div class="nav-label" style="display: flex; justify-content: space-between; align-items: center;">
+        <div class="nav-label">
           <span>Mis Asignaturas</span>
-          <span style="cursor: pointer; color: var(--usm-green); font-size: 1.1rem;" onclick="openCatalogModal()">+</span>
+          <button type="button" class="btn-icon-add" title="Agregar asignatura del catálogo" aria-label="Agregar asignatura" onclick="openCatalogModal()">+</button>
         </div>
         <div id="sidebar-courses"></div>
       </div>
-    </sidebar>
+    </aside>
 
     <main id="main-content"></main>
   </div>
 
-  <!-- Modal Template -->
-  <div class="modal-overlay" id="modalOverlay">
+  <!-- Modal -->
+  <div class="modal-overlay" id="modalOverlay" role="dialog" aria-modal="true">
     <div class="modal-content" id="modalBody"></div>
   </div>
 
+  <!-- Toast -->
+  <div class="toast" id="toastBox" role="status" aria-live="polite"></div>
+
   <script>
+    const DEFAULT_SEMESTER_KEY = '2026-2';
+
     const defaultDates = {
       MAT070: { c1: '2026-09-22', c2: '2026-10-20', c3: '2026-11-24', q1: '2026-09-08', q2: '2026-09-29', q3: '2026-10-13', q4: '2026-11-03', q5: '2026-11-17', q6: '2026-12-01' },
       MAT061: { c1: '2026-09-24', c2: '2026-10-22', c3: '2026-11-26', ctr1: '2026-10-08', ctr2: '2026-11-12' },
@@ -423,9 +714,19 @@
       INF129: { c1: '2026-09-30', c2: '2026-11-25', t1: '2026-10-05', t2: '2026-11-02', t3: '2026-12-07' }
     };
 
+    const initialCatalogData = [
+      { id: 'MAT070', name: 'Introducción al Cálculo', sct: 6, bg: 'bg-mat070', hex: '#0D473B' },
+      { id: 'MAT061', name: 'Álgebra Lineal', sct: 6, bg: 'bg-mat061', hex: '#6B46C1' },
+      { id: 'FIS111', name: 'Física General Mecánica', sct: 6, bg: 'bg-fis111', hex: '#059669' },
+      { id: 'INF129', name: 'Introducción a la Programación', sct: 7, bg: 'bg-inf129', hex: '#D97706' },
+      { id: 'MAT071', name: 'Cálculo I', sct: 6, bg: 'bg-mat071', hex: '#2563EB' },
+      { id: 'FIS100', name: 'Introducción a la Física', sct: 4, bg: 'bg-fis111', hex: '#059669' },
+      { id: 'MAT060', name: 'Álgebra y Geometría', sct: 6, bg: 'bg-mat061', hex: '#6B46C1' }
+    ];
+
     let state = {
       activeTab: 'dashboard',
-      currentSemester: '2026-2',
+      currentSemester: DEFAULT_SEMESTER_KEY,
       calYear: 2026,
       calMonth: 9,
       selectedProfFilter: 'ALL',
@@ -440,17 +741,9 @@
           ]
         }
       },
-      catalog: [
-        { id: 'MAT070', name: 'Introducción al Cálculo', sct: 6, bg: 'bg-mat070', hex: '#0D473B' },
-        { id: 'MAT061', name: 'Álgebra Lineal', sct: 6, bg: 'bg-mat061', hex: '#6B46C1' },
-        { id: 'FIS111', name: 'Física General Mecánica', sct: 6, bg: 'bg-fis111', hex: '#059669' },
-        { id: 'INF129', name: 'Introducción a la Programación', sct: 7, bg: 'bg-inf129', hex: '#D97706' },
-        { id: 'MAT071', name: 'Cálculo I', sct: 6, bg: 'bg-mat071', hex: '#2563EB' },
-        { id: 'FIS100', name: 'Introducción a la Física', sct: 4, bg: 'bg-fis111', hex: '#059669' },
-        { id: 'MAT060', name: 'Álgebra y Geometría', sct: 6, bg: 'bg-mat061', hex: '#6B46C1' }
-      ],
-      grades: {},
-      dates: JSON.parse(JSON.stringify(defaultDates)),
+      catalog: JSON.parse(JSON.stringify(initialCatalogData)),
+      grades: { '2026-2': {} },
+      dates: { '2026-2': JSON.parse(JSON.stringify(defaultDates)) },
       customEvents: []
     };
 
@@ -498,33 +791,157 @@
       "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
     ];
 
+    let firestoreEmpty = false;
+    let adminBuilderGroups = [];
+    let toastTimer = null;
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function safeHex(hex, fallback = '#2563EB') {
+      return /^#[0-9A-Fa-f]{6}$/.test(String(hex || '')) ? hex : fallback;
+    }
+
+    function showToast(msg, isError = false) {
+      const box = document.getElementById('toastBox');
+      if (!box) return;
+      box.textContent = msg;
+      box.className = `toast show${isError ? ' error' : ''}`;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.remove('show'), 3200);
+    }
+
+    function toggleSidebar() {
+      document.getElementById('appSidebar').classList.toggle('open');
+      document.getElementById('sidebarBackdrop').classList.toggle('open');
+    }
+
+    function closeSidebar() {
+      document.getElementById('appSidebar').classList.remove('open');
+      document.getElementById('sidebarBackdrop').classList.remove('open');
+    }
+
+    function isSemesterScopedMap(obj, semesterKeys) {
+      if (!obj || typeof obj !== 'object') return false;
+      const keys = Object.keys(obj);
+      if (keys.length === 0) return true;
+      return keys.some(k => semesterKeys.includes(k));
+    }
+
+    function migrateStateIfNeeded(parsed) {
+      const next = {
+        ...state,
+        ...parsed,
+        semesters: parsed.semesters && Object.keys(parsed.semesters).length > 0 ? parsed.semesters : state.semesters,
+        customEvents: Array.isArray(parsed.customEvents) ? parsed.customEvents : []
+      };
+
+      if (!next.semesters[next.currentSemester]) {
+        next.currentSemester = Object.keys(next.semesters)[0];
+      }
+
+      const semKeys = Object.keys(next.semesters);
+
+      // Migrar grades desde formato plano (v6) a formato por semestre (v7)
+      const rawGrades = parsed.grades || {};
+      if (isSemesterScopedMap(rawGrades, semKeys)) {
+        next.grades = rawGrades;
+      } else {
+        next.grades = { [next.currentSemester]: rawGrades };
+      }
+
+      // Migrar dates desde formato plano (v6) a formato por semestre (v7)
+      const rawDates = parsed.dates || {};
+      if (isSemesterScopedMap(rawDates, semKeys)) {
+        next.dates = rawDates;
+      } else {
+        next.dates = { [next.currentSemester]: rawDates };
+      }
+
+      semKeys.forEach(sk => {
+        if (!next.grades[sk]) next.grades[sk] = {};
+        if (!next.dates[sk]) next.dates[sk] = {};
+      });
+
+      // Unificar nombre oficial FIS111 en semestres y catálogo local
+      semKeys.forEach(sk => {
+        next.semesters[sk].courses = (next.semesters[sk].courses || []).map(c =>
+          c.id === 'FIS111' ? { ...c, name: 'Física General Mecánica' } : c
+        );
+      });
+
+      return next;
+    }
+
     function init() {
-      const saved = localStorage.getItem('rumbo_state_v6');
-      if(saved) {
+      const savedV7 = localStorage.getItem('rumbo_state_v7');
+      const savedV6 = localStorage.getItem('rumbo_state_v6');
+      const raw = savedV7 || savedV6;
+
+      if (raw) {
         try {
-          const parsed = JSON.parse(saved);
-          state = {
-            ...state,
-            ...parsed,
-            semesters: parsed.semesters || state.semesters,
-            grades: parsed.grades || {},
-            dates: parsed.dates || state.dates
-          };
-        } catch(e) {
-          console.error("Error al cargar estado local", e);
+          const parsed = JSON.parse(raw);
+          state = migrateStateIfNeeded(parsed);
+        } catch (e) {
+          console.error('Error al cargar estado local', e);
         }
       }
+
+      saveState();
       renderSemesterSelect();
       renderSidebar();
-      navigate(state.activeTab || 'dashboard');
+      navigate(state.activeTab || 'dashboard', { preserveScroll: true });
       initFirestoreCatalog();
     }
 
     function saveState() {
-      localStorage.setItem('rumbo_state_v6', JSON.stringify(state));
+      localStorage.setItem('rumbo_state_v7', JSON.stringify(state));
     }
 
-    // SINCRONIZACIÓN CON CLOUD FIRESTORE EN TIEMPO REAL
+    function getSemGrades(semKey = state.currentSemester) {
+      if (!state.grades[semKey]) state.grades[semKey] = {};
+      return state.grades[semKey];
+    }
+
+    function getSemDates(semKey = state.currentSemester) {
+      if (!state.dates[semKey]) state.dates[semKey] = {};
+      return state.dates[semKey];
+    }
+
+    function getCourseBadgeStyle(course, extraCss = '') {
+      const parts = [];
+      if (course && /^#[0-9A-Fa-f]{6}$/.test(course.hex || '')) {
+        parts.push(`background-color: ${course.hex}`);
+      }
+      if (extraCss) parts.push(extraCss);
+      return parts.length > 0 ? `style="${parts.join('; ')}"` : '';
+    }
+
+    function syncCatalogToSemesters(catalogList) {
+      const byId = new Map(catalogList.map(c => [c.id, c]));
+      Object.keys(state.semesters).forEach(semKey => {
+        state.semesters[semKey].courses = state.semesters[semKey].courses.map(c => {
+          const fresh = byId.get(c.id);
+          if (!fresh) return c;
+          return {
+            ...c,
+            name: fresh.id === 'FIS111' ? 'Física General Mecánica' : fresh.name,
+            sct: fresh.sct,
+            hex: safeHex(fresh.hex, c.hex),
+            bg: fresh.bg || c.bg,
+            evalGroups: fresh.evalGroups || c.evalGroups
+          };
+        });
+      });
+    }
+
+    // SINCRONIZACIÓN DE SOLO LECTURA CON CLOUD FIRESTORE (escribe solo el Admin autenticado)
     function initFirestoreCatalog() {
       if (!window.fs) {
         setTimeout(initFirestoreCatalog, 300);
@@ -532,51 +949,75 @@
       }
 
       const { collection, onSnapshot } = window.fs;
-      const catalogRef = collection(window.db, "catalog");
+      const catalogRef = collection(window.db, 'catalog');
 
-      onSnapshot(catalogRef, (snapshot) => {
-        const fetchedCatalog = [];
-        snapshot.forEach((doc) => {
-          fetchedCatalog.push({ docId: doc.id, ...doc.data() });
-        });
+      onSnapshot(
+        catalogRef,
+        (snapshot) => {
+          const mapById = new Map();
+          snapshot.forEach((d) => {
+            const data = d.data();
+            if (!data || !data.id) return;
+            const id = String(data.id).toUpperCase().trim();
+            const normalized = {
+              docId: d.id,
+              id,
+              name: id === 'FIS111' ? 'Física General Mecánica' : String(data.name || id),
+              sct: Number(data.sct) || 6,
+              bg: data.bg || 'bg-mat071',
+              hex: safeHex(data.hex, '#2563EB'),
+              evalGroups: Array.isArray(data.evalGroups) && data.evalGroups.length > 0 ? data.evalGroups : null
+            };
+            // Deduplicar por sigla manteniendo el registro más reciente/preferente
+            mapById.set(id, normalized);
+          });
 
-        if (fetchedCatalog.length > 0) {
-          state.catalog = fetchedCatalog;
-        } else {
-          seedInitialCatalog();
+          if (mapById.size > 0) {
+            firestoreEmpty = false;
+            state.catalog = Array.from(mapById.values()).sort((a, b) => a.id.localeCompare(b.id));
+            syncCatalogToSemesters(state.catalog);
+          } else {
+            firestoreEmpty = true;
+            state.catalog = JSON.parse(JSON.stringify(initialCatalogData));
+          }
+
+          saveState();
+          renderSidebar();
+          if (state.activeTab === 'admin') {
+            renderAdminPanel(document.getElementById('main-content'));
+          } else if (state.activeTab === 'dashboard') {
+            renderDashboard(document.getElementById('main-content'));
+          }
+        },
+        (error) => {
+          console.error('Error al escuchar catálogo de Firestore:', error);
         }
-        
-        saveState();
-        renderSidebar();
-        if (state.activeTab === 'admin') renderAdminPanel(document.getElementById('main-content'));
-      });
+      );
     }
 
-    async function seedInitialCatalog() {
-      const initialCatalog = [
-        { id: 'MAT070', name: 'Introducción al Cálculo', sct: 6, bg: 'bg-mat070', hex: '#0D473B' },
-        { id: 'MAT061', name: 'Álgebra Lineal', sct: 6, bg: 'bg-mat061', hex: '#6B46C1' },
-        { id: 'FIS111', name: 'Física General Mecánica', sct: 6, bg: 'bg-fis111', hex: '#059669' },
-        { id: 'INF129', name: 'Introducción a la Programación', sct: 7, bg: 'bg-inf129', hex: '#D97706' },
-        { id: 'MAT071', name: 'Cálculo I', sct: 6, bg: 'bg-mat071', hex: '#2563EB' },
-        { id: 'FIS100', name: 'Introducción a la Física', sct: 4, bg: 'bg-fis111', hex: '#059669' },
-        { id: 'MAT060', name: 'Álgebra y Geometría', sct: 6, bg: 'bg-mat061', hex: '#6B46C1' }
-      ];
-
-      const { collection, addDoc } = window.fs;
-      for(const course of initialCatalog) {
-        await addDoc(collection(window.db, "catalog"), course);
+    window.onAdminAuthChange = function (user) {
+      const btn = document.getElementById('adminHeaderBtn');
+      if (btn) {
+        btn.textContent = user ? '⚙️ Admin (Activo)' : '⚙️ Administrador';
       }
-    }
+      if (state.activeTab === 'admin') {
+        if (!user) {
+          navigate('dashboard');
+        } else {
+          renderAdminPanel(document.getElementById('main-content'));
+        }
+      }
+    };
 
     function renderSemesterSelect() {
       const select = document.getElementById('semesterSelect');
       select.innerHTML = Object.keys(state.semesters).map(key => `
-        <option value="${key}" ${state.currentSemester === key ? 'selected' : ''}>Semestre ${state.semesters[key].name}</option>
+        <option value="${escapeHtml(key)}" ${state.currentSemester === key ? 'selected' : ''}>Semestre ${escapeHtml(state.semesters[key].name)}</option>
       `).join('');
     }
 
     function changeSemester(val) {
+      if (!state.semesters[val]) return;
       state.currentSemester = val;
       renderSidebar();
       navigate('dashboard');
@@ -585,69 +1026,144 @@
     function renderSidebar() {
       const container = document.getElementById('sidebar-courses');
       const courses = state.semesters[state.currentSemester]?.courses || [];
-      
+
       container.innerHTML = courses.map(c => `
-        <div class="course-nav-item ${state.activeTab === c.id ? 'active' : ''}" onclick="navigate('${c.id}')">
-          <span>${c.name}</span>
-          <span class="course-badge ${c.bg}">${c.id}</span>
-        </div>
+        <button type="button" class="course-nav-item ${state.activeTab === c.id ? 'active' : ''}" onclick="navigate('${escapeHtml(c.id)}')">
+          <span class="course-nav-name">${escapeHtml(c.name)}</span>
+          <span class="course-badge ${escapeHtml(c.bg || 'bg-mat071')}" ${getCourseBadgeStyle(c)}>${escapeHtml(c.id)}</span>
+        </button>
       `).join('');
     }
 
-    function navigate(tab) {
+    function navigate(tab, opts = {}) {
+      const changedTab = state.activeTab !== tab;
       state.activeTab = tab;
+      closeSidebar();
+
       document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
       const activeNav = document.getElementById(`btn-nav-${tab}`);
-      if(activeNav) activeNav.classList.add('active');
-      
+      if (activeNav) activeNav.classList.add('active');
+
       renderSidebar();
       const main = document.getElementById('main-content');
 
-      if(tab === 'dashboard') renderDashboard(main);
-      else if(tab === 'calendar') renderCalendar(main);
-      else if(tab === 'profs') renderProfs(main);
-      else if(tab === 'library') renderLibrary(main);
-      else if(tab === 'admin') renderAdminPanel(main);
+      if (tab === 'dashboard') renderDashboard(main);
+      else if (tab === 'calendar') renderCalendar(main);
+      else if (tab === 'profs') renderProfs(main);
+      else if (tab === 'library') renderLibrary(main);
+      else if (tab === 'admin') renderAdminPanel(main);
       else renderCourse(main, tab);
-      
+
+      if (changedTab && !opts.preserveScroll) {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
       saveState();
     }
 
-    function promptAdminPassword() {
+    // ============ AUTENTICACIÓN FIREBASE ADMIN ============
+
+    function openAdminAccess() {
+      if (window.currentAdminUser) {
+        navigate('admin');
+        return;
+      }
       const modal = document.getElementById('modalOverlay');
       const body = document.getElementById('modalBody');
 
       body.innerHTML = `
-        <h2 style="margin-bottom:1rem;">🔐 Acceso Restringido Administrador</h2>
-        <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:1.2rem;">Ingresa la contraseña para agregar ramos al catálogo global.</p>
-        
+        <h2 style="margin-bottom:0.5rem;">🔐 Acceso Administrador</h2>
+        <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:1.2rem;">Inicia sesión con tu cuenta de Firebase Authentication autorizada para gestionar el catálogo global.</p>
+
         <div class="form-group">
-          <label class="form-label">Contraseña</label>
-          <input type="password" class="form-input" id="adminPassInput" placeholder="••••••••" onkeyup="if(event.key==='Enter') checkAdminPass()">
+          <label class="form-label" for="adminEmailInput">Correo electrónico</label>
+          <input type="email" class="form-input" id="adminEmailInput" placeholder="admin@usm.cl" autocomplete="email">
         </div>
-        <div id="passErrorMsg" style="color:var(--danger-text); font-size:0.85rem; font-weight:700; margin-bottom:1rem; display:none;">Contraseña incorrecta. Inténtalo de nuevo.</div>
-        
-        <div style="display:flex; justify-content:flex-end; gap:1rem;">
-          <button class="btn-secondary" onclick="closeModal()">Cancelar</button>
-          <button class="btn-primary" onclick="checkAdminPass()">Ingresar</button>
+        <div class="form-group">
+          <label class="form-label" for="adminPassInput">Contraseña</label>
+          <input type="password" class="form-input" id="adminPassInput" placeholder="••••••••" autocomplete="current-password">
+        </div>
+        <div id="passErrorMsg" class="alert-box alert-error" style="display:none;"></div>
+
+        <div style="display:flex; justify-content:flex-end; gap:0.75rem; margin-top:0.5rem;">
+          <button type="button" class="btn-secondary" onclick="closeModal()">Cancelar</button>
+          <button type="button" class="btn-primary" id="adminLoginSubmitBtn" onclick="submitAdminLogin()">Ingresar</button>
         </div>
       `;
+
       modal.classList.add('open');
-      setTimeout(() => document.getElementById('adminPassInput').focus(), 100);
+      setTimeout(() => {
+        const emailEl = document.getElementById('adminEmailInput');
+        const passEl = document.getElementById('adminPassInput');
+        if (emailEl) emailEl.focus();
+        if (passEl) {
+          passEl.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') submitAdminLogin();
+          });
+        }
+      }, 60);
     }
 
-    function checkAdminPass() {
-      const pass = document.getElementById('adminPassInput').value;
-      if(pass === 'alga092001') {
+    async function submitAdminLogin() {
+      const email = (document.getElementById('adminEmailInput')?.value || '').trim();
+      const pass = document.getElementById('adminPassInput')?.value || '';
+      const errBox = document.getElementById('passErrorMsg');
+      const btn = document.getElementById('adminLoginSubmitBtn');
+
+      if (!email || !pass) {
+        errBox.textContent = 'Ingresa correo y contraseña.';
+        errBox.style.display = 'block';
+        return;
+      }
+
+      if (!window.fbAuth || !window.auth) {
+        errBox.textContent = 'Firebase Auth aún está cargando. Intenta en un segundo.';
+        errBox.style.display = 'block';
+        return;
+      }
+
+      errBox.style.display = 'none';
+      btn.disabled = true;
+      btn.textContent = 'Verificando...';
+
+      try {
+        await window.fbAuth.signInWithEmailAndPassword(window.auth, email, pass);
         closeModal();
+        showToast('Sesión de administrador iniciada');
         navigate('admin');
-      } else {
-        document.getElementById('passErrorMsg').style.display = 'block';
+      } catch (error) {
+        const code = error?.code || '';
+        let msg = 'No se pudo iniciar sesión. Verifica tus credenciales.';
+        if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+          msg = 'Correo o contraseña incorrectos.';
+        } else if (code === 'auth/invalid-email') {
+          msg = 'El formato del correo electrónico no es válido.';
+        } else if (code === 'auth/operation-not-allowed') {
+          msg = 'El proveedor Correo/Contraseña no está habilitado en Firebase Authentication.';
+        } else if (code === 'auth/too-many-requests') {
+          msg = 'Demasiados intentos fallidos. Espera unos minutos e inténtalo nuevamente.';
+        }
+        errBox.textContent = msg;
+        errBox.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Ingresar';
       }
     }
 
-    function getCourseGroupedEvals(courseId) {
-      if(courseId === 'MAT070') {
+    async function logoutAdmin() {
+      try {
+        await window.fbAuth.signOut(window.auth);
+        showToast('Sesión cerrada');
+        navigate('dashboard');
+      } catch (e) {
+        showToast('Error al cerrar sesión', true);
+      }
+    }
+
+    // ============ DEFINICIONES DE EVALUACIONES Y CÁLCULOS ============
+
+    function getDefaultGroupedEvals(courseId) {
+      if (courseId === 'MAT070') {
         return [
           {
             groupName: 'Certámenes (75%)',
@@ -660,16 +1176,16 @@
           {
             groupName: 'Controles de Lectura y Taller (25%)',
             items: [
-              { id: 'q1', name: 'Control 1 (Q1)', shortName: 'Q1', weightPercent: 4.166 },
-              { id: 'q2', name: 'Control 2 (Q2)', shortName: 'Q2', weightPercent: 4.166 },
-              { id: 'q3', name: 'Control 3 (Q3)', shortName: 'Q3', weightPercent: 4.166 },
-              { id: 'q4', name: 'Control 4 (Q4)', shortName: 'Q4', weightPercent: 4.166 },
-              { id: 'q5', name: 'Control 5 (Q5)', shortName: 'Q5', weightPercent: 4.166 },
-              { id: 'q6', name: 'Control 6 (Q6)', shortName: 'Q6', weightPercent: 4.166 }
+              { id: 'q1', name: 'Control 1 (Q1)', shortName: 'Q1', weightPercent: 25 / 6 },
+              { id: 'q2', name: 'Control 2 (Q2)', shortName: 'Q2', weightPercent: 25 / 6 },
+              { id: 'q3', name: 'Control 3 (Q3)', shortName: 'Q3', weightPercent: 25 / 6 },
+              { id: 'q4', name: 'Control 4 (Q4)', shortName: 'Q4', weightPercent: 25 / 6 },
+              { id: 'q5', name: 'Control 5 (Q5)', shortName: 'Q5', weightPercent: 25 / 6 },
+              { id: 'q6', name: 'Control 6 (Q6)', shortName: 'Q6', weightPercent: 25 / 6 }
             ]
           }
         ];
-      } else if(courseId === 'MAT061' || courseId === 'MAT071' || courseId === 'MAT060') {
+      } else if (courseId === 'MAT061' || courseId === 'MAT071' || courseId === 'MAT060') {
         return [
           {
             groupName: 'Certámenes (75%)',
@@ -687,7 +1203,7 @@
             ]
           }
         ];
-      } else if(courseId === 'FIS111' || courseId === 'FIS100') {
+      } else if (courseId === 'FIS111' || courseId === 'FIS100') {
         return [
           {
             groupName: 'Certámenes (60%)',
@@ -714,7 +1230,7 @@
             ]
           }
         ];
-      } else if(courseId === 'INF129') {
+      } else if (courseId === 'INF129') {
         return [
           {
             groupName: 'Certámenes (50%)',
@@ -760,223 +1276,317 @@
       ];
     }
 
-    function calculateCourseGrade(courseId) {
-      const evalGroups = getCourseGroupedEvals(courseId);
-      const grades = state.grades[courseId] || {};
+    function getCourseGroupedEvals(courseId, semKey = state.currentSemester) {
+      const semCourse = state.semesters[semKey]?.courses?.find(c => c.id === courseId);
+      const catCourse = state.catalog.find(c => c.id === courseId);
+      const customGroups = semCourse?.evalGroups || catCourse?.evalGroups;
+      if (Array.isArray(customGroups) && customGroups.length > 0) {
+        return customGroups;
+      }
+      return getDefaultGroupedEvals(courseId);
+    }
+
+    function formatWeight(w) {
+      const num = Number(w);
+      if (Number.isInteger(num)) return `${num}%`;
+      if (Math.abs(num * 10 - Math.round(num * 10)) < 1e-4) return `${num.toFixed(1)}%`;
+      return `${num.toFixed(2)}%`;
+    }
+
+    function parseValidGrade(rawVal) {
+      if (rawVal === undefined || rawVal === null || rawVal === '') return null;
+      const num = parseFloat(rawVal);
+      if (isNaN(num)) return null;
+      return Math.min(100, Math.max(0, num));
+    }
+
+    function calculateCourseGrade(courseId, semKey = state.currentSemester) {
+      const evalGroups = getCourseGroupedEvals(courseId, semKey);
+      const grades = getSemGrades(semKey)[courseId] || {};
 
       let totalWeightEvaluated = 0;
-      let accumulatedScore = 0;
+      let rawAccumulated = 0;
       let totalEvaluationsCount = 0;
       let gradedEvaluationsCount = 0;
+      const gradedCertamens = [];
 
       evalGroups.forEach(group => {
         group.items.forEach(item => {
           totalEvaluationsCount++;
-          const val = grades[item.id];
-          if (val !== undefined && val !== null && val !== '') {
-            const numVal = parseFloat(val);
-            if (!isNaN(numVal)) {
-              accumulatedScore += numVal * (item.weightPercent / 100);
-              totalWeightEvaluated += (item.weightPercent / 100);
-              gradedEvaluationsCount++;
+          const numVal = parseValidGrade(grades[item.id]);
+          if (numVal !== null) {
+            rawAccumulated += numVal * (item.weightPercent / 100);
+            totalWeightEvaluated += item.weightPercent / 100;
+            gradedEvaluationsCount++;
+
+            if (/^c\d+/i.test(item.id) || /certamen/i.test(item.name) || /cert[aá]men/i.test(group.groupName)) {
+              gradedCertamens.push({ item, val: numVal });
             }
           }
         });
       });
 
-      let finalGrade = accumulatedScore;
-      const globalVal = parseFloat(grades['global']);
-      if (!isNaN(globalVal) && globalVal > 0) {
-        let certamenItems = [];
-        evalGroups.forEach(g => {
-          g.items.forEach(it => {
-            if (it.id.startsWith('c')) certamenItems.push(it);
-          });
-        });
-        if (certamenItems.length > 0) {
-          let lowestCertVal = 100;
-          let lowestCertWeight = 0.25;
-          certamenItems.forEach(it => {
-            const cVal = parseFloat(grades[it.id]) || 0;
-            if (cVal < lowestCertVal) {
-              lowestCertVal = cVal;
-              lowestCertWeight = (it.weightPercent / 100);
-            }
-          });
-          if (globalVal > lowestCertVal) {
-            finalGrade = accumulatedScore + (globalVal - lowestCertVal) * lowestCertWeight;
+      const globalVal = parseValidGrade(grades['global']);
+      let effectiveScore = rawAccumulated;
+      let globalReplaced = null;
+
+      // El Certamen Global solo puede reemplazar un certamen YA rendido/ingresado
+      if (globalVal !== null && gradedCertamens.length > 0) {
+        let lowest = gradedCertamens[0];
+        for (let i = 1; i < gradedCertamens.length; i++) {
+          if (gradedCertamens[i].val < lowest.val) {
+            lowest = gradedCertamens[i];
           }
+        }
+        if (globalVal > lowest.val) {
+          const weightFrac = lowest.item.weightPercent / 100;
+          effectiveScore = rawAccumulated + (globalVal - lowest.val) * weightFrac;
+          globalReplaced = {
+            id: lowest.item.id,
+            shortName: lowest.item.shortName || lowest.item.name,
+            name: lowest.item.name,
+            oldVal: lowest.val,
+            newVal: globalVal
+          };
         }
       }
 
-      const weightRemaining = 1.0 - totalWeightEvaluated;
+      const weightRemaining = Math.max(0, 1.0 - totalWeightEvaluated) < 1e-5 ? 0 : Math.max(0, 1.0 - totalWeightEvaluated);
+      const finalGrade = gradedEvaluationsCount > 0 ? effectiveScore : 0;
+      const maxPossibleWithRemaining = effectiveScore + weightRemaining * 100;
+
       let requiredScore = 0;
-      if (weightRemaining > 0) {
-        requiredScore = (55.0 - accumulatedScore) / weightRemaining;
-        if (requiredScore < 0) requiredScore = 0;
+      if (finalGrade >= 55.0) {
+        requiredScore = 0;
+      } else if (weightRemaining > 0) {
+        requiredScore = Math.max(0, (55.0 - effectiveScore) / weightRemaining);
+      } else {
+        requiredScore = Infinity;
       }
 
+      const isComplete = totalEvaluationsCount > 0 && gradedEvaluationsCount === totalEvaluationsCount;
       let statusText = 'Ramo en curso ⏳';
       let statusClass = 'status-inprogress';
 
       if (finalGrade >= 55.0) {
         statusText = 'Aprobado ✓';
         statusClass = 'status-approved';
-      } else if (gradedEvaluationsCount === totalEvaluationsCount && finalGrade < 55.0) {
+      } else if (isComplete) {
         statusText = 'Reprobado ✕';
         statusClass = 'status-failed';
+      } else if (gradedEvaluationsCount > 0 && maxPossibleWithRemaining < 55.0) {
+        if (globalVal !== null || gradedCertamens.length === 0) {
+          statusText = 'Reprobado ✕';
+          statusClass = 'status-failed';
+        } else {
+          statusText = 'En riesgo (requiere Global) ⚠️';
+          statusClass = 'status-risk';
+        }
       }
 
-      let reqName = 'Próxima evaluación';
       const allItems = evalGroups.flatMap(g => g.items);
-      const firstPending = allItems.find(it => !grades[it.id] || grades[it.id] === '');
-      if(firstPending) {
-        reqName = firstPending.name;
-      }
+      const firstPending = allItems.find(it => parseValidGrade(grades[it.id]) === null);
+      const reqName = firstPending ? firstPending.name : 'evaluaciones pendientes';
 
       return {
-        accumulatedScore,
-        currentScore: accumulatedScore,
-        finalGrade: gradedEvaluationsCount > 0 ? finalGrade : 0,
+        rawAccumulated,
+        accumulatedScore: effectiveScore,
+        currentScore: effectiveScore,
+        finalGrade,
         hasGrades: gradedEvaluationsCount > 0,
-        isComplete: gradedEvaluationsCount === totalEvaluationsCount,
+        isComplete,
+        weightRemaining,
+        maxPossibleWithRemaining,
         required: requiredScore,
         reqName,
+        globalVal,
+        globalReplaced,
         statusText,
         statusClass,
         conditions: [
           {
             text: 'Nota acumulada final ≥ 55.0',
             passed: finalGrade >= 55.0,
-            label: finalGrade >= 55.0 ? 'Cumplida ✓' : (gradedEvaluationsCount === 0 ? 'Sin notas' : 'En curso ⏳')
+            failed: statusClass === 'status-failed',
+            label: finalGrade >= 55.0
+              ? 'Cumplida ✓'
+              : (statusClass === 'status-failed' ? 'No alcanzada' : (gradedEvaluationsCount === 0 ? 'Sin notas' : 'En curso ⏳'))
           }
         ]
       };
     }
 
+    // ============ DASHBOARD ============
+
     function renderDashboard(container) {
-      const courses = state.semesters[state.currentSemester]?.courses || [];
+      const sem = state.semesters[state.currentSemester];
+      const courses = sem?.courses || [];
       let totalSct = 0;
+      let evaluatedSct = 0;
       let weightedSum = 0;
-      let activeCoursesWithGrades = 0;
+      let gradedCourseCount = 0;
 
       const courseCards = courses.map(c => {
         const calc = calculateCourseGrade(c.id);
-        totalSct += c.sct;
-        weightedSum += calc.finalGrade * c.sct;
-        if(calc.hasGrades) activeCoursesWithGrades++;
+        totalSct += Number(c.sct) || 0;
+        if (calc.hasGrades) {
+          evaluatedSct += Number(c.sct) || 0;
+          weightedSum += calc.finalGrade * (Number(c.sct) || 0);
+          gradedCourseCount++;
+        }
 
         return `
-          <div class="card" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer;" onclick="navigate('${c.id}')">
+          <button type="button" class="card dashboard-course-card" onclick="navigate('${escapeHtml(c.id)}')">
             <div>
-              <span class="course-badge ${c.bg}" style="font-size: 0.8rem;">${c.id}</span>
-              <h3 style="margin-top: 0.4rem; font-size: 1.2rem;">${c.name}</h3>
-              <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.2rem;">Puntaje actual acumulado: ${calc.currentScore.toFixed(1)} / 100.0</p>
+              <span class="course-badge ${escapeHtml(c.bg || 'bg-mat071')}" ${getCourseBadgeStyle(c, 'font-size: 0.8rem')}>${escapeHtml(c.id)}</span>
+              <h3 style="margin-top: 0.4rem; font-size: 1.2rem;">${escapeHtml(c.name)}</h3>
+              <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.2rem;">
+                Puntaje actual acumulado: ${calc.currentScore.toFixed(1)} / 100.0
+                ${calc.globalReplaced ? ` · Global reemplaza ${escapeHtml(calc.globalReplaced.shortName)}` : ''}
+              </p>
             </div>
-            <div style="text-align: right;">
+            <div class="dashboard-course-card-right" style="text-align: right;">
               <div style="font-size: 2rem; font-weight: 800; color: ${calc.finalGrade >= 55 ? 'var(--usm-green)' : (calc.hasGrades ? '#9B1C1C' : '#66706E')}">${calc.hasGrades ? calc.finalGrade.toFixed(1) : '—'}</div>
-              <span class="status-pill ${calc.statusClass}">
-                ${calc.statusText}
-              </span>
+              <span class="status-pill ${calc.statusClass}">${calc.statusText}</span>
             </div>
-          </div>
+          </button>
         `;
       }).join('');
 
-      const ppa = (totalSct > 0 && activeCoursesWithGrades > 0) ? (weightedSum / totalSct) : 0;
+      const ppa = evaluatedSct > 0 ? (weightedSum / evaluatedSct) : 0;
+      const ppaDetail = gradedCourseCount > 0
+        ? `Calculado sobre ${gradedCourseCount} ${gradedCourseCount === 1 ? 'ramo con notas' : 'ramos con notas'} (${evaluatedSct} de ${totalSct} SCT inscritos)`
+        : 'Ingresa al menos una nota en tus asignaturas para proyectar tu PPA';
 
       container.innerHTML = `
         <div class="card hero-card">
           <div class="hero-header">
             <div>
               <h2>Resumen de Semestre</h2>
-              <p style="opacity:0.8; font-size: 0.9rem;">${state.semesters[state.currentSemester].name}</p>
+              <p style="opacity:0.85; font-size: 0.9rem;">${escapeHtml(sem?.name || '')}</p>
             </div>
           </div>
           <div class="hero-score-box">
-            <div class="hero-score">${ppa > 0 ? ppa.toFixed(1) : '0.0'}</div>
+            <div class="hero-score">${evaluatedSct > 0 ? ppa.toFixed(1) : '—'}</div>
             <div class="hero-max">PPA Semestral Proyectado</div>
           </div>
+          <div class="hero-sub">${ppaDetail}</div>
         </div>
         <h3 style="margin-bottom: 1rem; font-weight: 800;">Tus Asignaturas</h3>
-        ${courseCards.length > 0 ? courseCards : '<div class="card" style="text-align:center; color:var(--text-muted);">No tienes asignaturas en este semestre. Haz clic en <strong>+</strong> para añadir una.</div>'}
+        ${courseCards.length > 0 ? courseCards : '<div class="card" style="text-align:center; color:var(--text-muted);">No tienes asignaturas en este semestre. Haz clic en <strong>+</strong> en la barra lateral para añadir una.</div>'}
+      `;
+    }
+
+    // ============ VISTA DE ASIGNATURA ============
+
+    function buildRequiredCardHtml(calc) {
+      let headline = '';
+      let subtext = '';
+
+      if (calc.finalGrade >= 55.0) {
+        headline = '0.0';
+        subtext = '¡Felicitaciones! Ya aseguraste la aprobación (≥ 55.0) con tu puntaje actual.';
+      } else if (calc.weightRemaining === 0) {
+        headline = '—';
+        subtext = calc.globalVal === null
+          ? 'Todas las evaluaciones están rendidas. Puedes ingresar un <strong>Certamen Global</strong> si deseas reemplazar tu peor certamen.'
+          : 'Todas las evaluaciones están cerradas y el promedio final no alcanzó 55.0.';
+      } else if (calc.required > 100) {
+        headline = `${calc.required.toFixed(1)}`;
+        subtext = `Supera la nota máxima (100) en lo restante (${escapeHtml(calc.reqName)}). ${calc.globalVal === null ? 'Necesitarás rendir el <strong>Certamen Global</strong> para aprobar.' : 'No alcanza el 55.0 con las ponderaciones restantes.'}`;
+      } else {
+        headline = calc.required.toFixed(1);
+        subtext = `Puntaje promedio necesario en <strong>${escapeHtml(calc.reqName)}</strong> y evaluaciones pendientes para alcanzar 55.0.`;
+      }
+
+      return `
+        <div style="font-size: 0.85rem; font-weight: 700; color: #854D0E; text-transform: uppercase;">Nota requerida para aprobar (55.0)</div>
+        <div class="required-number">${headline}</div>
+        <div style="font-size: 0.95rem; font-weight: 600; color: #713F12;">${subtext}</div>
+      `;
+    }
+
+    function buildConditionsCardHtml(calc) {
+      return `
+        <h3 style="font-size: 1.1rem; font-weight: 800; margin-bottom: 1rem; color: var(--text-main);">Estado de tu ramo</h3>
+        <div style="margin-bottom: 1rem;">
+          <span class="status-pill ${calc.statusClass}">${calc.statusText}</span>
+        </div>
+        ${calc.conditions.map(cond => `
+          <div class="condition-item">
+            <div class="condition-text">
+              <span style="font-size: 1.15rem;">${cond.passed ? '🟢' : (cond.failed ? '🔴' : '🟡')}</span>
+              ${escapeHtml(cond.text)}
+            </div>
+            <span class="condition-tag ${cond.passed ? 'tag-passed' : (cond.failed ? 'tag-failed' : 'tag-pending')}">${cond.label}</span>
+          </div>
+        `).join('')}
       `;
     }
 
     function renderCourse(container, courseId) {
-      const course = state.semesters[state.currentSemester].courses.find(c => c.id === courseId);
-      if(!course) return navigate('dashboard');
+      const course = state.semesters[state.currentSemester]?.courses?.find(c => c.id === courseId);
+      if (!course) return navigate('dashboard');
 
       const calc = calculateCourseGrade(courseId);
       const evalGroups = getCourseGroupedEvals(courseId);
-      const globalGradeVal = state.grades[courseId]?.['global'] || '';
+      const globalGradeVal = getSemGrades()[courseId]?.['global'] ?? '';
 
       container.innerHTML = `
-        <div class="card hero-card" style="background-color: ${course.hex}">
+        <div class="card hero-card" style="background-color: ${safeHex(course.hex, '#0D473B')}">
           <div class="hero-header">
             <div>
-              <span class="course-badge" style="background: rgba(255,255,255,0.2);">${course.id} · ${course.sct} SCT</span>
-              <h1 class="hero-title" style="margin-top: 0.5rem;">${course.name}</h1>
+              <span class="course-badge" style="background: rgba(255,255,255,0.2);">${escapeHtml(course.id)} · ${course.sct} SCT</span>
+              <h1 class="hero-title" style="margin-top: 0.5rem;">${escapeHtml(course.name)}</h1>
             </div>
-            <button class="rules-btn" onclick="openRulesModal('${courseId}')">📖 Ver reglas</button>
+            <button type="button" class="rules-btn" onclick="openRulesModal('${escapeHtml(courseId)}')">📖 Ver reglas</button>
           </div>
           <div class="hero-score-box">
-            <div class="hero-score">${calc.hasGrades ? calc.finalGrade.toFixed(1) : '0.0'}</div>
+            <div class="hero-score" id="courseHeroScore">${calc.hasGrades ? calc.finalGrade.toFixed(1) : '0.0'}</div>
             <div class="hero-max">/ 100.0</div>
           </div>
-          <div>Puntaje acumulado actual: <strong>${calc.currentScore.toFixed(1)} pts</strong></div>
+          <div id="courseHeroAccumulated">
+            Puntaje acumulado actual: <strong>${calc.currentScore.toFixed(1)} pts</strong>
+            ${calc.globalReplaced ? ` · <em>Global (${calc.globalReplaced.newVal}) reemplaza ${escapeHtml(calc.globalReplaced.shortName)} (${calc.globalReplaced.oldVal})</em>` : ''}
+          </div>
         </div>
 
-        <div class="required-card">
-          <div style="font-size: 0.85rem; font-weight: 700; color: #854D0E; text-transform: uppercase;">Nota requerida para aprobar (55.0)</div>
-          <div class="required-number">${calc.finalGrade >= 55 ? '0.0' : Math.min(100, Math.max(0, calc.required)).toFixed(1)}</div>
-          <div style="font-size: 0.95rem; font-weight: 600; color: #713F12;">Puntaje estimado en <strong>${calc.reqName}</strong> o evaluaciones pendientes para asegurar la aprobación.</div>
+        <div class="required-card" id="courseRequiredCard">
+          ${buildRequiredCardHtml(calc)}
         </div>
 
         <div class="course-grid">
           <div>
             <div class="card" style="padding:0; overflow:hidden;">
-              <h3 style="padding:1.2rem 1.5rem 0.5rem; font-size:1.1rem; font-weight:800; color:var(--usm-green);">Evaluaciones y Ponderaciones</h3>
+              <h3 style="padding:1.2rem 1.5rem 0.75rem; font-size:1.1rem; font-weight:800; color:var(--usm-green);">Evaluaciones y Ponderaciones</h3>
               ${renderGroupedTables(courseId, evalGroups)}
             </div>
 
             <div class="simulator-container">
               <div class="simulator-title">🧪 PREDICCIÓN DE NOTAS PENDIENTES</div>
               <h4 style="font-size: 1.1rem; font-weight: 800; color: #581C87; margin-bottom: 0.3rem;">Simula evaluaciones aún no realizadas</h4>
-              <div class="simulator-sub">Selecciona solo evaluaciones que no has rendido para calcular cuánto necesitas.</div>
+              <div class="simulator-sub">Selecciona evaluaciones que aún no has rendido para calcular cuánto necesitas.</div>
 
               <div id="simulatorContent"></div>
             </div>
           </div>
 
           <div>
-            <div class="condition-card">
-              <h3 style="font-size: 1.1rem; font-weight: 800; margin-bottom: 1rem; color: var(--text-main);">Estado de tu ramo</h3>
-              <div style="margin-bottom: 1rem;">
-                <span class="status-pill ${calc.statusClass}">${calc.statusText}</span>
-              </div>
-              ${calc.conditions.map(cond => `
-                <div class="condition-item">
-                  <div class="condition-text">
-                    <span style="font-size: 1.2rem;">${cond.passed ? '🟢' : '🟡'}</span>
-                    ${cond.text}
-                  </div>
-                  <span class="condition-tag ${cond.passed ? 'tag-passed' : 'tag-pending'}">${cond.label}</span>
-                </div>
-              `).join('')}
+            <div class="condition-card" id="courseConditionCard">
+              ${buildConditionsCardHtml(calc)}
             </div>
 
             <div class="global-card">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 0.5rem;">
                 <h3 style="font-size: 1.1rem; font-weight: 800; color: var(--text-main); display:flex; align-items:center; gap:0.4rem;">✦ Certamen Global</h3>
               </div>
-              <span class="global-tag">${globalGradeVal ? 'Rendido' : 'Situación opcional'}</span>
-              <p class="global-desc">Voluntario. Reemplaza el certamen con menor nota si beneficia tu promedio final.</p>
-              
+              <span class="global-tag ${calc.globalReplaced ? 'active' : ''}" id="globalStatusTag">${calc.globalReplaced ? `Activo (reemplaza ${escapeHtml(calc.globalReplaced.shortName)})` : (globalGradeVal !== '' ? 'Rendido (no mejora peor certamen)' : 'Situación opcional')}</span>
+              <p class="global-desc">Voluntario. Reemplaza el certamen ya rendido con menor nota si beneficia tu promedio final.</p>
+
               <div class="form-group" style="margin-bottom:0;">
-                <label class="form-label" style="font-size:0.8rem; color:var(--text-muted);">Nota de Global</label>
+                <label class="form-label" for="globalGradeInput" style="font-size:0.8rem; color:var(--text-muted);">Nota de Global (0 - 100)</label>
                 <div class="global-input-box">
-                  <input type="number" class="global-input" placeholder="—" value="${globalGradeVal}" min="0" max="100" onfocus="this.select()" onchange="updateGrade('${courseId}', 'global', this.value)">
+                  <input type="number" id="globalGradeInput" class="global-input" placeholder="—" value="${escapeHtml(globalGradeVal)}" min="0" max="100" step="0.1" onfocus="this.select()" onchange="updateGrade('${escapeHtml(courseId)}', 'global', this.value, this)">
                   <span style="font-weight:700; color:var(--text-muted); font-size:0.9rem;">/100</span>
                 </div>
               </div>
@@ -988,53 +1598,90 @@
       renderSimulatorControls(courseId, evalGroups);
     }
 
+    // Actualiza totales, estado y simulador SIN destruir los inputs de la tabla (mantiene el foco al usar Tab)
+    function refreshCourseCalculations(courseId) {
+      const calc = calculateCourseGrade(courseId);
+      const evalGroups = getCourseGroupedEvals(courseId);
+      const globalGradeVal = getSemGrades()[courseId]?.['global'] ?? '';
+
+      const heroScore = document.getElementById('courseHeroScore');
+      const heroAcc = document.getElementById('courseHeroAccumulated');
+      const reqCard = document.getElementById('courseRequiredCard');
+      const condCard = document.getElementById('courseConditionCard');
+      const globalTag = document.getElementById('globalStatusTag');
+
+      if (heroScore) heroScore.textContent = calc.hasGrades ? calc.finalGrade.toFixed(1) : '0.0';
+      if (heroAcc) {
+        heroAcc.innerHTML = `Puntaje acumulado actual: <strong>${calc.currentScore.toFixed(1)} pts</strong>${calc.globalReplaced ? ` · <em>Global (${calc.globalReplaced.newVal}) reemplaza ${escapeHtml(calc.globalReplaced.shortName)} (${calc.globalReplaced.oldVal})</em>` : ''}`;
+      }
+      if (reqCard) reqCard.innerHTML = buildRequiredCardHtml(calc);
+      if (condCard) condCard.innerHTML = buildConditionsCardHtml(calc);
+      if (globalTag) {
+        globalTag.className = `global-tag ${calc.globalReplaced ? 'active' : ''}`;
+        globalTag.textContent = calc.globalReplaced
+          ? `Activo (reemplaza ${calc.globalReplaced.shortName})`
+          : (globalGradeVal !== '' ? 'Rendido (no mejora peor certamen)' : 'Situación opcional');
+      }
+
+      renderSimulatorControls(courseId, evalGroups);
+    }
+
     function renderGroupedTables(courseId, groups) {
+      const semGrades = getSemGrades()[courseId] || {};
+      const semDates = getSemDates()[courseId] || {};
+
       return groups.map(g => `
         <div class="eval-group-header">
-          <span>${g.groupName}</span>
+          <span>${escapeHtml(g.groupName)}</span>
         </div>
-        <table>
-          <thead>
-            <tr>
-              <th>Evaluación</th>
-              <th>Ponderación</th>
-              <th>Nota (0 - 100)</th>
-              <th>Fecha Programada</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${g.items.map(item => {
-              const val = state.grades[courseId]?.[item.id] !== undefined ? state.grades[courseId][item.id] : '';
-              const dateVal = state.dates[courseId]?.[item.id] || '';
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Evaluación</th>
+                <th>Ponderación</th>
+                <th>Nota (0 - 100)</th>
+                <th>Fecha Programada</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${g.items.map(item => {
+                const val = semGrades[item.id] !== undefined ? semGrades[item.id] : '';
+                const dateVal = semDates[item.id] || '';
+                const safeC = escapeHtml(courseId);
+                const safeE = escapeHtml(item.id);
 
-              return `
-                <tr>
-                  <td style="font-weight: 700;">${item.name}</td>
-                  <td style="color: var(--text-muted);">${item.weightPercent}%</td>
-                  <td>
-                    <input type="number" class="input-grade" value="${val}" placeholder="—" min="0" max="100" onfocus="this.select()" onchange="updateGrade('${courseId}', '${item.id}', this.value)">
-                  </td>
-                  <td>
-                    <input type="date" class="input-date" value="${dateVal}" onchange="updateDate('${courseId}', '${item.id}', this.value)">
-                    ${dateVal ? `<button class="btn-delete-date" title="Eliminar fecha" onclick="updateDate('${courseId}', '${item.id}', '')">✕</button>` : ''}
-                  </td>
-                </tr>
-              `;
-            }).join('')}
-          </tbody>
-        </table>
+                return `
+                  <tr>
+                    <td style="font-weight: 700;">${escapeHtml(item.name)}</td>
+                    <td style="color: var(--text-muted);">${formatWeight(item.weightPercent)}</td>
+                    <td>
+                      <input type="number" id="grade-input-${safeC}-${safeE}" class="input-grade" value="${escapeHtml(val)}" placeholder="—" min="0" max="100" step="0.1" onfocus="this.select()" onchange="updateGrade('${safeC}', '${safeE}', this.value, this)">
+                    </td>
+                    <td>
+                      <div class="date-input-wrap" id="date-wrap-${safeC}-${safeE}">
+                        <input type="date" id="date-input-${safeC}-${safeE}" class="input-date" value="${escapeHtml(dateVal)}" onchange="updateDate('${safeC}', '${safeE}', this.value, true)">
+                        ${dateVal ? `<button type="button" class="btn-delete-date" title="Eliminar fecha" aria-label="Eliminar fecha" onclick="clearEvalDate('${safeC}', '${safeE}')">✕</button>` : ''}
+                      </div>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
       `).join('');
     }
 
     function renderSimulatorControls(courseId, groups) {
       const container = document.getElementById('simulatorContent');
-      if(!container) return;
+      if (!container) return;
 
       const allEvals = groups.flatMap(g => g.items);
-      const userGrades = state.grades[courseId] || {};
-      const pendingEvals = allEvals.filter(e => userGrades[e.id] === undefined || userGrades[e.id] === '');
+      const userGrades = getSemGrades()[courseId] || {};
+      const pendingEvals = allEvals.filter(e => parseValidGrade(userGrades[e.id]) === null);
 
-      if(pendingEvals.length === 0) {
+      if (pendingEvals.length === 0) {
         container.innerHTML = `
           <div style="padding: 1rem; background: white; border-radius: 10px; font-weight: 700; color: #581C87; text-align: center;">
             ✨ ¡Todas las evaluaciones de esta asignatura ya tienen una nota asignada!
@@ -1043,20 +1690,34 @@
         return;
       }
 
+      const prevSource = document.getElementById('simSourceEval')?.value;
+      const prevTarget = document.getElementById('simTargetType')?.value;
+
+      const defaultSource = pendingEvals.some(e => e.id === prevSource) ? prevSource : pendingEvals[0].id;
+      let defaultTarget = pendingEvals.some(e => e.id === prevTarget)
+        ? prevTarget
+        : (pendingEvals.length > 1 ? pendingEvals[1].id : pendingEvals[0].id);
+
+      if (pendingEvals.length > 1 && defaultSource === defaultTarget && !prevTarget) {
+        defaultTarget = pendingEvals[1].id;
+      }
+
       container.innerHTML = `
         <div class="simulator-controls">
           <div class="sim-select-group">
-            <span class="sim-select-label">Si en la evaluación...</span>
-            <select class="sim-select" id="simSourceEval" onchange="renderSimulatorRows('${courseId}')">
-              ${pendingEvals.map(e => `<option value="${e.id}">${e.name} (${e.weightPercent}%)</option>`).join('')}
+            <label class="sim-select-label" for="simSourceEval">Si en la evaluación...</label>
+            <select class="sim-select" id="simSourceEval" onchange="renderSimulatorRows('${escapeHtml(courseId)}')">
+              ${pendingEvals.map(e => `<option value="${escapeHtml(e.id)}" ${e.id === defaultSource ? 'selected' : ''}>${escapeHtml(e.name)} (${formatWeight(e.weightPercent)})</option>`).join('')}
             </select>
           </div>
-          <div class="sim-select-group">
-            <span class="sim-select-label">Quiero saber cuánto necesito en...</span>
-            <select class="sim-select" id="simTargetType" onchange="renderSimulatorRows('${courseId}')">
-              ${pendingEvals.map(e => `<option value="${e.id}">${e.name} (${e.weightPercent}%)</option>`).join('')}
-            </select>
-          </div>
+          ${pendingEvals.length > 1 ? `
+            <div class="sim-select-group">
+              <label class="sim-select-label" for="simTargetType">Quiero saber cuánto necesito en...</label>
+              <select class="sim-select" id="simTargetType" onchange="renderSimulatorRows('${escapeHtml(courseId)}')">
+                ${pendingEvals.map(e => `<option value="${escapeHtml(e.id)}" ${e.id === defaultTarget ? 'selected' : ''}>${escapeHtml(e.name)} (${formatWeight(e.weightPercent)})</option>`).join('')}
+              </select>
+            </div>
+          ` : `<input type="hidden" id="simTargetType" value="${escapeHtml(defaultSource)}">`}
         </div>
         <div id="simulatorRowsContainer"></div>
       `;
@@ -1068,40 +1729,45 @@
       const container = document.getElementById('simulatorRowsContainer');
       const sourceSelect = document.getElementById('simSourceEval');
       const targetSelect = document.getElementById('simTargetType');
-      if(!container || !sourceSelect || !targetSelect) return;
+      if (!container || !sourceSelect || !targetSelect) return;
 
       const sourceId = sourceSelect.value;
       const targetId = targetSelect.value;
-      
       const evalGroups = getCourseGroupedEvals(courseId);
       const allEvals = evalGroups.flatMap(g => g.items);
 
       const sourceItem = allEvals.find(e => e.id === sourceId);
       const targetItem = allEvals.find(e => e.id === targetId);
+      if (!sourceItem || !targetItem) return;
 
-      if(!sourceItem || !targetItem) return;
+      const calc = calculateCourseGrade(courseId);
+      // Puntaje efectivo actual (ya incluye reemplazo de Certamen Global si aplica a algún certamen rendido)
+      const currentEffectiveScore = calc.accumulatedScore;
 
-      const userGrades = state.grades[courseId] || {};
+      if (calc.finalGrade >= 55.0) {
+        container.innerHTML = `
+          <div class="sim-row">
+            <div class="sim-grade">≥ 55.0</div>
+            <div class="sim-needed">✨ ¡Ya apruebas el ramo con tu puntaje actual (${calc.finalGrade.toFixed(1)} pts)!</div>
+          </div>
+        `;
+        return;
+      }
+
       const wSource = sourceItem.weightPercent / 100;
       const wTarget = targetItem.weightPercent / 100;
 
-      let currentGradedScore = 0;
-      allEvals.forEach(item => {
-        if(item.id !== sourceId && item.id !== targetId) {
-          const val = parseFloat(userGrades[item.id]);
-          if(!isNaN(val)) {
-            currentGradedScore += val * (item.weightPercent / 100);
-          }
-        }
-      });
-
-      if(sourceId === targetId) {
-        const needed = (55.0 - currentGradedScore) / wSource;
-        let msg = needed <= 0 ? '¡Ya apruebas sin depender de esta nota!' : `Necesitas obtener ${Math.max(0, needed).toFixed(1)} pts en esta evaluación para alcanzar 55.0`;
+      if (sourceId === targetId) {
+        const needed = (55.0 - currentEffectiveScore) / wSource;
+        const msg = needed <= 0
+          ? '¡Ya apruebas sin depender de esta nota!'
+          : (needed > 100
+            ? `Requiere <strong>${needed.toFixed(1)}</strong> en <strong>${escapeHtml(sourceItem.shortName || sourceItem.name)}</strong> (supera nota máx. 100; considera otras pendientes o Global)`
+            : `Necesitas obtener <strong>${needed.toFixed(1)}</strong> en <strong>${escapeHtml(sourceItem.shortName || sourceItem.name)}</strong> para alcanzar 55.0`);
 
         container.innerHTML = `
           <div class="sim-row">
-            <div class="sim-grade">Opciones</div>
+            <div class="sim-grade">Meta</div>
             <div class="sim-needed">${msg}</div>
           </div>
         `;
@@ -1109,51 +1775,99 @@
       }
 
       container.innerHTML = [20, 40, 60, 80, 100].map(gSource => {
-        const scoreWithSource = currentGradedScore + (gSource * wSource);
+        const scoreWithSource = currentEffectiveScore + (gSource * wSource);
         const neededInTarget = (55.0 - scoreWithSource) / wTarget;
         let msg = '';
 
-        if(neededInTarget <= 0) {
-          msg = `¡Ya apruebas el ramo con ${gSource} en ${sourceItem.shortName}!`;
-        } else if(neededInTarget > 100) {
-          msg = `Requiere ${neededInTarget.toFixed(1)} en ${targetItem.shortName} (Supera nota máx 100)`;
+        if (neededInTarget <= 0) {
+          msg = `¡Ya apruebas el ramo con ${gSource} en ${escapeHtml(sourceItem.shortName || sourceItem.name)}!`;
+        } else if (neededInTarget > 100) {
+          msg = `Requiere <strong>${neededInTarget.toFixed(1)}</strong> en ${escapeHtml(targetItem.shortName || targetItem.name)} (supera nota máx. 100)`;
         } else {
-          msg = `Necesitas <strong>${neededInTarget.toFixed(1)}</strong> en <strong>${targetItem.shortName}</strong> para aprobar con 55.0`;
+          msg = `Necesitas <strong>${neededInTarget.toFixed(1)}</strong> en <strong>${escapeHtml(targetItem.shortName || targetItem.name)}</strong> para aprobar con 55.0`;
         }
 
         return `
           <div class="sim-row">
             <div class="sim-grade">${gSource}</div>
-            <div class="sim-needed">Si obtienes ${gSource} en ${sourceItem.shortName}: ${msg}</div>
-            <button class="btn-try" onclick="applySimGrade('${courseId}', '${sourceId}', ${gSource})">Probar →</button>
+            <div class="sim-needed">Si obtienes ${gSource} en ${escapeHtml(sourceItem.shortName || sourceItem.name)}: ${msg}</div>
+            <button type="button" class="btn-try" onclick="applySimGrade('${escapeHtml(courseId)}', '${escapeHtml(sourceId)}', ${gSource})">Probar →</button>
           </div>
         `;
       }).join('');
     }
 
-    function updateGrade(courseId, evalId, value) {
-      if(!state.grades[courseId]) state.grades[courseId] = {};
-      let cleanVal = value;
-      if(cleanVal !== '' && !isNaN(cleanVal)) {
-        cleanVal = String(parseFloat(cleanVal));
-      } else {
-        cleanVal = '';
+    function updateGrade(courseId, evalId, value, inputEl = null) {
+      const semGrades = getSemGrades();
+      if (!semGrades[courseId]) semGrades[courseId] = {};
+
+      let cleanVal = String(value ?? '').trim();
+      if (cleanVal !== '') {
+        let num = parseFloat(cleanVal);
+        if (isNaN(num)) {
+          cleanVal = '';
+        } else {
+          if (num < 0) {
+            num = 0;
+            showToast('La nota mínima es 0', true);
+          } else if (num > 100) {
+            num = 100;
+            showToast('La nota máxima es 100', true);
+          }
+          cleanVal = String(num);
+        }
       }
-      state.grades[courseId][evalId] = cleanVal;
+
+      semGrades[courseId][evalId] = cleanVal;
+      if (inputEl && inputEl.value !== cleanVal) {
+        inputEl.value = cleanVal;
+      }
+
       saveState();
-      navigate(courseId);
+      if (state.activeTab === courseId) {
+        refreshCourseCalculations(courseId);
+      }
     }
 
-    function updateDate(courseId, evalId, value) {
-      if(!state.dates[courseId]) state.dates[courseId] = {};
-      state.dates[courseId][evalId] = value;
+    function updateDate(courseId, evalId, value, keepDOM = false) {
+      const semDates = getSemDates();
+      if (!semDates[courseId]) semDates[courseId] = {};
+      semDates[courseId][evalId] = value || '';
       saveState();
-      navigate(courseId);
+
+      if (keepDOM && state.activeTab === courseId) {
+        const wrap = document.getElementById(`date-wrap-${courseId}-${evalId}`);
+        if (wrap) {
+          const existingBtn = wrap.querySelector('.btn-delete-date');
+          if (value && !existingBtn) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn-delete-date';
+            btn.title = 'Eliminar fecha';
+            btn.setAttribute('aria-label', 'Eliminar fecha');
+            btn.textContent = '✕';
+            btn.onclick = () => clearEvalDate(courseId, evalId);
+            wrap.appendChild(btn);
+          } else if (!value && existingBtn) {
+            existingBtn.remove();
+          }
+        }
+      }
+    }
+
+    function clearEvalDate(courseId, evalId) {
+      const input = document.getElementById(`date-input-${courseId}-${evalId}`);
+      if (input) input.value = '';
+      updateDate(courseId, evalId, '', true);
     }
 
     function applySimGrade(courseId, evalId, val) {
-      updateGrade(courseId, evalId, val);
+      const input = document.getElementById(`grade-input-${courseId}-${evalId}`);
+      if (input) input.value = String(val);
+      updateGrade(courseId, evalId, String(val), input);
     }
+
+    // ============ CALENDARIO ============
 
     function renderCalendar(container) {
       const year = state.calYear || 2026;
@@ -1168,22 +1882,24 @@
                 ${monthNames[month]} ${year}
               </div>
             </div>
-            <div style="display: flex; gap: 0.5rem; align-items: center;">
-              <button class="cal-nav-btn" onclick="changeCalMonth(-1)">◀ Anterior</button>
-              <button class="cal-nav-btn" onclick="changeCalMonth(1)">Siguiente ▶</button>
-              <button class="btn-primary" onclick="openAddEventModal()">+ Añadir Evento</button>
+            <div class="cal-nav-actions">
+              <button type="button" class="cal-nav-btn" onclick="changeCalMonth(-1)">◀ Anterior</button>
+              <button type="button" class="cal-nav-btn" onclick="changeCalMonth(1)">Siguiente ▶</button>
+              <button type="button" class="btn-primary" onclick="openAddEventModal()">+ Añadir Evento</button>
             </div>
           </div>
 
-          <div class="calendar-grid">
-            <div class="cal-day-header">LUN</div>
-            <div class="cal-day-header">MAR</div>
-            <div class="cal-day-header">MIÉ</div>
-            <div class="cal-day-header">JUE</div>
-            <div class="cal-day-header">VIE</div>
-            <div class="cal-day-header">SÁB</div>
-            <div class="cal-day-header">DOM</div>
-            ${renderCalCells()}
+          <div class="calendar-scroll">
+            <div class="calendar-grid">
+              <div class="cal-day-header">LUN</div>
+              <div class="cal-day-header">MAR</div>
+              <div class="cal-day-header">MIÉ</div>
+              <div class="cal-day-header">JUE</div>
+              <div class="cal-day-header">VIE</div>
+              <div class="cal-day-header">SÁB</div>
+              <div class="cal-day-header">DOM</div>
+              ${renderCalCells()}
+            </div>
           </div>
         </div>
       `;
@@ -1205,49 +1921,48 @@
     function renderCalCells() {
       const year = state.calYear || 2026;
       const month = state.calMonth !== undefined ? state.calMonth : 9;
-
       const firstDay = new Date(year, month, 1);
-      let startDayOfWeek = firstDay.getDay();
-      startDayOfWeek = (startDayOfWeek + 6) % 7;
-
+      const startDayOfWeek = (firstDay.getDay() + 6) % 7;
       const daysInMonth = new Date(year, month + 1, 0).getDate();
       const courses = state.semesters[state.currentSemester]?.courses || [];
+      const semDates = getSemDates();
 
       let cells = '';
-
       for (let i = 0; i < startDayOfWeek; i++) {
-        cells += `<div class="cal-day-cell cal-day-empty"></div>`;
+        cells += `<div class="cal-day-cell cal-day-empty" aria-hidden="true"></div>`;
       }
 
       for (let day = 1; day <= daysInMonth; day++) {
-        const monthStr = (month + 1) < 10 ? '0' + (month + 1) : (month + 1);
-        const dayStr = day < 10 ? '0' + day : day;
+        const monthStr = String(month + 1).padStart(2, '0');
+        const dayStr = String(day).padStart(2, '0');
         const dateStr = `${year}-${monthStr}-${dayStr}`;
 
         let eventsHTML = '';
 
         courses.forEach(c => {
-          const cDates = state.dates[c.id] || {};
+          const cDates = semDates[c.id] || {};
           const evalGroups = getCourseGroupedEvals(c.id);
           evalGroups.forEach(g => {
             g.items.forEach(item => {
               if (cDates[item.id] === dateStr) {
-                eventsHTML += `<div class="cal-event-tag ${c.bg}">${c.id} · ${item.shortName || item.name}</div>`;
+                eventsHTML += `<div class="cal-event-tag ${escapeHtml(c.bg || 'bg-mat071')}" ${getCourseBadgeStyle(c)}>${escapeHtml(c.id)} · ${escapeHtml(item.shortName || item.name)}</div>`;
               }
             });
           });
         });
 
-        state.customEvents.filter(e => e.date === dateStr).forEach(e => {
-          const bgClass = e.courseId === 'PERSONAL' ? 'bg-personal' : (courses.find(c=>c.id===e.courseId)?.bg || 'bg-personal');
-          eventsHTML += `<div class="cal-event-tag ${bgClass}">${e.title}</div>`;
+        state.customEvents.filter(e => e.date === dateStr && (!e.semesterKey || e.semesterKey === state.currentSemester)).forEach(e => {
+          const matchCourse = courses.find(c => c.id === e.courseId);
+          const bgClass = e.courseId === 'PERSONAL' ? 'bg-personal' : (matchCourse?.bg || 'bg-personal');
+          const styleAttr = matchCourse ? getCourseBadgeStyle(matchCourse) : '';
+          eventsHTML += `<div class="cal-event-tag ${escapeHtml(bgClass)}" ${styleAttr}>${escapeHtml(e.title)}</div>`;
         });
 
         cells += `
-          <div class="cal-day-cell" onclick="openDayModal('${dateStr}')">
+          <button type="button" class="cal-day-cell" onclick="openDayModal('${dateStr}')">
             <div class="cal-day-num">${day}</div>
             ${eventsHTML}
-          </div>
+          </button>
         `;
       }
 
@@ -1257,17 +1972,17 @@
     function openDayModal(dateStr) {
       const modal = document.getElementById('modalOverlay');
       const body = document.getElementById('modalBody');
-
       const parts = dateStr.split('-');
       const y = parts[0];
-      const m = parseInt(parts[1]) - 1;
-      const d = parseInt(parts[2]);
+      const m = parseInt(parts[1], 10) - 1;
+      const d = parseInt(parts[2], 10);
 
       const courses = state.semesters[state.currentSemester]?.courses || [];
-      let evList = [];
+      const semDates = getSemDates();
+      const evList = [];
 
       courses.forEach(c => {
-        const cDates = state.dates[c.id] || {};
+        const cDates = semDates[c.id] || {};
         const evalGroups = getCourseGroupedEvals(c.id);
         evalGroups.forEach(g => {
           g.items.forEach(item => {
@@ -1279,7 +1994,7 @@
       });
 
       state.customEvents.forEach((e, idx) => {
-        if(e.date === dateStr) {
+        if (e.date === dateStr && (!e.semesterKey || e.semesterKey === state.currentSemester)) {
           evList.push({ type: 'custom', name: e.title, courseId: e.courseId, idx, dateStr });
         }
       });
@@ -1287,98 +2002,108 @@
       body.innerHTML = `
         <h2 style="margin-bottom: 0.3rem;">Evaluaciones del ${d} de ${monthNames[m]}, ${y}</h2>
         <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom: 1.5rem;">Puedes modificar la fecha de cualquier evaluación si cambió de día.</p>
-        
+
         <div style="margin-bottom: 1.5rem;">
           ${evList.length > 0 ? evList.map(item => `
             <div class="prof-card" style="flex-direction:column; align-items:flex-start; gap:0.6rem;">
-              <div style="display:flex; justify-content:space-between; width:100%; align-items:center;">
+              <div style="display:flex; justify-content:space-between; width:100%; align-items:center; gap:0.5rem;">
                 <div>
-                  <div class="prof-name">${item.name}</div>
-                  <div class="prof-meta">${item.courseId}</div>
+                  <div class="prof-name">${escapeHtml(item.name)}</div>
+                  <div class="prof-meta">${escapeHtml(item.courseId)}</div>
                 </div>
-                <button class="btn-danger" style="padding:0.3rem 0.6rem; font-size:0.75rem;" onclick="removeEventDate('${item.type}', '${item.courseId}', '${item.evalId}', ${item.idx})">🗑️ Quitar</button>
+                <button type="button" class="btn-danger" style="padding:0.35rem 0.65rem; font-size:0.75rem;" onclick="removeEventDate('${item.type}', '${escapeHtml(item.courseId)}', '${escapeHtml(item.evalId || '')}', ${item.idx ?? -1})">🗑️ Quitar</button>
               </div>
               ${item.type === 'course' ? `
-                <div style="display:flex; align-items:center; gap:0.5rem; width:100%;">
+                <div style="display:flex; align-items:center; gap:0.5rem; width:100%; flex-wrap:wrap;">
                   <span style="font-size:0.8rem; font-weight:700; color:var(--text-muted);">Reagendar a:</span>
-                  <input type="date" class="input-date" value="${item.dateStr}" onchange="changeEvaluationDate('${item.courseId}', '${item.evalId}', this.value)">
+                  <input type="date" class="input-date" value="${escapeHtml(item.dateStr)}" onchange="changeEvaluationDate('${escapeHtml(item.courseId)}', '${escapeHtml(item.evalId)}', this.value)">
                 </div>
               ` : ''}
             </div>
           `).join('') : '<p style="color: var(--text-muted); padding: 1rem 0;">No hay evaluaciones ni eventos en esta fecha.</p>'}
         </div>
-        
-        <div style="display:flex; gap:1rem;">
-          <button class="btn-primary" onclick="openAddEventModal('${dateStr}')">+ Añadir evento aquí</button>
-          <button class="btn-secondary" onclick="closeModal()">Cerrar</button>
+
+        <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+          <button type="button" class="btn-primary" onclick="openAddEventModal('${dateStr}')">+ Añadir evento aquí</button>
+          <button type="button" class="btn-secondary" onclick="closeModal()">Cerrar</button>
         </div>
       `;
       modal.classList.add('open');
     }
 
     function changeEvaluationDate(courseId, evalId, newDate) {
-      updateDate(courseId, evalId, newDate);
+      updateDate(courseId, evalId, newDate, false);
       closeModal();
       renderCalendar(document.getElementById('main-content'));
+      showToast('Fecha reprogramada');
     }
 
     function removeEventDate(type, courseId, evalId, customIdx) {
-      if(type === 'course') {
-        updateDate(courseId, evalId, '');
-      } else {
+      if (type === 'course') {
+        updateDate(courseId, evalId, '', false);
+      } else if (customIdx >= 0) {
         state.customEvents.splice(customIdx, 1);
         saveState();
       }
       closeModal();
       renderCalendar(document.getElementById('main-content'));
+      showToast('Evento quitado');
     }
 
     function openAddEventModal(defaultDate = '') {
       const modal = document.getElementById('modalOverlay');
       const body = document.getElementById('modalBody');
-
       const courses = state.semesters[state.currentSemester]?.courses || [];
-      const initialDate = defaultDate || `${state.calYear || 2026}-${((state.calMonth || 9)+1).toString().padStart(2,'0')}-15`;
+      const initialDate = defaultDate || `${state.calYear || 2026}-${String((state.calMonth ?? 9) + 1).padStart(2, '0')}-15`;
 
       body.innerHTML = `
-        <h2 style="margin-bottom: 1.5rem;">Añadir Evento o Tarea Personal</h2>
+        <h2 style="margin-bottom: 1.25rem;">Añadir Evento o Tarea Personal</h2>
         <div class="form-group">
-          <label class="form-label">Título del Evento</label>
+          <label class="form-label" for="eventTitle">Título del Evento</label>
           <input type="text" class="form-input" id="eventTitle" placeholder="Ej: Entrega Tarea de Programación">
         </div>
-        <div style="display:flex; gap:1rem;">
-          <div class="form-group" style="flex:1;">
-            <label class="form-label">Fecha</label>
-            <input type="date" class="form-input" id="eventDate" value="${initialDate}">
+        <div style="display:flex; gap:1rem; flex-wrap:wrap;">
+          <div class="form-group" style="flex:1; min-width:160px;">
+            <label class="form-label" for="eventDate">Fecha</label>
+            <input type="date" class="form-input" id="eventDate" value="${escapeHtml(initialDate)}">
           </div>
-          <div class="form-group" style="flex:1;">
-            <label class="form-label">Asignatura / Categoría</label>
+          <div class="form-group" style="flex:1; min-width:180px;">
+            <label class="form-label" for="eventCourse">Asignatura / Categoría</label>
             <select class="form-select" id="eventCourse">
-              ${courses.map(c => `<option value="${c.id}">${c.id} - ${c.name}</option>`).join('')}
+              ${courses.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.id)} - ${escapeHtml(c.name)}</option>`).join('')}
               <option value="PERSONAL">Personal / General</option>
             </select>
           </div>
         </div>
-        <div style="display:flex; justify-content:flex-end; gap:1rem; margin-top:1.5rem;">
-          <button class="btn-secondary" onclick="closeModal()">Cancelar</button>
-          <button class="btn-primary" onclick="saveCustomEvent()">Guardar Evento</button>
+        <div id="eventFormError" class="alert-box alert-error" style="display:none;">Ingresa un título y una fecha válidos.</div>
+        <div style="display:flex; justify-content:flex-end; gap:0.75rem; margin-top:0.5rem;">
+          <button type="button" class="btn-secondary" onclick="closeModal()">Cancelar</button>
+          <button type="button" class="btn-primary" onclick="saveCustomEvent()">Guardar Evento</button>
         </div>
       `;
       modal.classList.add('open');
+      setTimeout(() => document.getElementById('eventTitle')?.focus(), 50);
     }
 
     function saveCustomEvent() {
-      const title = document.getElementById('eventTitle').value.trim();
-      const date = document.getElementById('eventDate').value;
-      const courseId = document.getElementById('eventCourse').value;
+      const title = (document.getElementById('eventTitle')?.value || '').trim();
+      const date = document.getElementById('eventDate')?.value || '';
+      const courseId = document.getElementById('eventCourse')?.value || 'PERSONAL';
+      const errBox = document.getElementById('eventFormError');
 
-      if(!title || !date) return alert('Ingresa un título y fecha válidos');
+      if (!title || !date) {
+        if (errBox) errBox.style.display = 'block';
+        return;
+      }
 
-      state.customEvents.push({ title, date, courseId });
+      state.customEvents.push({ title, date, courseId, semesterKey: state.currentSemester });
       saveState();
       closeModal();
       navigate('calendar');
+      showToast('Evento guardado');
     }
+
+    // ============ HORARIOS DE CONSULTA ============
 
     function renderProfs(container) {
       const activeFilter = state.selectedProfFilter || 'ALL';
@@ -1387,17 +2112,17 @@
         <div class="card">
           <h2 style="margin-bottom: 0.3rem; font-weight: 800;">👨‍🏫 Horarios de Consulta</h2>
           <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.2rem;">Atención de Alumnos · Departamento de Matemática (DMat) y Asignaturas (2026-2)</p>
-          
+
           <div class="filter-pills">
-            <button class="filter-pill ${activeFilter === 'ALL' ? 'active' : ''}" onclick="filterProfsByCategory('ALL')">Todos los Ramos</button>
-            <button class="filter-pill ${activeFilter === 'MAT070' ? 'active' : ''}" onclick="filterProfsByCategory('MAT070')">MAT070 (Cálculo Intro)</button>
-            <button class="filter-pill ${activeFilter === 'MAT061' ? 'active' : ''}" onclick="filterProfsByCategory('MAT061')">MAT061 (Álgebra Lineal)</button>
-            <button class="filter-pill ${activeFilter === 'MAT071' ? 'active' : ''}" onclick="filterProfsByCategory('MAT071')">MAT071 (Cálculo I)</button>
-            <button class="filter-pill ${activeFilter === 'FIS111' ? 'active' : ''}" onclick="filterProfsByCategory('FIS111')">Física</button>
-            <button class="filter-pill ${activeFilter === 'INF129' ? 'active' : ''}" onclick="filterProfsByCategory('INF129')">Programación</button>
+            <button type="button" class="filter-pill ${activeFilter === 'ALL' ? 'active' : ''}" onclick="filterProfsByCategory('ALL')">Todos los Ramos</button>
+            <button type="button" class="filter-pill ${activeFilter === 'MAT070' ? 'active' : ''}" onclick="filterProfsByCategory('MAT070')">MAT070 (Cálculo Intro)</button>
+            <button type="button" class="filter-pill ${activeFilter === 'MAT061' ? 'active' : ''}" onclick="filterProfsByCategory('MAT061')">MAT061 (Álgebra Lineal)</button>
+            <button type="button" class="filter-pill ${activeFilter === 'MAT071' ? 'active' : ''}" onclick="filterProfsByCategory('MAT071')">MAT071 (Cálculo I)</button>
+            <button type="button" class="filter-pill ${activeFilter === 'FIS111' ? 'active' : ''}" onclick="filterProfsByCategory('FIS111')">Física</button>
+            <button type="button" class="filter-pill ${activeFilter === 'INF129' ? 'active' : ''}" onclick="filterProfsByCategory('INF129')">Programación</button>
           </div>
 
-          <input type="text" class="search-bar" id="profSearchBar" placeholder="Buscar por nombre de profesor u oficina (ej. A-157)..." onkeyup="filterProfsList()">
+          <input type="text" class="search-bar" id="profSearchBar" placeholder="Buscar por nombre de profesor, sigla u oficina (ej. A-157)..." oninput="filterProfsList()">
           <div id="profs-list">
             ${renderProfsList(getFilteredProfs())}
           </div>
@@ -1412,65 +2137,82 @@
 
     function getFilteredProfs() {
       const cat = state.selectedProfFilter || 'ALL';
-      const search = (document.getElementById('profSearchBar')?.value || '').toLowerCase();
+      const search = (document.getElementById('profSearchBar')?.value || '').trim().toLowerCase();
 
       return profesoresConsulta.filter(p => {
         const matchesCategory = (cat === 'ALL') || (p.ramo === cat);
-        const matchesSearch = p.nombre.toLowerCase().includes(search) || p.oficina.toLowerCase().includes(search) || p.ramo.toLowerCase().includes(search);
+        const matchesSearch = !search ||
+          p.nombre.toLowerCase().includes(search) ||
+          p.oficina.toLowerCase().includes(search) ||
+          p.ramo.toLowerCase().includes(search);
         return matchesCategory && matchesSearch;
       });
     }
 
     function filterProfsList() {
-      document.getElementById('profs-list').innerHTML = renderProfsList(getFilteredProfs());
+      const listEl = document.getElementById('profs-list');
+      if (listEl) listEl.innerHTML = renderProfsList(getFilteredProfs());
     }
 
     function renderProfsList(list) {
-      if(list.length === 0) return '<p style="color:var(--text-muted); text-align:center; padding:1.5rem;">No se encontraron horarios para los criterios seleccionados.</p>';
+      if (list.length === 0) {
+        return '<p style="color:var(--text-muted); text-align:center; padding:1.5rem;">No se encontraron horarios para los criterios seleccionados.</p>';
+      }
 
-      return list.map(p => `
-        <div class="prof-card">
-          <div>
-            <div style="display:flex; align-items:center; gap:0.5rem;">
-              <span class="prof-name">${p.nombre}</span>
-              <span class="course-badge bg-mat070" style="font-size:0.65rem;">${p.ramo}</span>
+      return list.map(p => {
+        const catCourse = state.catalog.find(c => c.id === p.ramo);
+        const badgeStyle = getCourseBadgeStyle(catCourse, 'font-size:0.68rem');
+        return `
+          <div class="prof-card">
+            <div>
+              <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+                <span class="prof-name">${escapeHtml(p.nombre)}</span>
+                <span class="course-badge bg-mat070" ${badgeStyle}>${escapeHtml(p.ramo)}</span>
+              </div>
+              <div class="prof-meta" style="margin-top:0.3rem;">📧 ${escapeHtml(p.email)} | 🏢 Oficina: <strong>${escapeHtml(p.oficina)}</strong></div>
+              <div style="font-size: 0.85rem; margin-top: 0.3rem; font-weight:600;">⏰ ${escapeHtml(p.horario)}</div>
             </div>
-            <div class="prof-meta" style="margin-top:0.3rem;">📧 ${p.email} | 🏢 Oficina: <strong>${p.oficina}</strong></div>
-            <div style="font-size: 0.85rem; margin-top: 0.3rem; font-weight:600;">⏰ ${p.horario}</div>
           </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
+
+    // ============ CATÁLOGO DE ASIGNATURAS ============
 
     function openCatalogModal() {
       const modal = document.getElementById('modalOverlay');
       const body = document.getElementById('modalBody');
 
       body.innerHTML = `
-        <h2 style="margin-bottom: 1rem;">Elegir del catálogo preconfigurado</h2>
-        <input type="text" class="search-bar" placeholder="Buscar por sigla o nombre..." onkeyup="filterCatalog(this.value)">
-        <div id="catalogListContainer">
+        <h2 style="margin-bottom: 1rem;">Elegir del catálogo de asignaturas</h2>
+        <input type="text" class="search-bar" id="catalogSearchInput" placeholder="Buscar por sigla o nombre..." oninput="filterCatalog(this.value)">
+        <div id="catalogListContainer" style="overflow-y:auto; max-height: 54vh; padding-right: 0.25rem;">
           ${renderCatalogItems(state.catalog)}
         </div>
-        <div style="margin-top:1.5rem; text-align:right;">
-          <button class="btn-secondary" onclick="closeModal()">Cerrar</button>
+        <div style="margin-top:1.25rem; text-align:right; flex-shrink:0;">
+          <button type="button" class="btn-secondary" onclick="closeModal()">Cerrar</button>
         </div>
       `;
       modal.classList.add('open');
+      setTimeout(() => document.getElementById('catalogSearchInput')?.focus(), 50);
     }
 
     function renderCatalogItems(list) {
       const currentCourses = state.semesters[state.currentSemester]?.courses || [];
+      if (list.length === 0) {
+        return '<p style="color:var(--text-muted); text-align:center; padding:1rem;">No se encontraron asignaturas.</p>';
+      }
+
       return list.map(c => {
         const added = currentCourses.some(item => item.id === c.id);
         return `
           <div class="prof-card">
             <div>
-              <span class="course-badge ${c.bg}">${c.id}</span>
-              <div class="prof-name" style="margin-top:0.3rem;">${c.name}</div>
+              <span class="course-badge ${escapeHtml(c.bg || 'bg-mat071')}" ${getCourseBadgeStyle(c)}>${escapeHtml(c.id)}</span>
+              <div class="prof-name" style="margin-top:0.3rem;">${escapeHtml(c.name)}</div>
               <div class="prof-meta">${c.sct} SCT</div>
             </div>
-            <button class="${added ? 'btn-secondary' : 'btn-primary'}" ${added ? 'disabled' : ''} onclick="addCourseToCurrent('${c.id}')">
+            <button type="button" class="${added ? 'btn-secondary' : 'btn-primary'}" ${added ? 'disabled' : ''} onclick="addCourseToCurrent('${escapeHtml(c.id)}')">
               ${added ? 'Añadido' : '+ Agregar'}
             </button>
           </div>
@@ -1479,178 +2221,535 @@
     }
 
     function filterCatalog(query) {
-      const filtered = state.catalog.filter(c => c.id.toLowerCase().includes(query.toLowerCase()) || c.name.toLowerCase().includes(query.toLowerCase()));
-      document.getElementById('catalogListContainer').innerHTML = renderCatalogItems(filtered);
+      const q = String(query || '').trim().toLowerCase();
+      const filtered = state.catalog.filter(c =>
+        c.id.toLowerCase().includes(q) || c.name.toLowerCase().includes(q)
+      );
+      const el = document.getElementById('catalogListContainer');
+      if (el) el.innerHTML = renderCatalogItems(filtered);
     }
 
     function addCourseToCurrent(courseId) {
       const item = state.catalog.find(c => c.id === courseId);
-      if(item) {
-        state.semesters[state.currentSemester].courses.push(item);
-        saveState();
-        closeModal();
-        renderSidebar();
-        navigate(courseId);
+      if (!item) return;
+
+      const currentList = state.semesters[state.currentSemester].courses;
+      if (currentList.some(c => c.id === item.id)) return;
+
+      currentList.push(JSON.parse(JSON.stringify(item)));
+      if (defaultDates[item.id] && !getSemDates()[item.id]) {
+        getSemDates()[item.id] = { ...defaultDates[item.id] };
       }
+
+      saveState();
+      closeModal();
+      renderSidebar();
+      navigate(courseId);
+      showToast(`${item.id} añadido al semestre`);
     }
+
+    // ============ BIBLIOTECA DE SEMESTRES ============
 
     function renderLibrary(container) {
       container.innerHTML = `
         <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap; margin-bottom:1.5rem;">
             <h2 style="font-weight:800;">📚 Biblioteca de Semestres</h2>
-            <button class="btn-primary" onclick="createNewSemester()">+ Crear Nuevo Semestre</button>
+            <button type="button" class="btn-primary" onclick="openCreateSemesterModal()">+ Crear Nuevo Semestre</button>
           </div>
           <div>
-            ${Object.keys(state.semesters).map(semKey => `
-              <div class="card" style="background:#FAF9F5;">
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                  <h3>${state.semesters[semKey].name}</h3>
-                  <button class="btn-secondary" style="font-size:0.8rem; padding:0.4rem 0.8rem;" onclick="deleteSemester('${semKey}')">🗑️ Borrar Semestre</button>
-                </div>
-                <div style="margin-top:1rem;">
-                  ${state.semesters[semKey].courses.map(c => `
-                    <div style="display:flex; justify-content:space-between; align-items:center; padding:0.5rem 0; border-bottom:1px solid var(--border-color);">
-                      <span><strong>${c.id}</strong> - ${c.name}</span>
-                      <button style="background:none; border:none; cursor:pointer;" onclick="removeCourseFromSem('${semKey}', '${c.id}')">🗑️</button>
+            ${Object.keys(state.semesters).map(semKey => {
+              const sem = state.semesters[semKey];
+              const isActive = semKey === state.currentSemester;
+              return `
+                <div class="card" style="background:#FAF9F5; border-color: ${isActive ? 'var(--usm-green)' : 'var(--border-color)'};">
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+                    <div>
+                      <h3>${escapeHtml(sem.name)}</h3>
+                      ${isActive ? '<span style="font-size:0.75rem; font-weight:700; color:var(--usm-green);">Semestre activo</span>' : ''}
                     </div>
-                  `).join('')}
+                    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                      ${!isActive ? `<button type="button" class="btn-primary" style="font-size:0.8rem; padding:0.4rem 0.8rem;" onclick="changeSemester('${escapeHtml(semKey)}')">Activar</button>` : ''}
+                      <button type="button" class="btn-danger" style="font-size:0.8rem; padding:0.4rem 0.8rem;" onclick="confirmDeleteSemester('${escapeHtml(semKey)}')">🗑️ Borrar Semestre</button>
+                    </div>
+                  </div>
+                  <div style="margin-top:1rem;">
+                    ${sem.courses.length > 0 ? sem.courses.map(c => `
+                      <div style="display:flex; justify-content:space-between; align-items:center; padding:0.55rem 0; border-bottom:1px solid var(--border-color); gap:0.5rem;">
+                        <span><strong>${escapeHtml(c.id)}</strong> - ${escapeHtml(c.name)} (${c.sct} SCT)</span>
+                        <button type="button" title="Quitar ramo del semestre" aria-label="Quitar ramo" style="background:none; border:none; cursor:pointer; font-size:1rem;" onclick="removeCourseFromSem('${escapeHtml(semKey)}', '${escapeHtml(c.id)}')">🗑️</button>
+                      </div>
+                    `).join('') : '<p style="color:var(--text-muted); font-size:0.85rem;">Sin asignaturas en este semestre.</p>'}
+                  </div>
                 </div>
-              </div>
-            `).join('')}
+              `;
+            }).join('')}
           </div>
         </div>
       `;
     }
 
-    function createNewSemester() {
-      const name = prompt('Nombre del semestre (Ej: 2027 - 1° Semestre):');
-      if(name) {
-        const key = `sem_${Date.now()}`;
-        state.semesters[key] = { name, courses: [] };
-        state.currentSemester = key;
-        saveState();
-        renderSemesterSelect();
-        navigate('library');
-      }
-    }
-
-    function deleteSemester(semKey) {
-      if(Object.keys(state.semesters).length <= 1) return alert('Debes mantener al menos un semestre.');
-      delete state.semesters[semKey];
-      state.currentSemester = Object.keys(state.semesters)[0];
-      saveState();
-      renderSemesterSelect();
-      navigate('library');
-    }
-
-    function removeCourseFromSem(semKey, courseId) {
-      state.semesters[semKey].courses = state.semesters[semKey].courses.filter(c => c.id !== courseId);
-      saveState();
-      navigate('library');
-    }
-
-    function renderAdminPanel(container) {
-      container.innerHTML = `
-        <div class="card">
-          <h2 style="font-weight:800; margin-bottom:0.5rem;">⚙️ Panel de Administración Rumbo</h2>
-          <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:1.5rem;">Añade asignaturas al catálogo global sincronizado con Cloud Firestore.</p>
-
-          <div style="display:flex; gap:1rem; margin-bottom:1.5rem;">
-            <button class="btn-primary" onclick="openCreateCourseModal()">+ Crear Ramo Globalmente</button>
-          </div>
-
-          <h3 style="font-weight:800; margin-bottom:1rem;">Catálogo Global de Ramos Actuales</h3>
-          <div id="adminCatalogList">
-            ${state.catalog.map((c, idx) => `
-              <div class="prof-card">
-                <div>
-                  <span class="course-badge ${c.bg}">${c.id}</span>
-                  <span style="font-weight:700; margin-left:0.5rem;">${c.name}</span>
-                  <div class="prof-meta" style="margin-top:0.2rem;">${c.sct} SCT · Color: <span style="display:inline-block; width:12px; height:12px; background:${c.hex}; border-radius:3px;"></span></div>
-                </div>
-                <div>
-                  <button class="btn-danger" onclick="deleteCatalogCourse(${idx})">Eliminar Ramo Global</button>
-                </div>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-      `;
-    }
-
-    function openCreateCourseModal() {
+    function openCreateSemesterModal() {
       const modal = document.getElementById('modalOverlay');
       const body = document.getElementById('modalBody');
 
       body.innerHTML = `
-        <h2 style="margin-bottom:1.5rem;">Crear Nuevo Ramo en el Catálogo Global</h2>
+        <h2 style="margin-bottom: 1rem;">Crear Nuevo Semestre</h2>
         <div class="form-group">
-          <label class="form-label">Sigla Ramo (Ej: FIS120)</label>
-          <input type="text" class="form-input" id="newCourseSigla" placeholder="FIS120">
+          <label class="form-label" for="newSemesterNameInput">Nombre del semestre</label>
+          <input type="text" class="form-input" id="newSemesterNameInput" placeholder="Ej: 2027 - 1° Semestre">
         </div>
-        <div class="form-group">
-          <label class="form-label">Nombre de la Asignatura</label>
-          <input type="text" class="form-input" id="newCourseName" placeholder="Física Electromagnetismo">
-        </div>
-        <div style="display:flex; gap:1rem;">
-          <div class="form-group" style="flex:1;">
-            <label class="form-label">Créditos SCT</label>
-            <input type="number" class="form-input" id="newCourseSct" value="6">
-          </div>
-          <div class="form-group" style="flex:1;">
-            <label class="form-label">Color Distintivo (Hex)</label>
-            <input type="color" class="form-input" id="newCourseHex" value="#2563EB" style="height:45px;">
-          </div>
-        </div>
-        <div style="display:flex; justify-content:flex-end; gap:1rem; margin-top:1.5rem;">
-          <button class="btn-secondary" onclick="closeModal()">Cancelar</button>
-          <button class="btn-primary" onclick="saveNewCourse()">Guardar en la Nube</button>
+        <div id="newSemesterErr" class="alert-box alert-error" style="display:none;">Ingresa un nombre válido.</div>
+        <div style="display:flex; justify-content:flex-end; gap:0.75rem;">
+          <button type="button" class="btn-secondary" onclick="closeModal()">Cancelar</button>
+          <button type="button" class="btn-primary" onclick="saveNewSemester()">Crear Semestre</button>
         </div>
       `;
       modal.classList.add('open');
+      setTimeout(() => {
+        const el = document.getElementById('newSemesterNameInput');
+        if (el) {
+          el.focus();
+          el.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') saveNewSemester();
+          });
+        }
+      }, 50);
     }
 
-    async function saveNewCourse() {
-      const sigla = document.getElementById('newCourseSigla').value.toUpperCase().trim();
-      const name = document.getElementById('newCourseName').value.trim();
-      const sct = parseInt(document.getElementById('newCourseSct').value) || 6;
-      const hex = document.getElementById('newCourseHex').value;
+    function saveNewSemester() {
+      const name = (document.getElementById('newSemesterNameInput')?.value || '').trim();
+      if (!name) {
+        document.getElementById('newSemesterErr').style.display = 'block';
+        return;
+      }
 
-      if(!sigla || !name) return alert('Por favor ingresa la sigla y el nombre del ramo.');
+      const key = `sem_${Date.now()}`;
+      state.semesters[key] = { name, courses: [] };
+      state.grades[key] = {};
+      state.dates[key] = {};
+      state.currentSemester = key;
+
+      saveState();
+      closeModal();
+      renderSemesterSelect();
+      renderSidebar();
+      navigate('library');
+      showToast(`Semestre "${name}" creado`);
+    }
+
+    function confirmDeleteSemester(semKey) {
+      if (Object.keys(state.semesters).length <= 1) {
+        showToast('Debes mantener al menos un semestre.', true);
+        return;
+      }
+      const semName = state.semesters[semKey]?.name || semKey;
+      openConfirmModal(
+        'Borrar Semestre',
+        `¿Seguro que deseas eliminar "${semName}" y todas sus notas guardadas?`,
+        () => {
+          delete state.semesters[semKey];
+          delete state.grades[semKey];
+          delete state.dates[semKey];
+          state.customEvents = state.customEvents.filter(e => e.semesterKey !== semKey);
+          if (state.currentSemester === semKey) {
+            state.currentSemester = Object.keys(state.semesters)[0];
+          }
+          saveState();
+          renderSemesterSelect();
+          renderSidebar();
+          navigate('library');
+          showToast('Semestre eliminado');
+        }
+      );
+    }
+
+    function removeCourseFromSem(semKey, courseId) {
+      state.semesters[semKey].courses = state.semesters[semKey].courses.filter(c => c.id !== courseId);
+      if (state.grades[semKey]) delete state.grades[semKey][courseId];
+      if (state.dates[semKey]) delete state.dates[semKey][courseId];
+      saveState();
+      renderSidebar();
+      navigate('library');
+      showToast(`${courseId} eliminado del semestre`);
+    }
+
+    // ============ PANEL ADMINISTRADOR + CONSTRUCTOR DE EVALUACIONES ============
+
+    function renderAdminPanel(container) {
+      if (!window.currentAdminUser) {
+        openAdminAccess();
+        return navigate('dashboard');
+      }
+
+      const adminEmail = window.currentAdminUser.email || 'Administrador';
+
+      container.innerHTML = `
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; flex-wrap:wrap; margin-bottom:1.25rem;">
+            <div>
+              <h2 style="font-weight:800; margin-bottom:0.35rem;">⚙️ Panel de Administración Rumbo</h2>
+              <p style="color:var(--text-muted); font-size:0.9rem;">Conectado como <strong>${escapeHtml(adminEmail)}</strong> · Cambios sincronizados en Cloud Firestore.</p>
+            </div>
+            <button type="button" class="btn-secondary" onclick="logoutAdmin()">Cerrar sesión</button>
+          </div>
+
+          ${firestoreEmpty ? `
+            <div class="alert-box alert-warn" style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap;">
+              <span>La colección <strong>catalog</strong> en Firestore está vacía. Puedes subir los 7 ramos base con un clic.</span>
+              <button type="button" class="btn-primary" style="padding:0.45rem 0.9rem; font-size:0.82rem;" onclick="seedInitialCatalogAsAdmin()">Subir catálogo base</button>
+            </div>
+          ` : ''}
+
+          <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-bottom:1.5rem;">
+            <button type="button" class="btn-primary" onclick="openCourseEditorModal(null)">+ Crear Ramo Globalmente</button>
+          </div>
+
+          <h3 style="font-weight:800; margin-bottom:1rem;">Catálogo Global de Ramos (${state.catalog.length})</h3>
+          <div id="adminCatalogList">
+            ${state.catalog.map((c, idx) => {
+              const evalSummary = (c.evalGroups && c.evalGroups.length > 0)
+                ? c.evalGroups.map(g => g.groupName).join(' · ')
+                : 'Evaluaciones predeterminadas / 75%-25%';
+              return `
+                <div class="prof-card">
+                  <div>
+                    <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+                      <span class="course-badge ${escapeHtml(c.bg || 'bg-mat071')}" ${getCourseBadgeStyle(c)}>${escapeHtml(c.id)}</span>
+                      <span style="font-weight:700;">${escapeHtml(c.name)}</span>
+                    </div>
+                    <div class="prof-meta" style="margin-top:0.35rem;">
+                      ${c.sct} SCT · Color: <span style="display:inline-block; width:11px; height:11px; background:${safeHex(c.hex)}; border-radius:3px; vertical-align:middle;"></span> · ${escapeHtml(evalSummary)}
+                    </div>
+                  </div>
+                  <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                    <button type="button" class="btn-secondary" style="padding:0.45rem 0.85rem; font-size:0.82rem;" onclick="openCourseEditorModal(${idx})">✏️ Editar</button>
+                    <button type="button" class="btn-danger" onclick="confirmDeleteCatalogCourse(${idx})">Eliminar</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    async function seedInitialCatalogAsAdmin() {
+      if (!window.currentAdminUser || !window.fs) return;
+      try {
+        const { doc, setDoc } = window.fs;
+        for (const course of initialCatalogData) {
+          await setDoc(doc(window.db, 'catalog', course.id), {
+            ...course,
+            evalGroups: getDefaultGroupedEvals(course.id)
+          });
+        }
+        showToast('Catálogo base subido a Firestore');
+      } catch (error) {
+        console.error('Error al inicializar catálogo:', error);
+        showToast('Error al subir catálogo (verifica reglas de Firestore)', true);
+      }
+    }
+
+    function openCourseEditorModal(catalogIdx) {
+      const existing = catalogIdx !== null && catalogIdx !== undefined ? state.catalog[catalogIdx] : null;
+      const isEdit = Boolean(existing);
+
+      adminBuilderGroups = existing?.evalGroups
+        ? JSON.parse(JSON.stringify(existing.evalGroups))
+        : (existing ? JSON.parse(JSON.stringify(getDefaultGroupedEvals(existing.id))) : [
+            {
+              groupName: 'Certámenes (75%)',
+              items: [
+                { id: 'c1', name: 'Certamen 1 (C1)', shortName: 'C1', weightPercent: 25 },
+                { id: 'c2', name: 'Certamen 2 (C2)', shortName: 'C2', weightPercent: 25 },
+                { id: 'c3', name: 'Certamen 3 (C3)', shortName: 'C3', weightPercent: 25 }
+              ]
+            },
+            {
+              groupName: 'Evaluaciones Adicionales (25%)',
+              items: [
+                { id: 'e1', name: 'Evaluación 1', shortName: 'E1', weightPercent: 12.5 },
+                { id: 'e2', name: 'Evaluación 2', shortName: 'E2', weightPercent: 12.5 }
+              ]
+            }
+          ]);
+
+      const modal = document.getElementById('modalOverlay');
+      const body = document.getElementById('modalBody');
+
+      body.innerHTML = `
+        <h2 style="margin-bottom:1.1rem;">${isEdit ? `Editar Ramo ${escapeHtml(existing.id)}` : 'Crear Nuevo Ramo en el Catálogo Global'}</h2>
+        <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+          <div class="form-group" style="flex:1; min-width:130px;">
+            <label class="form-label" for="newCourseSigla">Sigla Ramo</label>
+            <input type="text" class="form-input" id="newCourseSigla" value="${escapeHtml(existing?.id || '')}" placeholder="FIS120" ${isEdit ? 'readonly style="background:#F3F4F6;"' : ''}>
+          </div>
+          <div class="form-group" style="flex:2; min-width:200px;">
+            <label class="form-label" for="newCourseName">Nombre de la Asignatura</label>
+            <input type="text" class="form-input" id="newCourseName" value="${escapeHtml(existing?.name || '')}" placeholder="Física Electromagnetismo">
+          </div>
+        </div>
+
+        <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+          <div class="form-group" style="flex:1; min-width:120px;">
+            <label class="form-label" for="newCourseSct">Créditos SCT</label>
+            <input type="number" class="form-input" id="newCourseSct" value="${existing?.sct ?? 6}" min="1" max="30">
+          </div>
+          <div class="form-group" style="flex:1; min-width:120px;">
+            <label class="form-label" for="newCourseHex">Color Distintivo</label>
+            <input type="color" class="form-input" id="newCourseHex" value="${safeHex(existing?.hex, '#2563EB')}" style="height:43px; padding:0.25rem;">
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap; margin:0.5rem 0 0.75rem;">
+          <div>
+            <strong style="font-size:0.95rem;">Evaluaciones y Ponderaciones</strong>
+            <div id="builderWeightTotal" style="font-size:0.8rem; font-weight:700; margin-top:0.15rem;"></div>
+          </div>
+          <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+            <button type="button" class="btn-secondary" style="padding:0.4rem 0.75rem; font-size:0.78rem;" onclick="resetAdminBuilderFallback()">Plantilla 75%/25%</button>
+            <button type="button" class="btn-primary" style="padding:0.4rem 0.75rem; font-size:0.78rem;" onclick="addBuilderGroup()">+ Grupo</button>
+          </div>
+        </div>
+
+        <div id="adminEvalBuilderList" style="max-height: 34vh; overflow-y: auto; padding-right: 0.25rem;"></div>
+        <div id="courseFormError" class="alert-box alert-error" style="display:none; margin-top:0.75rem;"></div>
+
+        <div style="display:flex; justify-content:flex-end; gap:0.75rem; margin-top:1.25rem;">
+          <button type="button" class="btn-secondary" onclick="closeModal()">Cancelar</button>
+          <button type="button" class="btn-primary" id="saveCourseBtn" onclick="saveCourseToFirestore(${isEdit ? `'${escapeHtml(existing.docId || existing.id)}'` : 'null'}, ${isEdit})">Guardar en la Nube</button>
+        </div>
+      `;
+
+      renderAdminBuilderGroups();
+      modal.classList.add('open');
+    }
+
+    function renderAdminBuilderGroups() {
+      const container = document.getElementById('adminEvalBuilderList');
+      if (!container) return;
+
+      container.innerHTML = adminBuilderGroups.map((g, gIdx) => `
+        <div class="builder-group">
+          <div class="builder-group-top">
+            <input type="text" class="form-input" style="flex:1; min-width:180px; padding:0.45rem 0.65rem;" value="${escapeHtml(g.groupName)}" placeholder="Nombre del grupo (ej: Certámenes)" oninput="adminBuilderGroups[${gIdx}].groupName = this.value">
+            <button type="button" class="btn-secondary" style="padding:0.4rem 0.7rem; font-size:0.78rem;" onclick="addBuilderItem(${gIdx})">+ Evaluación</button>
+            ${adminBuilderGroups.length > 1 ? `<button type="button" class="btn-danger" style="padding:0.4rem 0.65rem; font-size:0.78rem;" onclick="removeBuilderGroup(${gIdx})">Quitar grupo</button>` : ''}
+          </div>
+          ${g.items.map((it, iIdx) => `
+            <div class="builder-item-row">
+              <input type="text" class="form-input" style="padding:0.4rem 0.5rem; font-size:0.82rem;" value="${escapeHtml(it.shortName)}" placeholder="Sigla" oninput="updateBuilderItemField(${gIdx}, ${iIdx}, 'shortName', this.value)">
+              <input type="text" class="form-input" style="padding:0.4rem 0.5rem; font-size:0.82rem;" value="${escapeHtml(it.name)}" placeholder="Nombre evaluación" oninput="updateBuilderItemField(${gIdx}, ${iIdx}, 'name', this.value)">
+              <input type="number" class="form-input" style="padding:0.4rem 0.5rem; font-size:0.82rem;" value="${it.weightPercent}" min="0" max="100" step="0.1" placeholder="%" oninput="updateBuilderItemWeight(${gIdx}, ${iIdx}, this.value)">
+              <button type="button" class="btn-delete-date" title="Quitar evaluación" onclick="removeBuilderItem(${gIdx}, ${iIdx})">✕</button>
+            </div>
+          `).join('')}
+        </div>
+      `).join('');
+
+      updateBuilderWeightSummary();
+    }
+
+    function updateBuilderItemField(gIdx, iIdx, field, val) {
+      adminBuilderGroups[gIdx].items[iIdx][field] = val;
+      if (field === 'shortName') {
+        const cleanId = val.toLowerCase().replace(/[^a-z0-9]/g, '') || `ev_${gIdx}_${iIdx}`;
+        adminBuilderGroups[gIdx].items[iIdx].id = cleanId;
+      }
+    }
+
+    function updateBuilderItemWeight(gIdx, iIdx, val) {
+      adminBuilderGroups[gIdx].items[iIdx].weightPercent = parseFloat(val) || 0;
+      updateBuilderWeightSummary();
+    }
+
+    function updateBuilderWeightSummary() {
+      const totalEl = document.getElementById('builderWeightTotal');
+      if (!totalEl) return;
+      const total = adminBuilderGroups.reduce((acc, g) => acc + g.items.reduce((s, it) => s + (Number(it.weightPercent) || 0), 0), 0);
+      const isValid = Math.abs(total - 100) < 0.05;
+      totalEl.style.color = isValid ? '#065F46' : '#9B1C1C';
+      totalEl.textContent = `Suma total ponderaciones: ${total.toFixed(2)}% ${isValid ? '✓' : '(debe sumar 100%)'}`;
+    }
+
+    function addBuilderGroup() {
+      adminBuilderGroups.push({
+        groupName: `Nuevo Grupo (${adminBuilderGroups.length + 1})`,
+        items: [{ id: `g${Date.now()}`, name: 'Evaluación 1', shortName: 'Ev1', weightPercent: 0 }]
+      });
+      renderAdminBuilderGroups();
+    }
+
+    function removeBuilderGroup(gIdx) {
+      adminBuilderGroups.splice(gIdx, 1);
+      renderAdminBuilderGroups();
+    }
+
+    function addBuilderItem(gIdx) {
+      const idx = adminBuilderGroups[gIdx].items.length + 1;
+      adminBuilderGroups[gIdx].items.push({
+        id: `ev_${gIdx}_${Date.now()}_${idx}`,
+        name: `Evaluación ${idx}`,
+        shortName: `E${idx}`,
+        weightPercent: 0
+      });
+      renderAdminBuilderGroups();
+    }
+
+    function removeBuilderItem(gIdx, iIdx) {
+      if (adminBuilderGroups[gIdx].items.length <= 1) return;
+      adminBuilderGroups[gIdx].items.splice(iIdx, 1);
+      renderAdminBuilderGroups();
+    }
+
+    function resetAdminBuilderFallback() {
+      adminBuilderGroups = [
+        {
+          groupName: 'Certámenes (75%)',
+          items: [
+            { id: 'c1', name: 'Certamen 1 (C1)', shortName: 'C1', weightPercent: 25 },
+            { id: 'c2', name: 'Certamen 2 (C2)', shortName: 'C2', weightPercent: 25 },
+            { id: 'c3', name: 'Certamen 3 (C3)', shortName: 'C3', weightPercent: 25 }
+          ]
+        },
+        {
+          groupName: 'Evaluaciones Adicionales (25%)',
+          items: [
+            { id: 'e1', name: 'Evaluación 1', shortName: 'E1', weightPercent: 12.5 },
+            { id: 'e2', name: 'Evaluación 2', shortName: 'E2', weightPercent: 12.5 }
+          ]
+        }
+      ];
+      renderAdminBuilderGroups();
+    }
+
+    async function saveCourseToFirestore(existingDocId, isEdit) {
+      const sigla = (document.getElementById('newCourseSigla')?.value || '').toUpperCase().trim();
+      const name = (document.getElementById('newCourseName')?.value || '').trim();
+      const sct = parseInt(document.getElementById('newCourseSct')?.value, 10) || 6;
+      const hex = safeHex(document.getElementById('newCourseHex')?.value, '#2563EB');
+      const errBox = document.getElementById('courseFormError');
+      const btn = document.getElementById('saveCourseBtn');
+
+      errBox.style.display = 'none';
+
+      if (!sigla || !name) {
+        errBox.textContent = 'Por favor ingresa la sigla y el nombre del ramo.';
+        errBox.style.display = 'block';
+        return;
+      }
+
+      if (!isEdit && state.catalog.some(c => c.id === sigla)) {
+        errBox.textContent = `Ya existe un ramo con la sigla ${sigla} en el catálogo.`;
+        errBox.style.display = 'block';
+        return;
+      }
+
+      // Validar evaluaciones e IDs únicos
+      const seenIds = new Set();
+      let totalWeight = 0;
+      const cleanedGroups = adminBuilderGroups.map((g, gIdx) => ({
+        groupName: (g.groupName || `Grupo ${gIdx + 1}`).trim(),
+        items: g.items.map((it, iIdx) => {
+          const baseId = (it.id || it.shortName || `ev_${gIdx}_${iIdx}`).toLowerCase().replace(/[^a-z0-9_]/g, '') || `ev_${gIdx}_${iIdx}`;
+          let itemId = baseId;
+          let suffix = 1;
+          while (seenIds.has(itemId)) {
+            itemId = `${baseId}_${suffix++}`;
+          }
+          seenIds.add(itemId);
+          const w = Number(it.weightPercent) || 0;
+          totalWeight += w;
+          return {
+            id: itemId,
+            name: (it.name || `Evaluación ${iIdx + 1}`).trim(),
+            shortName: (it.shortName || itemId.toUpperCase()).trim(),
+            weightPercent: w
+          };
+        })
+      }));
+
+      if (Math.abs(totalWeight - 100) >= 0.05) {
+        errBox.textContent = `Las ponderaciones deben sumar 100% (actualmente suman ${totalWeight.toFixed(2)}%).`;
+        errBox.style.display = 'block';
+        return;
+      }
+
+      if (!window.currentAdminUser || !window.fs) {
+        errBox.textContent = 'Debes estar autenticado como administrador.';
+        errBox.style.display = 'block';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Guardando...';
 
       try {
-        const { collection, addDoc } = window.fs;
-        await addDoc(collection(window.db, "catalog"), {
+        const { doc, setDoc } = window.fs;
+        const targetDocId = existingDocId || sigla;
+        await setDoc(doc(window.db, 'catalog', targetDocId), {
           id: sigla,
-          name: name,
-          sct: sct,
+          name,
+          sct,
           bg: 'bg-mat071',
-          hex: hex
+          hex,
+          evalGroups: cleanedGroups
         });
 
         closeModal();
-        alert(`¡El ramo ${sigla} ha sido publicado globalmente!`);
+        showToast(isEdit ? `Ramo ${sigla} actualizado` : `Ramo ${sigla} publicado globalmente`);
       } catch (error) {
-        console.error("Error al guardar en Firestore:", error);
-        alert("Error al guardar el ramo en la nube.");
+        console.error('Error al guardar en Firestore:', error);
+        errBox.textContent = 'Error al guardar en Firestore. Verifica tu sesión y las reglas de seguridad.';
+        errBox.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Guardar en la Nube';
       }
     }
 
-    async function deleteCatalogCourse(idx) {
+    function confirmDeleteCatalogCourse(idx) {
       const item = state.catalog[idx];
-      if(!item) return;
+      if (!item) return;
 
-      if(confirm(`¿Seguro que deseas eliminar ${item.id} del catálogo global?`)) {
-        try {
-          if(item.docId) {
-            const { doc, deleteDoc } = window.fs;
-            await deleteDoc(doc(window.db, "catalog", item.docId));
+      openConfirmModal(
+        'Eliminar Ramo Global',
+        `¿Seguro que deseas eliminar ${item.id} (${item.name}) del catálogo global?`,
+        async () => {
+          try {
+            if (item.docId && window.fs) {
+              const { doc, deleteDoc } = window.fs;
+              await deleteDoc(doc(window.db, 'catalog', item.docId));
+              showToast(`${item.id} eliminado del catálogo global`);
+            }
+          } catch (error) {
+            console.error('Error al eliminar en Firestore:', error);
+            showToast('Error al eliminar en Firestore (verifica tus permisos)', true);
           }
-        } catch (error) {
-          console.error("Error al eliminar en Firestore:", error);
         }
-      }
+      );
+    }
+
+    // ============ MODALES COMPARTIDOS ============
+
+    function openConfirmModal(title, message, onConfirm) {
+      const modal = document.getElementById('modalOverlay');
+      const body = document.getElementById('modalBody');
+
+      body.innerHTML = `
+        <h2 style="margin-bottom:0.75rem;">${escapeHtml(title)}</h2>
+        <p style="color:var(--text-muted); margin-bottom:1.5rem; line-height:1.5;">${escapeHtml(message)}</p>
+        <div style="display:flex; justify-content:flex-end; gap:0.75rem;">
+          <button type="button" class="btn-secondary" onclick="closeModal()">Cancelar</button>
+          <button type="button" class="btn-danger" id="confirmModalActionBtn">Confirmar</button>
+        </div>
+      `;
+      document.getElementById('confirmModalActionBtn').onclick = () => {
+        closeModal();
+        onConfirm();
+      };
+      modal.classList.add('open');
     }
 
     function closeModal() {
@@ -1660,18 +2759,41 @@
     function openRulesModal(courseId) {
       const modal = document.getElementById('modalOverlay');
       const body = document.getElementById('modalBody');
+      const groups = getCourseGroupedEvals(courseId);
 
       body.innerHTML = `
-        <h2 style="margin-bottom: 1rem;">Reglas de Evaluación ${courseId}</h2>
+        <h2 style="margin-bottom: 1rem;">Reglas de Evaluación · ${escapeHtml(courseId)}</h2>
         <p style="margin-bottom: 1rem; line-height: 1.6;">
           <strong>Nota de Presentación (NP):</strong> Calculada a partir de las ponderaciones del programa.<br>
           <strong>Aprobación:</strong> Nota final acumulada ≥ 55.0.<br>
-          <strong>Certamen Global:</strong> Opcional. Reemplaza la peor nota si esta beneficia la nota final.
+          <strong>Certamen Global:</strong> Opcional. Reemplaza el certamen ya rendido con peor nota si esta mejora tu nota final.
         </p>
-        <button class="btn-primary" onclick="closeModal()">Entendido</button>
+        <div style="background:#FAF9F5; border:1px solid var(--border-color); border-radius:10px; padding:0.9rem; margin-bottom:1.2rem;">
+          <strong style="font-size:0.85rem; color:var(--usm-green);">Estructura de ponderaciones:</strong>
+          <ul style="margin-top:0.5rem; padding-left:1.2rem; font-size:0.85rem; line-height:1.6;">
+            ${groups.map(g => {
+              const gWeight = g.items.reduce((s, it) => s + Number(it.weightPercent || 0), 0);
+              return `<li><strong>${escapeHtml(g.groupName)}</strong> (${formatWeight(gWeight)}): ${g.items.length} evaluaciones</li>`;
+            }).join('')}
+          </ul>
+        </div>
+        <div style="text-align:right;">
+          <button type="button" class="btn-primary" onclick="closeModal()">Entendido</button>
+        </div>
       `;
       modal.classList.add('open');
     }
+
+    document.getElementById('modalOverlay').addEventListener('click', (e) => {
+      if (e.target.id === 'modalOverlay') closeModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeModal();
+        closeSidebar();
+      }
+    });
 
     init();
   </script>
