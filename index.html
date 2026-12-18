@@ -756,6 +756,24 @@
       line-height: 1;
     }
 
+    .auth-remember-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin: -0.2rem 0 0.95rem;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-main);
+      cursor: pointer;
+      user-select: none;
+    }
+    .auth-remember-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--usm-green);
+      cursor: pointer;
+    }
+
     .strength-wrap { margin-top: 0.45rem; }
     .strength-bars {
       display: grid;
@@ -892,7 +910,17 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
     import { getFirestore, collection, onSnapshot, setDoc, deleteDoc, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      sendPasswordResetEmail,
+      signOut,
+      onAuthStateChanged,
+      setPersistence,
+      browserLocalPersistence,
+      browserSessionPersistence
+    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBbbGZ1aBY7mK5OcbZQIz_gXUtGKp-5cUQ",
@@ -913,7 +941,15 @@
     window.auth = auth;
     window.currentAdminUser = null;
     window.fs = { collection, onSnapshot, setDoc, deleteDoc, doc, getDoc };
-    window.fbAuth = { signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut };
+    window.fbAuth = {
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      sendPasswordResetEmail,
+      signOut,
+      setPersistence,
+      browserLocalPersistence,
+      browserSessionPersistence
+    };
 
     onAuthStateChanged(auth, (user) => {
       window.currentAdminUser = user;
@@ -987,6 +1023,11 @@
           </div>
         </div>
 
+        <label class="auth-remember-row" for="authRememberDevice">
+          <input type="checkbox" id="authRememberDevice">
+          <span>Recuérdame en este dispositivo</span>
+        </label>
+
         <div id="authErrorBox" class="alert-box alert-error" style="display:none;"></div>
         <div id="authInfoBox" class="alert-box alert-warn" style="display:none;"></div>
 
@@ -1057,7 +1098,6 @@
         <div class="nav-label">
           <span>Mis Asignaturas</span>
           <div style="display:flex; gap:0.35rem;">
-            <button type="button" class="btn-icon-add" title="Importar ramo desde documentos" aria-label="Importar ramo desde documentos" onclick="openDocumentImporterModal('personal')">📄</button>
             <button type="button" class="btn-icon-add" title="Agregar asignatura del catálogo" aria-label="Agregar asignatura" onclick="openCatalogModal()">+</button>
           </div>
         </div>
@@ -1078,6 +1118,7 @@
 
   <script>
     const DEFAULT_SEMESTER_KEY = '2026-2';
+    const REMEMBER_EMAIL_KEY = 'rumbo_remembered_email';
 
     const defaultDates = {
       MAT070: { c1: '2026-09-22', c2: '2026-10-20', c3: '2026-11-24', q1: '2026-09-08', q2: '2026-09-29', q3: '2026-10-13', q4: '2026-11-03', q5: '2026-11-17', q6: '2026-12-01' },
@@ -1251,6 +1292,16 @@
       return next;
     }
 
+    function loadRememberedEmail() {
+      const emailInput = document.getElementById('authEmailInput');
+      const rememberBox = document.getElementById('authRememberDevice');
+      const savedEmail = localStorage.getItem(REMEMBER_EMAIL_KEY);
+      if (savedEmail && emailInput && rememberBox) {
+        emailInput.value = savedEmail;
+        rememberBox.checked = true;
+      }
+    }
+
     function init() {
       const savedV7 = localStorage.getItem('rumbo_state_v7');
       const savedV6 = localStorage.getItem('rumbo_state_v6');
@@ -1270,6 +1321,7 @@
         if (warnEl) warnEl.style.display = 'block';
       }
 
+      loadRememberedEmail();
       bindAuthEnterKeys();
       renderSemesterSelect();
       renderSidebar();
@@ -2590,6 +2642,7 @@
     function openCatalogModal() {
       const modal = document.getElementById('modalOverlay');
       const body = document.getElementById('modalBody');
+      const isAdm = window.isAdminUser(window.currentAdminUser);
 
       body.innerHTML = `
         <h2 style="margin-bottom: 1rem;">Elegir del catálogo de asignaturas</h2>
@@ -2597,8 +2650,8 @@
         <div id="catalogListContainer" style="overflow-y:auto; max-height: 54vh; padding-right: 0.25rem;">
           ${renderCatalogItems(state.catalog)}
         </div>
-        <div style="margin-top:1.25rem; display:flex; justify-content:space-between; gap:0.65rem; flex-wrap:wrap; flex-shrink:0;">
-          <button type="button" class="btn-primary" onclick="openDocumentImporterModal('personal')">📄 Importar desde documentos</button>
+        <div style="margin-top:1.25rem; display:flex; justify-content:${isAdm ? 'space-between' : 'flex-end'}; gap:0.65rem; flex-wrap:wrap; flex-shrink:0;">
+          ${isAdm ? `<button type="button" class="btn-primary" onclick="openDocumentImporterModal('admin')">📄 Importar desde documentos</button>` : ''}
           <button type="button" class="btn-secondary" onclick="closeModal()">Cerrar</button>
         </div>
       `;
@@ -3219,7 +3272,6 @@
 
     // ============ CONFIGURACIÓN DE CUENTAS, ADMIN Y CIFRADO E2E ============
 
-    // ⚠️ IMPORTANTE: Reemplaza este correo por el MISMO Gmail/correo en minúsculas que pusiste en firestore.rules
     const ADMIN_EMAILS = ['jorqueragaspar58@gmail.com'];
 
     window.currentUser = null;
@@ -3436,6 +3488,7 @@
         gate.classList.remove('hidden');
         normalView.style.display = 'block';
         unlockView.style.display = 'none';
+        loadRememberedEmail();
       }
       updateAccountHeaderButton();
     }
@@ -3651,6 +3704,7 @@
       const email = (document.getElementById('authEmailInput')?.value || '').trim();
       const pass = document.getElementById('authPassInput')?.value || '';
       const confirmPass = document.getElementById('authPassConfirmInput')?.value || '';
+      const rememberDevice = Boolean(document.getElementById('authRememberDevice')?.checked);
       const errBox = document.getElementById('authErrorBox');
       const infoBox = document.getElementById('authInfoBox');
       const btn = document.getElementById('authSubmitBtn');
@@ -3686,10 +3740,23 @@
       lastTypedAuthPass = pass;
 
       try {
+        if (typeof window.fbAuth.setPersistence === 'function') {
+          await window.fbAuth.setPersistence(
+            window.auth,
+            rememberDevice ? window.fbAuth.browserLocalPersistence : window.fbAuth.browserSessionPersistence
+          );
+        }
+
         if (authMode === 'register') {
           await window.fbAuth.createUserWithEmailAndPassword(window.auth, email, pass);
         } else {
           await window.fbAuth.signInWithEmailAndPassword(window.auth, email, pass);
+        }
+
+        if (rememberDevice) {
+          localStorage.setItem(REMEMBER_EMAIL_KEY, email.toLowerCase());
+        } else {
+          localStorage.removeItem(REMEMBER_EMAIL_KEY);
         }
       } catch (error) {
         lastTypedAuthPass = '';
@@ -3813,9 +3880,13 @@
       modal.classList.add('open');
     }
 
-    // ============ IMPORTADOR AUTOMÁTICO DE RAMOS DESDE DOCUMENTOS ============
+    // ============ IMPORTADOR AUTOMÁTICO DE RAMOS DESDE DOCUMENTOS (SOLO ADMIN) ============
 
-    function openDocumentImporterModal(mode = 'personal') {
+    function openDocumentImporterModal(mode = 'admin') {
+      if (!window.isAdminUser(window.currentAdminUser)) {
+        showToast('Solo el administrador puede importar o crear ramos desde documentos.', true);
+        return;
+      }
       importerMode = mode;
       importerFiles = [];
       importerParsedData = null;
@@ -4371,6 +4442,10 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
     }
 
     function finalizeImportedCourse() {
+      if (!window.isAdminUser(window.currentAdminUser)) {
+        showToast('Solo el administrador puede importar o crear ramos.', true);
+        return;
+      }
       const name = (document.getElementById('impCourseName')?.value || '').trim();
       const sigla = (document.getElementById('impCourseSigla')?.value || '').toUpperCase().trim();
       const sct = parseInt(document.getElementById('impCourseSct')?.value, 10) || 6;
