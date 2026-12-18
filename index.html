@@ -617,13 +617,282 @@
       .dashboard-course-card-right { width: 100%; display: flex; justify-content: space-between; align-items: center; text-align: left !important; }
       .builder-item-row { grid-template-columns: 1fr 1fr; }
     }
+
+    /* ============ AUTH GATE (FUSIÓN OPCIÓN 2 + OPCIÓN 3) ============ */
+    .auth-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+      overflow-y: auto;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(74, 222, 128, 0.22), transparent 42%),
+        radial-gradient(circle at 85% 80%, rgba(16, 185, 129, 0.18), transparent 45%),
+        radial-gradient(circle at 50% 0%, rgba(226, 240, 217, 0.12), transparent 50%),
+        linear-gradient(155deg, #06211B 0%, #0B3A30 48%, #115445 100%);
+    }
+    .auth-gate::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+      background-size: 26px 26px;
+      opacity: 0.45;
+    }
+    .auth-gate.hidden { display: none; }
+
+    .auth-bento-card {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 460px;
+      background: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 26px;
+      padding: 1.85rem 1.75rem 1.65rem;
+      box-shadow: 0 28px 60px rgba(0, 0, 0, 0.36);
+      margin: auto;
+    }
+
+    .auth-brand-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-bottom: 1.15rem;
+    }
+    .auth-logo-md {
+      width: 64px;
+      height: 64px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #0D473B, #16725E);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      font-weight: 800;
+      box-shadow: 0 12px 24px rgba(13, 71, 59, 0.28);
+      margin-bottom: 0.65rem;
+    }
+    .auth-brand-title {
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: #0D473B;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+    }
+    .auth-brand-title span { color: #10B981; }
+    .auth-brand-sub {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-top: 0.15rem;
+    }
+
+    .auth-pills-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.45rem;
+      margin-bottom: 1.25rem;
+    }
+    .auth-pill {
+      background: #F4F7F4;
+      border: 1px solid #DFE8E1;
+      color: #0D473B;
+      padding: 0.28rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.35rem;
+      background: #F2F4EF;
+      padding: 0.28rem;
+      border-radius: 14px;
+      margin-bottom: 1.15rem;
+    }
+    .auth-tab-btn {
+      border: none;
+      background: transparent;
+      padding: 0.58rem 0.75rem;
+      border-radius: 11px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .auth-tab-btn.active {
+      background: #FFFFFF;
+      color: #0D473B;
+      box-shadow: 0 2px 8px rgba(13, 71, 59, 0.1);
+    }
+
+    .auth-pass-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .auth-pass-wrap .form-input { padding-right: 2.75rem; }
+    .auth-eye-btn {
+      position: absolute;
+      right: 0.65rem;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      font-size: 1rem;
+      color: var(--text-muted);
+      padding: 0.25rem;
+      line-height: 1;
+    }
+
+    .strength-wrap { margin-top: 0.45rem; }
+    .strength-bars {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.3rem;
+      margin-bottom: 0.25rem;
+    }
+    .strength-seg {
+      height: 5px;
+      border-radius: 999px;
+      background: #E5E7EB;
+      transition: background 0.2s ease;
+    }
+    .strength-label { font-size: 0.74rem; font-weight: 700; color: var(--text-muted); }
+
+    .auth-note-box {
+      background: #FAF9F5;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 0.65rem 0.8rem;
+      font-size: 0.76rem;
+      color: #374151;
+      line-height: 1.45;
+      margin-bottom: 1rem;
+    }
+
+    .auth-submit-btn {
+      width: 100%;
+      padding: 0.82rem 1rem;
+      border-radius: 14px;
+      font-size: 0.95rem;
+    }
+    .auth-submit-btn:disabled {
+      opacity: 0.7;
+      cursor: wait;
+    }
+    .auth-links-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 0.85rem;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .auth-link-btn {
+      border: none;
+      background: transparent;
+      color: #0D473B;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .auth-guest-divider {
+      margin-top: 1.15rem;
+      padding-top: 0.95rem;
+      border-top: 1px dashed var(--border-color);
+      text-align: center;
+    }
+
+    .user-chip-btn {
+      font-size: 0.82rem;
+      padding: 0.48rem 0.82rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      max-width: 185px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* ============ IMPORTADOR DE DOCUMENTOS ============ */
+    .doc-dropzone {
+      border: 2px dashed #0D473B;
+      background: #F4F8F5;
+      border-radius: 16px;
+      padding: 1.5rem 1rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .doc-dropzone.dragover {
+      background: #E2F0D9;
+      transform: scale(1.01);
+    }
+    .doc-file-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.75rem;
+    }
+    .doc-file-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: #FFFFFF;
+      border: 1px solid var(--border-color);
+      border-radius: 999px;
+      padding: 0.28rem 0.65rem;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+    .doc-name-highlight {
+      background: #E2F0D9;
+      border: 1.5px solid #0D473B;
+      border-radius: 14px;
+      padding: 0.95rem;
+      margin-bottom: 1rem;
+    }
+    .doc-preview-row {
+      display: grid;
+      grid-template-columns: 1.8fr 0.75fr 1.1fr 0.7fr auto;
+      gap: 0.4rem;
+      align-items: center;
+      margin-bottom: 0.45rem;
+    }
+
+    @media (max-width: 600px) {
+      .auth-gate { align-items: flex-start; padding: 1rem 0.85rem; }
+      .auth-bento-card { padding: 1.45rem 1.2rem; border-radius: 22px; margin: 0.25rem auto; }
+      .user-chip-btn { max-width: 140px; font-size: 0.76rem; padding: 0.44rem 0.68rem; }
+      .doc-preview-row { grid-template-columns: 1fr 1fr; }
+    }
   </style>
+
+  <!-- Lectores client-side de PDF y DOCX (con fallback seguro si no hay conexión) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js" defer></script>
 
   <!-- FIREBASE SDK (JS ES MODULES) -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-    import { getFirestore, collection, onSnapshot, setDoc, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+    import { getFirestore, collection, onSnapshot, setDoc, deleteDoc, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBbbGZ1aBY7mK5OcbZQIz_gXUtGKp-5cUQ",
@@ -643,11 +912,14 @@
     window.db = db;
     window.auth = auth;
     window.currentAdminUser = null;
-    window.fs = { collection, onSnapshot, setDoc, deleteDoc, doc };
-    window.fbAuth = { signInWithEmailAndPassword, signOut };
+    window.fs = { collection, onSnapshot, setDoc, deleteDoc, doc, getDoc };
+    window.fbAuth = { signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut };
 
     onAuthStateChanged(auth, (user) => {
       window.currentAdminUser = user;
+      if (typeof window.onUserAuthChange === 'function') {
+        window.onUserAuthChange(user);
+      }
       if (typeof window.onAdminAuthChange === 'function') {
         window.onAdminAuthChange(user);
       }
@@ -655,6 +927,102 @@
   </script>
 </head>
 <body>
+
+  <!-- PANTALLA DE LOGIN / REGISTRO (FUSIÓN OPCIÓN 2 + OPCIÓN 3) -->
+  <div id="authGateOverlay" class="auth-gate" role="dialog" aria-modal="true" aria-label="Acceso a Rumbo USM">
+    <div class="auth-bento-card" id="authBentoCard">
+      <div class="auth-brand-center">
+        <div class="auth-logo-md">R</div>
+        <div class="auth-brand-title">rumbo<span>.</span></div>
+        <div class="auth-brand-sub">USM · San Joaquín</div>
+      </div>
+
+      <div class="auth-pills-row">
+        <span class="auth-pill">📊 Notas y PPA</span>
+        <span class="auth-pill">📅 Calendario</span>
+        <span class="auth-pill">🔒 Cifrado E2E</span>
+      </div>
+
+      <div id="authInsecureWarn" class="alert-box alert-warn" style="display:none; font-size:0.76rem;">
+        ⚠️ Abriste este archivo en modo local no seguro (<code>file://</code>). El cifrado E2E en la nube funciona al abrir Rumbo desde <strong>HTTPS (GitHub Pages)</strong> o <strong>localhost</strong>.
+      </div>
+
+      <div id="authNormalView">
+        <div class="auth-tabs" role="tablist">
+          <button type="button" class="auth-tab-btn active" id="authTabLogin" role="tab" aria-selected="true" onclick="switchAuthTab('login')">Iniciar sesión</button>
+          <button type="button" class="auth-tab-btn" id="authTabRegister" role="tab" aria-selected="false" onclick="switchAuthTab('register')">Crear cuenta</button>
+        </div>
+
+        <div class="auth-note-box">
+          🔐 <strong>Clave exclusiva de Rumbo USM:</strong> no uses la contraseña de tu Portal USM ni la de tu correo. Tus ramos y notas se cifran en tu navegador antes de guardarse en la nube.
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="authEmailInput">Correo electrónico</label>
+          <input type="email" class="form-input" id="authEmailInput" placeholder="tu-correo@usm.cl" autocomplete="email">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="authPassInput">Contraseña de Rumbo USM</label>
+          <div class="auth-pass-wrap">
+            <input type="password" class="form-input" id="authPassInput" placeholder="Mínimo 8 caracteres" autocomplete="current-password" oninput="updateAuthPassStrength()">
+            <button type="button" class="auth-eye-btn" aria-label="Mostrar u ocultar contraseña" onclick="toggleAuthPassVis('authPassInput', this)">👁️</button>
+          </div>
+          <div class="strength-wrap" id="authStrengthWrap" style="display:none;">
+            <div class="strength-bars">
+              <div class="strength-seg" id="strSeg1"></div>
+              <div class="strength-seg" id="strSeg2"></div>
+              <div class="strength-seg" id="strSeg3"></div>
+              <div class="strength-seg" id="strSeg4"></div>
+            </div>
+            <div class="strength-label" id="authStrengthLabel">Escribe al menos 8 caracteres</div>
+          </div>
+        </div>
+
+        <div class="form-group" id="authConfirmGroup" style="display:none;">
+          <label class="form-label" for="authPassConfirmInput">Confirmar contraseña</label>
+          <div class="auth-pass-wrap">
+            <input type="password" class="form-input" id="authPassConfirmInput" placeholder="Repite tu contraseña" autocomplete="new-password">
+            <button type="button" class="auth-eye-btn" aria-label="Mostrar u ocultar confirmación" onclick="toggleAuthPassVis('authPassConfirmInput', this)">👁️</button>
+          </div>
+        </div>
+
+        <div id="authErrorBox" class="alert-box alert-error" style="display:none;"></div>
+        <div id="authInfoBox" class="alert-box alert-warn" style="display:none;"></div>
+
+        <button type="button" class="btn-primary auth-submit-btn" id="authSubmitBtn" onclick="submitAuthForm()">Entrar a Rumbo USM</button>
+
+        <div class="auth-links-row">
+          <button type="button" class="auth-link-btn" id="authForgotBtn" onclick="requestAuthPasswordReset()">¿Olvidaste tu contraseña?</button>
+          <span style="font-size:0.74rem; color:var(--text-muted);" id="authModeHint">¿Cuenta nueva? Cambia a «Crear cuenta».</span>
+        </div>
+
+        <div class="auth-guest-divider">
+          <button type="button" class="auth-link-btn" style="color:var(--text-muted);" onclick="continueAsGuestLocal()">Probar sin cuenta (solo en este dispositivo)</button>
+        </div>
+      </div>
+
+      <!-- Vista de desbloqueo si el navegador borró la clave local pero mantuvo la sesión Firebase -->
+      <div id="authUnlockView" style="display:none;">
+        <div class="auth-note-box">
+          🔓 Tu sesión sigue activa como <strong id="unlockEmailLabel"></strong>. Por privacidad, ingresa tu contraseña de Rumbo USM para descifrar tus ramos y notas en este dispositivo.
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="unlockPassInput">Contraseña de Rumbo USM</label>
+          <div class="auth-pass-wrap">
+            <input type="password" class="form-input" id="unlockPassInput" placeholder="••••••••" autocomplete="current-password">
+            <button type="button" class="auth-eye-btn" aria-label="Mostrar u ocultar contraseña" onclick="toggleAuthPassVis('unlockPassInput', this)">👁️</button>
+          </div>
+        </div>
+        <div id="unlockErrorBox" class="alert-box alert-error" style="display:none;"></div>
+        <button type="button" class="btn-primary auth-submit-btn" id="unlockSubmitBtn" onclick="submitVaultUnlock()">Descifrar mis datos</button>
+        <div class="auth-links-row" style="justify-content:center; flex-direction:column; gap:0.45rem;">
+          <button type="button" class="auth-link-btn" onclick="logoutUser()">Cerrar sesión / cambiar cuenta</button>
+          <button type="button" class="auth-link-btn" style="color:#9B1C1C; font-size:0.75rem;" onclick="confirmResetEncryptedVault()">¿Cambiaste tu clave? Reiniciar bóveda vacía</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <header>
     <div class="header-left">
@@ -669,6 +1037,7 @@
     </div>
     <div class="header-actions">
       <select id="semesterSelect" class="semester-select" aria-label="Seleccionar semestre" onchange="changeSemester(this.value)"></select>
+      <button type="button" class="btn-secondary user-chip-btn" id="accountHeaderBtn" onclick="openAccountModal()">👤 Cuenta</button>
       <button type="button" class="btn-secondary" id="adminHeaderBtn" style="font-size: 0.85rem; padding: 0.5rem 0.9rem;" onclick="openAdminAccess()">⚙️ Administrador</button>
     </div>
   </header>
@@ -687,7 +1056,10 @@
       <div class="nav-group">
         <div class="nav-label">
           <span>Mis Asignaturas</span>
-          <button type="button" class="btn-icon-add" title="Agregar asignatura del catálogo" aria-label="Agregar asignatura" onclick="openCatalogModal()">+</button>
+          <div style="display:flex; gap:0.35rem;">
+            <button type="button" class="btn-icon-add" title="Importar ramo desde documentos" aria-label="Importar ramo desde documentos" onclick="openDocumentImporterModal('personal')">📄</button>
+            <button type="button" class="btn-icon-add" title="Agregar asignatura del catálogo" aria-label="Agregar asignatura" onclick="openCatalogModal()">+</button>
+          </div>
         </div>
         <div id="sidebar-courses"></div>
       </div>
@@ -749,40 +1121,40 @@
 
     const profesoresConsulta = [
       { nombre: "Alejandra Orellana", horario: "Lunes 12:30 a 13:40 (Bloques 7-8)", email: "alejandra.orellanac@usm.cl", oficina: "A-157", ramo: "MAT070" },
-      { nombre: "Alexis Fuentes", horario: "Miércoles 11:05 a 12:15 (Bloques 5-6)", email: "alexis.fuentesp@usm.cl", oficina: "A-169", ramo: "MAT061" },
+      { nombre: "Alexis Fuentes", horario: "Miércoles 11:05 a 12:15 (Bloques 5-6)", email: "alexis.fuentesp@usm.cl", oficina: "A-169", ramo: "MAT070" },
       { nombre: "Álvaro Macías", horario: "Martes 09:40 a 10:50 (Bloques 3-4)", email: "alvaro.macias@usm.cl", oficina: "A-157", ramo: "MAT070" },
-      { nombre: "Angélica Torres", horario: "Miércoles 14:40 a 15:50 (Bloques 9-10)", email: "angelica.torresb@usm.cl", oficina: "A-165", ramo: "MAT071" },
+      { nombre: "Angélica Torres", horario: "Miércoles 14:40 a 15:50 (Bloques 9-10)", email: "angelica.torresb@usm.cl", oficina: "A-165", ramo: "MAT070" },
       { nombre: "Benjamín Vera", horario: "Jueves 11:05 a 12:15 (Bloques 5-6)", email: "benjamin.verav@usm.cl", oficina: "A-157", ramo: "MAT070" },
-      { nombre: "Carlos Finat", horario: "Solicitar atención por correo", email: "carlos.finat@usm.cl", oficina: "A-157", ramo: "MAT061" },
+      { nombre: "Carlos Finat", horario: "Solicitar atención por correo", email: "carlos.finat@usm.cl", oficina: "A-157", ramo: "MAT070" },
       { nombre: "Claudio Henríquez", horario: "Lunes 11:05 a 12:15 (Bloques 5-6)", email: "claudio.henriquezt@usm.cl", oficina: "A-157", ramo: "MAT070" },
-      { nombre: "Cristian Hernández", horario: "Martes 09:40 a 10:50 (Bloques 3-4)", email: "cristian.hernandezpe@usm.cl", oficina: "A-157", ramo: "MAT061" },
-      { nombre: "Daniel Vidal", horario: "Viernes 09:40 a 10:50 (Bloques 3-4)", email: "daniel.vidalf@usm.cl", oficina: "A-157", ramo: "FIS111" },
-      { nombre: "Eduardo Hirsh", horario: "Viernes 09:40 a 10:50 (Bloques 3-4)", email: "eduardo.hirsh@usm.cl", oficina: "A-157", ramo: "FIS111" },
-      { nombre: "Enrique Otárola", horario: "Martes 14:40 a 15:50 (Bloques 9-10)", email: "enrique.otarola@usm.cl", oficina: "A-148", ramo: "MAT071" },
+      { nombre: "Cristian Hernández", horario: "Martes 09:40 a 10:50 (Bloques 3-4)", email: "cristian.hernandezpe@usm.cl", oficina: "A-157", ramo: "MAT070" },
+      { nombre: "Daniel Vidal", horario: "Viernes 09:40 a 10:50 (Bloques 3-4)", email: "daniel.vidalf@usm.cl", oficina: "A-157", ramo: "MAT070" },
+      { nombre: "Eduardo Hirsh", horario: "Viernes 09:40 a 10:50 (Bloques 3-4)", email: "eduardo.hirsh@usm.cl", oficina: "A-157", ramo: "MAT070" },
+      { nombre: "Enrique Otárola", horario: "Martes 14:40 a 15:50 (Bloques 9-10)", email: "enrique.otarola@usm.cl", oficina: "A-148", ramo: "MAT070" },
       { nombre: "Erwin Hernández", horario: "L-M-Mi-J 08:15 a 08:50 (Bloque 1)", email: "erwin.hernandez@usm.cl", oficina: "F-551", ramo: "MAT070" },
-      { nombre: "Estefanía Bravo", horario: "Martes 09:40 a 10:50 (Bloques 3-4)", email: "estefania.bravo@usm.cl", oficina: "A-163", ramo: "INF129" },
-      { nombre: "Felipe Asbún", horario: "Martes 16:05 a 17:15 (Bloques 11-12)", email: "felipe.asbun@usm.cl", oficina: "A-157", ramo: "MAT061" },
+      { nombre: "Estefanía Bravo", horario: "Martes 09:40 a 10:50 (Bloques 3-4)", email: "estefania.bravo@usm.cl", oficina: "A-163", ramo: "MAT070" },
+      { nombre: "Felipe Asbún", horario: "Martes 16:05 a 17:15 (Bloques 11-12)", email: "felipe.asbun@usm.cl", oficina: "A-157", ramo: "MAT070" },
       { nombre: "Felipe Rivera", horario: "Martes 11:40 a 12:15 (Bloque 6)", email: "felipe.riverame@usm.cl", oficina: "A-157", ramo: "MAT070" },
-      { nombre: "Fernanda Cares", horario: "Viernes 09:40 a 10:50 (Bloques 3-4)", email: "fernanda.cares@usm.cl", oficina: "A-157", ramo: "FIS111" },
+      { nombre: "Fernanda Cares", horario: "Viernes 09:40 a 10:50 (Bloques 3-4)", email: "fernanda.cares@usm.cl", oficina: "A-157", ramo: "MAT070" },
       { nombre: "Fernanda Torres", horario: "Viernes 14:40 a 15:50 (Bloques 9-10)", email: "fernanda.torrest@usm.cl", oficina: "A-157", ramo: "MAT070" },
-      { nombre: "Gonzalo Contador", horario: "Solicitar por correo (practicasj.icmat@usm.cl)", email: "gonzalo.contador@usm.cl", oficina: "A-159", ramo: "MAT071" },
-      { nombre: "Gredy Salmerón", horario: "Martes 11:05 a 12:15 (Bloques 5-6)", email: "gredy.salmeron@usm.cl", oficina: "A-166", ramo: "MAT061" },
-      { nombre: "Igsyl Domínguez", horario: "Lunes 11:05 a 12:15 (Bloques 5-6)", email: "igsyl.dominguez@usm.cl", oficina: "A-164", ramo: "INF129" },
+      { nombre: "Gonzalo Contador", horario: "Solicitar por correo (practicasj.icmat@usm.cl)", email: "gonzalo.contador@usm.cl", oficina: "A-159", ramo: "MAT070" },
+      { nombre: "Gredy Salmerón", horario: "Martes 11:05 a 12:15 (Bloques 5-6)", email: "gredy.salmeron@usm.cl", oficina: "A-166", ramo: "MAT070" },
+      { nombre: "Igsyl Domínguez", horario: "Lunes 11:05 a 12:15 (Bloques 5-6)", email: "igsyl.dominguez@usm.cl", oficina: "A-164", ramo: "MAT070" },
       { nombre: "Isabel Flores", horario: "Lunes 12:30 a 13:05 (Bloque 7)", email: "isabel.flores@usm.cl", oficina: "A-150", ramo: "MAT070" },
-      { nombre: "Isabel Martínez", horario: "Martes 11:05 a 12:15 (Bloques 5-6)", email: "isabel.martineza@usm.cl", oficina: "A-157", ramo: "MAT061" },
-      { nombre: "Johan Van Der Molen", horario: "Miércoles 17:00 a 18:00", email: "johan.vandermolen@usm.cl", oficina: "A-159", ramo: "MAT071" },
+      { nombre: "Isabel Martínez", horario: "Martes 11:05 a 12:15 (Bloques 5-6)", email: "isabel.martineza@usm.cl", oficina: "A-157", ramo: "MAT070" },
+      { nombre: "Johan Van Der Molen", horario: "Miércoles 17:00 a 18:00", email: "johan.vandermolen@usm.cl", oficina: "A-159", ramo: "MAT070" },
       { nombre: "José Rosales", horario: "Lunes 16:05 a 17:15 (Bloques 11-12)", email: "jose.rosales.s@usach.cl", oficina: "A-157", ramo: "MAT070" },
-      { nombre: "José Yáñez", horario: "Miércoles y Viernes 14:40 a 15:50", email: "jose.yaneze@usm.cl", oficina: "A-160", ramo: "MAT061" },
+      { nombre: "José Yáñez", horario: "Miércoles y Viernes 14:40 a 15:50", email: "jose.yaneze@usm.cl", oficina: "A-160", ramo: "MAT070" },
       { nombre: "Juan Bahamondes", horario: "Martes y Jueves 14:40 a 15:50", email: "juan.bahamondes@usm.cl", oficina: "A-152", ramo: "MAT070" },
-      { nombre: "Juan Muñoz", horario: "Viernes 11:05 a 12:15 (Bloques 5-6)", email: "juan.munoz@usm.cl", oficina: "A-152", ramo: "MAT071" },
-      { nombre: "Leonel Guerrero", horario: "Miércoles 11:05 a 12:15 (Bloques 5-6)", email: "leonel.guerrero@usm.cl", oficina: "A-154", ramo: "MAT061" },
+      { nombre: "Juan Muñoz", horario: "Viernes 11:05 a 12:15 (Bloques 5-6)", email: "juan.munoz@usm.cl", oficina: "A-152", ramo: "MAT070" },
+      { nombre: "Leonel Guerrero", horario: "Miércoles 11:05 a 12:15 (Bloques 5-6)", email: "leonel.guerrero@usm.cl", oficina: "A-154", ramo: "MAT070" },
       { nombre: "Leonelo Iturriaga", horario: "Martes 16:05 a 17:15 (Bloque 11-12)", email: "leonelo.iturriaga@usm.cl", oficina: "A-151", ramo: "MAT070" },
-      { nombre: "Luis Briceño", horario: "Martes y Jueves 14:40 a 15:50", email: "luis.briceno@usm.cl", oficina: "A-147", ramo: "MAT071" },
-      { nombre: "Nicolé Geyssel", horario: "Jueves 09:40 a 10:50 (Bloques 3-4)", email: "nicole.geyssel@usm.cl", oficina: "A-162", ramo: "INF129" },
+      { nombre: "Luis Briceño", horario: "Martes y Jueves 14:40 a 15:50", email: "luis.briceno@usm.cl", oficina: "A-147", ramo: "MAT070" },
+      { nombre: "Nicolé Geyssel", horario: "Jueves 09:40 a 10:50 (Bloques 3-4)", email: "nicole.geyssel@usm.cl", oficina: "A-162", ramo: "MAT070" },
       { nombre: "Pablo González", horario: "Viernes 08:15 a 09:25 (Bloques 1-2)", email: "pablo.gonzalezl@usm.cl", oficina: "A-157", ramo: "MAT070" },
-      { nombre: "Patricio Quiroz", horario: "Martes 09:40 a 10:50 (Bloques 3-4)", email: "patricio.quiroz@usm.cl", oficina: "A-075", ramo: "MAT061" },
+      { nombre: "Patricio Quiroz", horario: "Martes 09:40 a 10:50 (Bloques 3-4)", email: "patricio.quiroz@usm.cl", oficina: "A-075", ramo: "MAT070" },
       { nombre: "Roberto Ruggiero", horario: "Jueves 09:40 a 10:50 (Bloques 3-4)", email: "roberto.ruggiero@usm.cl", oficina: "A-157", ramo: "MAT070" },
-      { nombre: "Rodrigo Lecaros", horario: "Lunes 09:40 a 12:15 (Bloques 3-6)", email: "rodrigo.lecaros@usm.cl", oficina: "A-063", ramo: "MAT071" },
+      { nombre: "Rodrigo Lecaros", horario: "Lunes 09:40 a 12:15 (Bloques 3-6)", email: "rodrigo.lecaros@usm.cl", oficina: "A-063", ramo: "MAT070" },
       { nombre: "Sergio López", horario: "Miércoles 11:05 a 12:15 (Bloques 5-6)", email: "sergio.lopezr@usm.cl", oficina: "A-170", ramo: "MAT070" }
     ];
 
@@ -893,14 +1265,38 @@
         }
       }
 
-      saveState();
+      if (!isCryptoAvailable()) {
+        const warnEl = document.getElementById('authInsecureWarn');
+        if (warnEl) warnEl.style.display = 'block';
+      }
+
+      bindAuthEnterKeys();
       renderSemesterSelect();
       renderSidebar();
       navigate(state.activeTab || 'dashboard', { preserveScroll: true });
       initFirestoreCatalog();
+      updateAuthGateUI();
+    }
+
+    function saveLocalCacheOnly() {
+      const uid = window.currentUser?.uid;
+      if (uid && !window.guestMode) {
+        if (!window.userCloudReady) return;
+        localStorage.setItem(`rumbo_state_v7_${uid}`, JSON.stringify(state));
+        return;
+      }
+      localStorage.setItem('rumbo_state_v7', JSON.stringify(state));
     }
 
     function saveState() {
+      const uid = window.currentUser?.uid;
+      if (uid && !window.guestMode) {
+        // Guard de seguridad: no guardar ni pisar la nube hasta haber descifrado el espacio del usuario
+        if (!window.userCloudReady) return;
+        localStorage.setItem(`rumbo_state_v7_${uid}`, JSON.stringify(state));
+        scheduleCloudUserSync();
+        return;
+      }
       localStorage.setItem('rumbo_state_v7', JSON.stringify(state));
     }
 
@@ -927,6 +1323,7 @@
       const byId = new Map(catalogList.map(c => [c.id, c]));
       Object.keys(state.semesters).forEach(semKey => {
         state.semesters[semKey].courses = state.semesters[semKey].courses.map(c => {
+          if (c.isPersonalCourse) return c;
           const fresh = byId.get(c.id);
           if (!fresh) return c;
           return {
@@ -981,7 +1378,7 @@
             state.catalog = JSON.parse(JSON.stringify(initialCatalogData));
           }
 
-          saveState();
+          saveLocalCacheOnly();
           renderSidebar();
           if (state.activeTab === 'admin') {
             renderAdminPanel(document.getElementById('main-content'));
@@ -996,12 +1393,13 @@
     }
 
     window.onAdminAuthChange = function (user) {
+      const isAdm = window.isAdminUser(user);
       const btn = document.getElementById('adminHeaderBtn');
       if (btn) {
-        btn.textContent = user ? '⚙️ Admin (Activo)' : '⚙️ Administrador';
+        btn.textContent = isAdm ? '⚙️ Admin (Activo)' : '⚙️ Administrador';
       }
       if (state.activeTab === 'admin') {
-        if (!user) {
+        if (!isAdm) {
           navigate('dashboard');
         } else {
           renderAdminPanel(document.getElementById('main-content'));
@@ -1063,8 +1461,12 @@
     // ============ AUTENTICACIÓN FIREBASE ADMIN ============
 
     function openAdminAccess() {
-      if (window.currentAdminUser) {
+      if (window.isAdminUser(window.currentAdminUser)) {
         navigate('admin');
+        return;
+      }
+      if (window.currentUser && !window.guestMode) {
+        showToast('Tu cuenta actual no tiene permisos de administrador', true);
         return;
       }
       const modal = document.getElementById('modalOverlay');
@@ -1126,11 +1528,18 @@
       btn.textContent = 'Verificando...';
 
       try {
-        await window.fbAuth.signInWithEmailAndPassword(window.auth, email, pass);
+        lastTypedAuthPass = pass;
+        const cred = await window.fbAuth.signInWithEmailAndPassword(window.auth, email, pass);
+        if (!window.isAdminUser(cred.user)) {
+          errBox.textContent = 'Esta cuenta no está autorizada como administrador en ADMIN_EMAILS.';
+          errBox.style.display = 'block';
+          return;
+        }
         closeModal();
         showToast('Sesión de administrador iniciada');
         navigate('admin');
       } catch (error) {
+        lastTypedAuthPass = '';
         const code = error?.code || '';
         let msg = 'No se pudo iniciar sesión. Verifica tus credenciales.';
         if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
@@ -1151,13 +1560,7 @@
     }
 
     async function logoutAdmin() {
-      try {
-        await window.fbAuth.signOut(window.auth);
-        showToast('Sesión cerrada');
-        navigate('dashboard');
-      } catch (e) {
-        showToast('Error al cerrar sesión', true);
-      }
+      await logoutUser();
     }
 
     // ============ DEFINICIONES DE EVALUACIONES Y CÁLCULOS ============
@@ -2107,19 +2510,20 @@
 
     function renderProfs(container) {
       const activeFilter = state.selectedProfFilter || 'ALL';
+      const countFor = (cat) => cat === 'ALL' ? profesoresConsulta.length : profesoresConsulta.filter(p => p.ramo === cat).length;
 
       container.innerHTML = `
         <div class="card">
           <h2 style="margin-bottom: 0.3rem; font-weight: 800;">👨‍🏫 Horarios de Consulta</h2>
-          <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.2rem;">Atención de Alumnos · Departamento de Matemática (DMat) y Asignaturas (2026-2)</p>
+          <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.2rem;">Atención de Alumnos · Actualmente solo hay profesores registrados para <strong>MAT070</strong> (${countFor('MAT070')})</p>
 
           <div class="filter-pills">
-            <button type="button" class="filter-pill ${activeFilter === 'ALL' ? 'active' : ''}" onclick="filterProfsByCategory('ALL')">Todos los Ramos</button>
-            <button type="button" class="filter-pill ${activeFilter === 'MAT070' ? 'active' : ''}" onclick="filterProfsByCategory('MAT070')">MAT070 (Cálculo Intro)</button>
-            <button type="button" class="filter-pill ${activeFilter === 'MAT061' ? 'active' : ''}" onclick="filterProfsByCategory('MAT061')">MAT061 (Álgebra Lineal)</button>
-            <button type="button" class="filter-pill ${activeFilter === 'MAT071' ? 'active' : ''}" onclick="filterProfsByCategory('MAT071')">MAT071 (Cálculo I)</button>
-            <button type="button" class="filter-pill ${activeFilter === 'FIS111' ? 'active' : ''}" onclick="filterProfsByCategory('FIS111')">Física</button>
-            <button type="button" class="filter-pill ${activeFilter === 'INF129' ? 'active' : ''}" onclick="filterProfsByCategory('INF129')">Programación</button>
+            <button type="button" class="filter-pill ${activeFilter === 'ALL' ? 'active' : ''}" onclick="filterProfsByCategory('ALL')">Todos (${countFor('ALL')})</button>
+            <button type="button" class="filter-pill ${activeFilter === 'MAT070' ? 'active' : ''}" onclick="filterProfsByCategory('MAT070')">MAT070 (${countFor('MAT070')})</button>
+            <button type="button" class="filter-pill ${activeFilter === 'MAT061' ? 'active' : ''}" onclick="filterProfsByCategory('MAT061')">MAT061 (${countFor('MAT061')})</button>
+            <button type="button" class="filter-pill ${activeFilter === 'MAT071' ? 'active' : ''}" onclick="filterProfsByCategory('MAT071')">MAT071 (${countFor('MAT071')})</button>
+            <button type="button" class="filter-pill ${activeFilter === 'FIS111' ? 'active' : ''}" onclick="filterProfsByCategory('FIS111')">Física (${countFor('FIS111')})</button>
+            <button type="button" class="filter-pill ${activeFilter === 'INF129' ? 'active' : ''}" onclick="filterProfsByCategory('INF129')">Programación (${countFor('INF129')})</button>
           </div>
 
           <input type="text" class="search-bar" id="profSearchBar" placeholder="Buscar por nombre de profesor, sigla u oficina (ej. A-157)..." oninput="filterProfsList()">
@@ -2156,7 +2560,11 @@
 
     function renderProfsList(list) {
       if (list.length === 0) {
-        return '<p style="color:var(--text-muted); text-align:center; padding:1.5rem;">No se encontraron horarios para los criterios seleccionados.</p>';
+        const activeCat = state.selectedProfFilter || 'ALL';
+        const msg = activeCat !== 'ALL' && !profesoresConsulta.some(p => p.ramo === activeCat)
+          ? `Aún no hay profesores registrados para ${escapeHtml(activeCat)}. Por ahora solo están cargados los profesores de MAT070.`
+          : 'No se encontraron horarios para los criterios seleccionados.';
+        return `<p style="color:var(--text-muted); text-align:center; padding:1.5rem;">${msg}</p>`;
       }
 
       return list.map(p => {
@@ -2189,7 +2597,8 @@
         <div id="catalogListContainer" style="overflow-y:auto; max-height: 54vh; padding-right: 0.25rem;">
           ${renderCatalogItems(state.catalog)}
         </div>
-        <div style="margin-top:1.25rem; text-align:right; flex-shrink:0;">
+        <div style="margin-top:1.25rem; display:flex; justify-content:space-between; gap:0.65rem; flex-wrap:wrap; flex-shrink:0;">
+          <button type="button" class="btn-primary" onclick="openDocumentImporterModal('personal')">📄 Importar desde documentos</button>
           <button type="button" class="btn-secondary" onclick="closeModal()">Cerrar</button>
         </div>
       `;
@@ -2377,8 +2786,12 @@
     // ============ PANEL ADMINISTRADOR + CONSTRUCTOR DE EVALUACIONES ============
 
     function renderAdminPanel(container) {
-      if (!window.currentAdminUser) {
-        openAdminAccess();
+      if (!window.isAdminUser(window.currentAdminUser)) {
+        if (window.currentUser && !window.guestMode) {
+          showToast('Acceso restringido solo al administrador', true);
+        } else {
+          openAdminAccess();
+        }
         return navigate('dashboard');
       }
 
@@ -2403,6 +2816,7 @@
 
           <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-bottom:1.5rem;">
             <button type="button" class="btn-primary" onclick="openCourseEditorModal(null)">+ Crear Ramo Globalmente</button>
+            <button type="button" class="btn-secondary" onclick="openDocumentImporterModal('admin')">📄 Importar desde documentos</button>
           </div>
 
           <h3 style="font-weight:800; margin-bottom:1rem;">Catálogo Global de Ramos (${state.catalog.length})</h3>
@@ -2435,7 +2849,10 @@
     }
 
     async function seedInitialCatalogAsAdmin() {
-      if (!window.currentAdminUser || !window.fs) return;
+      if (!window.isAdminUser(window.currentAdminUser) || !window.fs) {
+        showToast('Solo el administrador autorizado puede inicializar el catálogo', true);
+        return;
+      }
       try {
         const { doc, setDoc } = window.fs;
         for (const course of initialCatalogData) {
@@ -2676,8 +3093,8 @@
         return;
       }
 
-      if (!window.currentAdminUser || !window.fs) {
-        errBox.textContent = 'Debes estar autenticado como administrador.';
+      if (!window.isAdminUser(window.currentAdminUser) || !window.fs) {
+        errBox.textContent = 'Debes iniciar sesión con la cuenta administradora autorizada.';
         errBox.style.display = 'block';
         return;
       }
@@ -2717,6 +3134,10 @@
         'Eliminar Ramo Global',
         `¿Seguro que deseas eliminar ${item.id} (${item.name}) del catálogo global?`,
         async () => {
+          if (!window.isAdminUser(window.currentAdminUser)) {
+            showToast('Solo el administrador autorizado puede eliminar ramos globales', true);
+            return;
+          }
           try {
             if (item.docId && window.fs) {
               const { doc, deleteDoc } = window.fs;
@@ -2794,6 +3215,1250 @@
         closeSidebar();
       }
     });
+
+
+    // ============ CONFIGURACIÓN DE CUENTAS, ADMIN Y CIFRADO E2E ============
+
+    // ⚠️ IMPORTANTE: Reemplaza este correo por el MISMO Gmail/correo en minúsculas que pusiste en firestore.rules
+    const ADMIN_EMAILS = ['jorqueragaspar58@gmail.com'];
+
+    window.currentUser = null;
+    window.userCryptoKey = null;
+    window.userEncSaltB64 = null;
+    window.userCloudReady = false;
+    window.guestMode = false;
+    let authMode = 'login';
+    let lastTypedAuthPass = '';
+    let cloudSyncTimer = null;
+    let importerMode = 'personal';
+    let importerFiles = [];
+    let importerParsedData = null;
+
+    window.isAdminUser = function (user) {
+      if (!user || !user.email) return false;
+      const email = String(user.email).trim().toLowerCase();
+      return ADMIN_EMAILS.some(a => String(a).trim().toLowerCase() === email);
+    };
+
+    function bindAuthEnterKeys() {
+      const bindEnter = (id, fn) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') fn();
+        });
+      };
+      bindEnter('authEmailInput', submitAuthForm);
+      bindEnter('authPassInput', submitAuthForm);
+      bindEnter('authPassConfirmInput', submitAuthForm);
+      bindEnter('unlockPassInput', submitVaultUnlock);
+    }
+
+    function isCryptoAvailable() {
+      return Boolean(window.crypto && window.crypto.subtle && window.isSecureContext);
+    }
+
+    function bufToB64(buffer) {
+      const bytes = new Uint8Array(buffer);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    }
+
+    function b64ToBuf(b64) {
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes.buffer;
+    }
+
+    async function deriveUserCryptoKey(password, saltBytes) {
+      const enc = new TextEncoder();
+      const baseKey = await window.crypto.subtle.importKey(
+        'raw',
+        enc.encode(password),
+        'PBKDF2',
+        false,
+        ['deriveKey']
+      );
+      return window.crypto.subtle.deriveKey(
+        {
+          name: 'PBKDF2',
+          salt: saltBytes,
+          iterations: 120000,
+          hash: 'SHA-256'
+        },
+        baseKey,
+        { name: 'AES-GCM', length: 256 },
+        true,
+        ['encrypt', 'decrypt']
+      );
+    }
+
+    async function cacheDerivedKeyLocally(uid, cryptoKey) {
+      const jwk = await window.crypto.subtle.exportKey('jwk', cryptoKey);
+      localStorage.setItem(`rumbo_dk_${uid}`, JSON.stringify(jwk));
+    }
+
+    async function loadCachedKeyLocally(uid) {
+      const raw = localStorage.getItem(`rumbo_dk_${uid}`);
+      if (!raw) return null;
+      const jwk = JSON.parse(raw);
+      return window.crypto.subtle.importKey(
+        'jwk',
+        jwk,
+        { name: 'AES-GCM', length: 256 },
+        true,
+        ['encrypt', 'decrypt']
+      );
+    }
+
+    async function encryptUserPayload(dataObj, cryptoKey) {
+      const iv = window.crypto.getRandomValues(new Uint8Array(12));
+      const encoded = new TextEncoder().encode(JSON.stringify(dataObj));
+      const cipher = await window.crypto.subtle.encrypt({ name: 'AES-GCM', iv }, cryptoKey, encoded);
+      return { iv: bufToB64(iv.buffer), payload: bufToB64(cipher) };
+    }
+
+    async function decryptUserPayload(ivB64, payloadB64, cryptoKey) {
+      const iv = new Uint8Array(b64ToBuf(ivB64));
+      const cipher = b64ToBuf(payloadB64);
+      const plain = await window.crypto.subtle.decrypt({ name: 'AES-GCM', iv }, cryptoKey, cipher);
+      return JSON.parse(new TextDecoder().decode(plain));
+    }
+
+    function buildSerializableUserState() {
+      return {
+        currentSemester: state.currentSemester,
+        calYear: state.calYear,
+        calMonth: state.calMonth,
+        selectedProfFilter: state.selectedProfFilter,
+        semesters: state.semesters,
+        grades: state.grades,
+        dates: state.dates,
+        customEvents: state.customEvents
+      };
+    }
+
+    function buildFreshDefaultUserState() {
+      return {
+        activeTab: 'dashboard',
+        currentSemester: DEFAULT_SEMESTER_KEY,
+        calYear: 2026,
+        calMonth: 9,
+        selectedProfFilter: 'ALL',
+        semesters: {
+          '2026-2': {
+            name: '2026 - 2° Semestre',
+            courses: [
+              { id: 'MAT070', name: 'Introducción al Cálculo', sct: 6, bg: 'bg-mat070', hex: '#0D473B' },
+              { id: 'MAT061', name: 'Álgebra Lineal', sct: 6, bg: 'bg-mat061', hex: '#6B46C1' },
+              { id: 'FIS111', name: 'Física General Mecánica', sct: 6, bg: 'bg-fis111', hex: '#059669' },
+              { id: 'INF129', name: 'Introducción a la Programación', sct: 7, bg: 'bg-inf129', hex: '#D97706' }
+            ]
+          }
+        },
+        catalog: JSON.parse(JSON.stringify(state.catalog || initialCatalogData)),
+        grades: { '2026-2': {} },
+        dates: { '2026-2': JSON.parse(JSON.stringify(defaultDates)) },
+        customEvents: []
+      };
+    }
+
+    function scheduleCloudUserSync(immediate = false) {
+      if (!window.currentUser || !window.userCloudReady || window.guestMode) return;
+      clearTimeout(cloudSyncTimer);
+      if (immediate) {
+        syncUserStateToCloud();
+        return;
+      }
+      cloudSyncTimer = setTimeout(() => syncUserStateToCloud(), 600);
+    }
+
+    async function syncUserStateToCloud() {
+      const user = window.currentUser;
+      if (!user || !window.fs || !window.userCloudReady || window.guestMode) return;
+
+      if (!isCryptoAvailable() || !window.userCryptoKey || !window.userEncSaltB64) {
+        showToast('Para guardar cifrado en la nube abre Rumbo desde HTTPS o localhost', true);
+        return;
+      }
+
+      try {
+        const { doc, setDoc } = window.fs;
+        const { iv, payload } = await encryptUserPayload(buildSerializableUserState(), window.userCryptoKey);
+        await setDoc(doc(window.db, 'users', user.uid), {
+          encrypted: true,
+          alg: 'AES-GCM-256',
+          kdf: 'PBKDF2-SHA256',
+          iter: 120000,
+          salt: window.userEncSaltB64,
+          iv,
+          payload,
+          updatedAt: new Date().toISOString()
+        });
+      } catch (err) {
+        console.error('Error sincronizando usuario en Firestore:', err);
+        showToast('No se pudo sincronizar con la nube (verifica firestore.rules)', true);
+      }
+    }
+
+    function updateAccountHeaderButton() {
+      const btn = document.getElementById('accountHeaderBtn');
+      if (!btn) return;
+      if (window.currentUser && !window.guestMode) {
+        const shortMail = (window.currentUser.email || '').split('@')[0];
+        btn.textContent = `🔒 ${shortMail || 'Cuenta'}`;
+      } else if (window.guestMode) {
+        btn.textContent = '👤 Modo local';
+      } else {
+        btn.textContent = '👤 Iniciar sesión';
+      }
+    }
+
+    function updateAuthGateUI(showUnlock = false) {
+      const gate = document.getElementById('authGateOverlay');
+      const normalView = document.getElementById('authNormalView');
+      const unlockView = document.getElementById('authUnlockView');
+      if (!gate) return;
+
+      if (showUnlock && window.currentUser) {
+        gate.classList.remove('hidden');
+        normalView.style.display = 'none';
+        unlockView.style.display = 'block';
+        const lbl = document.getElementById('unlockEmailLabel');
+        if (lbl) lbl.textContent = window.currentUser.email || '';
+      } else if (window.currentUser && window.userCloudReady) {
+        gate.classList.add('hidden');
+      } else if (window.guestMode) {
+        gate.classList.add('hidden');
+      } else {
+        gate.classList.remove('hidden');
+        normalView.style.display = 'block';
+        unlockView.style.display = 'none';
+      }
+      updateAccountHeaderButton();
+    }
+
+    window.onUserAuthChange = async function (user) {
+      window.currentUser = user;
+      if (!user) {
+        window.userCryptoKey = null;
+        window.userEncSaltB64 = null;
+        window.userCloudReady = false;
+        lastTypedAuthPass = '';
+        updateAuthGateUI(false);
+        return;
+      }
+
+      window.guestMode = false;
+      if (!window.fs) {
+        setTimeout(() => window.onUserAuthChange(user), 250);
+        return;
+      }
+
+      try {
+        const { doc, getDoc } = window.fs;
+        const userRef = doc(window.db, 'users', user.uid);
+        const snap = await getDoc(userRef);
+
+        if (!isCryptoAvailable()) {
+          const cached = localStorage.getItem(`rumbo_state_v7_${user.uid}`);
+          state = cached ? migrateStateIfNeeded(JSON.parse(cached)) : buildFreshDefaultUserState();
+          window.userCloudReady = true;
+          updateAuthGateUI(false);
+          renderSemesterSelect();
+          renderSidebar();
+          navigate(window.isAdminUser(user) && state.activeTab === 'admin' ? 'admin' : 'dashboard');
+          showToast('Sesión iniciada (cifrado en nube requiere HTTPS o localhost)', true);
+          return;
+        }
+
+        if (snap.exists() && snap.data()?.encrypted) {
+          const data = snap.data();
+          window.userEncSaltB64 = data.salt;
+          const saltBytes = new Uint8Array(b64ToBuf(data.salt));
+          let key = null;
+
+          if (lastTypedAuthPass) {
+            key = await deriveUserCryptoKey(lastTypedAuthPass, saltBytes);
+          } else {
+            key = await loadCachedKeyLocally(user.uid);
+          }
+
+          if (!key) {
+            updateAuthGateUI(true);
+            return;
+          }
+
+          try {
+            const decrypted = await decryptUserPayload(data.iv, data.payload, key);
+            window.userCryptoKey = key;
+            await cacheDerivedKeyLocally(user.uid, key);
+            lastTypedAuthPass = '';
+            const currentCatalog = state.catalog;
+            state = migrateStateIfNeeded({ ...decrypted, catalog: currentCatalog });
+            syncCatalogToSemesters(state.catalog);
+            window.userCloudReady = true;
+            localStorage.setItem(`rumbo_state_v7_${user.uid}`, JSON.stringify(state));
+            updateAuthGateUI(false);
+            renderSemesterSelect();
+            renderSidebar();
+            const targetTab = (state.activeTab === 'admin' && !window.isAdminUser(user)) ? 'dashboard' : (state.activeTab || 'dashboard');
+            navigate(targetTab);
+            showToast('Datos descifrados y sincronizados');
+          } catch (decErr) {
+            console.warn('No se pudo descifrar con la clave actual:', decErr);
+            localStorage.removeItem(`rumbo_dk_${user.uid}`);
+            window.userCryptoKey = null;
+            updateAuthGateUI(true);
+            const uErr = document.getElementById('unlockErrorBox');
+            if (uErr) {
+              uErr.textContent = 'No se pudo descifrar tu bóveda con esta contraseña. Si cambiaste tu clave de acceso, usa tu clave anterior o reinicia una bóveda vacía abajo.';
+              uErr.style.display = 'block';
+            }
+          }
+        } else {
+          // Cuenta nueva: generar salt aleatorio y crear espacio cifrado inicial
+          const saltBytes = window.crypto.getRandomValues(new Uint8Array(16));
+          window.userEncSaltB64 = bufToB64(saltBytes.buffer);
+
+          let key = null;
+          if (lastTypedAuthPass) {
+            key = await deriveUserCryptoKey(lastTypedAuthPass, saltBytes);
+          } else {
+            key = await loadCachedKeyLocally(user.uid);
+          }
+
+          if (!key) {
+            updateAuthGateUI(true);
+            return;
+          }
+
+          window.userCryptoKey = key;
+          await cacheDerivedKeyLocally(user.uid, key);
+          lastTypedAuthPass = '';
+          state = buildFreshDefaultUserState();
+          syncCatalogToSemesters(state.catalog);
+          window.userCloudReady = true;
+          localStorage.setItem(`rumbo_state_v7_${user.uid}`, JSON.stringify(state));
+          await syncUserStateToCloud();
+          updateAuthGateUI(false);
+          renderSemesterSelect();
+          renderSidebar();
+          navigate('dashboard');
+          showToast('Cuenta creada y cifrada correctamente');
+        }
+      } catch (err) {
+        console.error('Error cargando cuenta de Firestore:', err);
+        showToast('Error al cargar tus datos de la nube (verifica firestore.rules)', true);
+        updateAuthGateUI(false);
+      }
+    };
+
+    function confirmResetEncryptedVault() {
+      if (!window.currentUser) return;
+      const typedPass = document.getElementById('unlockPassInput')?.value || '';
+      const uErr = document.getElementById('unlockErrorBox');
+      if (!typedPass || typedPass.length < 8) {
+        if (uErr) {
+          uErr.textContent = 'Primero escribe tu nueva contraseña actual (mínimo 8 caracteres) arriba para crear una bóveda cifrada nueva.';
+          uErr.style.display = 'block';
+        }
+        return;
+      }
+
+      openConfirmModal(
+        'Reiniciar bóveda cifrada',
+        'Esto reemplazará tus datos cifrados anteriores por un semestre base vacío cifrado con la contraseña que acabas de escribir. Esta acción no se puede deshacer.',
+        async () => {
+          try {
+            const saltBytes = window.crypto.getRandomValues(new Uint8Array(16));
+            window.userEncSaltB64 = bufToB64(saltBytes.buffer);
+            const newKey = await deriveUserCryptoKey(typedPass, saltBytes);
+            window.userCryptoKey = newKey;
+            await cacheDerivedKeyLocally(window.currentUser.uid, newKey);
+            lastTypedAuthPass = '';
+            state = buildFreshDefaultUserState();
+            syncCatalogToSemesters(state.catalog);
+            window.userCloudReady = true;
+            localStorage.setItem(`rumbo_state_v7_${window.currentUser.uid}`, JSON.stringify(state));
+            await syncUserStateToCloud();
+            updateAuthGateUI(false);
+            renderSemesterSelect();
+            renderSidebar();
+            navigate('dashboard');
+            showToast('Nueva bóveda cifrada creada correctamente');
+          } catch (e) {
+            console.error(e);
+            showToast('No se pudo reiniciar la bóveda', true);
+          }
+        }
+      );
+    }
+
+    function switchAuthTab(mode) {
+      authMode = mode;
+      const isReg = mode === 'register';
+      const tabLogin = document.getElementById('authTabLogin');
+      const tabReg = document.getElementById('authTabRegister');
+      tabLogin.classList.toggle('active', !isReg);
+      tabReg.classList.toggle('active', isReg);
+      tabLogin.setAttribute('aria-selected', String(!isReg));
+      tabReg.setAttribute('aria-selected', String(isReg));
+      document.getElementById('authConfirmGroup').style.display = isReg ? 'block' : 'none';
+      document.getElementById('authStrengthWrap').style.display = isReg ? 'block' : 'none';
+      document.getElementById('authForgotBtn').style.display = isReg ? 'none' : 'inline';
+      document.getElementById('authSubmitBtn').textContent = isReg ? 'Crear cuenta cifrada' : 'Entrar a Rumbo USM';
+      document.getElementById('authModeHint').textContent = isReg ? '¿Ya tienes cuenta? Vuelve a «Iniciar sesión».' : '¿Cuenta nueva? Cambia a «Crear cuenta».';
+      document.getElementById('authErrorBox').style.display = 'none';
+      document.getElementById('authInfoBox').style.display = 'none';
+      document.getElementById('authPassInput').setAttribute('autocomplete', isReg ? 'new-password' : 'current-password');
+      if (isReg) updateAuthPassStrength();
+    }
+
+    function toggleAuthPassVis(inputId, btn) {
+      const inp = document.getElementById(inputId);
+      if (!inp) return;
+      const isPass = inp.type === 'password';
+      inp.type = isPass ? 'text' : 'password';
+      btn.textContent = isPass ? '🙈' : '👁️';
+    }
+
+    function updateAuthPassStrength() {
+      if (authMode !== 'register') return;
+      const val = document.getElementById('authPassInput')?.value || '';
+      let score = 0;
+      if (val.length >= 8) score++;
+      if (/[A-Z]/.test(val) && /[a-z]/.test(val)) score++;
+      if (/\d/.test(val)) score++;
+      if (/[^A-Za-z0-9]/.test(val) || val.length >= 12) score++;
+
+      const colors = ['#E5E7EB', '#DC2626', '#D97706', '#2563EB', '#059669'];
+      const labels = ['Escribe al menos 8 caracteres', 'Débil', 'Regular', 'Buena', 'Fuerte 🔒'];
+      for (let i = 1; i <= 4; i++) {
+        const seg = document.getElementById(`strSeg${i}`);
+        if (seg) seg.style.background = i <= score ? colors[score] : '#E5E7EB';
+      }
+      const lbl = document.getElementById('authStrengthLabel');
+      if (lbl) {
+        lbl.textContent = val ? labels[score] : labels[0];
+        lbl.style.color = val ? colors[score] : 'var(--text-muted)';
+      }
+    }
+
+    async function submitAuthForm() {
+      const email = (document.getElementById('authEmailInput')?.value || '').trim();
+      const pass = document.getElementById('authPassInput')?.value || '';
+      const confirmPass = document.getElementById('authPassConfirmInput')?.value || '';
+      const errBox = document.getElementById('authErrorBox');
+      const infoBox = document.getElementById('authInfoBox');
+      const btn = document.getElementById('authSubmitBtn');
+
+      errBox.style.display = 'none';
+      infoBox.style.display = 'none';
+
+      if (!email || !pass) {
+        errBox.textContent = 'Ingresa tu correo y contraseña de Rumbo USM.';
+        errBox.style.display = 'block';
+        return;
+      }
+      if (authMode === 'register') {
+        if (pass.length < 8) {
+          errBox.textContent = 'La contraseña debe tener al menos 8 caracteres.';
+          errBox.style.display = 'block';
+          return;
+        }
+        if (pass !== confirmPass) {
+          errBox.textContent = 'Las contraseñas no coinciden.';
+          errBox.style.display = 'block';
+          return;
+        }
+      }
+      if (!window.fbAuth || !window.auth) {
+        errBox.textContent = 'Firebase aún está cargando. Intenta en un segundo.';
+        errBox.style.display = 'block';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = authMode === 'register' ? 'Creando cuenta...' : 'Ingresando...';
+      lastTypedAuthPass = pass;
+
+      try {
+        if (authMode === 'register') {
+          await window.fbAuth.createUserWithEmailAndPassword(window.auth, email, pass);
+        } else {
+          await window.fbAuth.signInWithEmailAndPassword(window.auth, email, pass);
+        }
+      } catch (error) {
+        lastTypedAuthPass = '';
+        const code = error?.code || '';
+        let msg = 'No se pudo completar el acceso. Intenta nuevamente.';
+        if (code === 'auth/email-already-in-use') msg = 'Ese correo ya está registrado. Cambia a «Iniciar sesión».';
+        else if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') msg = 'Correo o contraseña incorrectos.';
+        else if (code === 'auth/invalid-email') msg = 'El formato del correo no es válido.';
+        else if (code === 'auth/weak-password') msg = 'La contraseña es demasiado débil.';
+        else if (code === 'auth/operation-not-allowed') msg = 'Activa el método Correo/Contraseña en Firebase Console → Authentication.';
+        else if (code === 'auth/too-many-requests') msg = 'Demasiados intentos. Espera unos minutos.';
+        errBox.textContent = msg;
+        errBox.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = authMode === 'register' ? 'Crear cuenta cifrada' : 'Entrar a Rumbo USM';
+      }
+    }
+
+    async function requestAuthPasswordReset() {
+      const email = (document.getElementById('authEmailInput')?.value || '').trim();
+      const errBox = document.getElementById('authErrorBox');
+      const infoBox = document.getElementById('authInfoBox');
+      errBox.style.display = 'none';
+      infoBox.style.display = 'none';
+
+      if (!email) {
+        errBox.textContent = 'Escribe tu correo electrónico arriba para enviarte el enlace de recuperación.';
+        errBox.style.display = 'block';
+        return;
+      }
+      try {
+        await window.fbAuth.sendPasswordResetEmail(window.auth, email);
+        infoBox.innerHTML = 'Te enviamos un correo para cambiar tu clave de acceso. <strong>Aviso:</strong> como tus datos están cifrados con tu contraseña anterior por privacidad, si no la recuerdas tendrás que crear una bóveda vacía nueva al entrar.';
+        infoBox.style.display = 'block';
+      } catch (e) {
+        errBox.textContent = 'No se pudo enviar el correo de recuperación. Verifica la dirección.';
+        errBox.style.display = 'block';
+      }
+    }
+
+    async function submitVaultUnlock() {
+      const pass = document.getElementById('unlockPassInput')?.value || '';
+      const errBox = document.getElementById('unlockErrorBox');
+      const btn = document.getElementById('unlockSubmitBtn');
+      errBox.style.display = 'none';
+      if (!pass || !window.currentUser) {
+        errBox.textContent = 'Ingresa tu contraseña.';
+        errBox.style.display = 'block';
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = 'Descifrando...';
+      lastTypedAuthPass = pass;
+      try {
+        await window.onUserAuthChange(window.currentUser);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Descifrar mis datos';
+      }
+    }
+
+    function continueAsGuestLocal() {
+      window.guestMode = true;
+      window.userCloudReady = false;
+      updateAuthGateUI(false);
+      showToast('Modo local activo: los cambios solo se guardan en este navegador');
+    }
+
+    async function logoutUser() {
+      try {
+        clearTimeout(cloudSyncTimer);
+        if (window.currentUser?.uid) {
+          if (window.userCloudReady && !window.guestMode) {
+            await syncUserStateToCloud();
+          }
+          localStorage.removeItem(`rumbo_dk_${window.currentUser.uid}`);
+        }
+        window.userCryptoKey = null;
+        window.userEncSaltB64 = null;
+        window.userCloudReady = false;
+        window.guestMode = false;
+        lastTypedAuthPass = '';
+        state = buildFreshDefaultUserState();
+        renderSemesterSelect();
+        renderSidebar();
+        renderDashboard(document.getElementById('main-content'));
+        if (window.auth && window.fbAuth) {
+          await window.fbAuth.signOut(window.auth);
+        }
+        closeModal();
+        showToast('Sesión cerrada y clave local eliminada');
+        updateAuthGateUI(false);
+      } catch (e) {
+        showToast('Error al cerrar sesión', true);
+      }
+    }
+
+    function openAccountModal() {
+      const modal = document.getElementById('modalOverlay');
+      const body = document.getElementById('modalBody');
+
+      if (!window.currentUser || window.guestMode) {
+        window.guestMode = false;
+        updateAuthGateUI(false);
+        return;
+      }
+
+      body.innerHTML = `
+        <h2 style="margin-bottom:0.5rem;">🔒 Mi Cuenta Rumbo USM</h2>
+        <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:1rem;">Sesión iniciada como <strong>${escapeHtml(window.currentUser.email || '')}</strong>${window.isAdminUser(window.currentUser) ? ' · <span style="color:var(--usm-green); font-weight:700;">Administrador</span>' : ''}.</p>
+        <div class="auth-note-box">
+          Tus ramos, notas, fechas y eventos se cifran en tu navegador con <strong>AES-GCM-256</strong> antes de subirse a Firestore. Nadie puede leerlos desde la base de datos.
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:0.65rem; flex-wrap:wrap; margin-top:1rem;">
+          <button type="button" class="btn-secondary" onclick="closeModal()">Cerrar</button>
+          <button type="button" class="btn-primary" onclick="scheduleCloudUserSync(true); showToast('Sincronizado con la nube');">Sincronizar ahora</button>
+          <button type="button" class="btn-danger" onclick="logoutUser()">Cerrar sesión</button>
+        </div>
+      `;
+      modal.classList.add('open');
+    }
+
+    // ============ IMPORTADOR AUTOMÁTICO DE RAMOS DESDE DOCUMENTOS ============
+
+    function openDocumentImporterModal(mode = 'personal') {
+      importerMode = mode;
+      importerFiles = [];
+      importerParsedData = null;
+
+      const modal = document.getElementById('modalOverlay');
+      const body = document.getElementById('modalBody');
+      const savedKey = sessionStorage.getItem('rumbo_gemini_key') || '';
+
+      body.innerHTML = `
+        <h2 style="margin-bottom:0.35rem;">📄 Crear Ramo desde Documentos</h2>
+        <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:1rem;">
+          Sube el <strong>Programa de Asignatura</strong>, cronograma o pauta (<code>.pdf</code>, <code>.docx</code>, <code>.txt</code>, <code>.md</code>, <code>.csv</code>). Leeré certámenes, controles, tareas, laboratorios (incluyendo control de laboratorio), ponderaciones, fechas y notas si aparecen. Al finalizar te preguntaré el <strong>nombre del ramo</strong>.
+        </p>
+
+        <div id="importerStep1">
+          <div class="doc-dropzone" id="docDropzone" onclick="document.getElementById('docFileInput').click()">
+            <div style="font-size:1.9rem; margin-bottom:0.35rem;">📥</div>
+            <div style="font-weight:700; color:var(--usm-green);">Haz clic o arrastra tus archivos aquí</div>
+            <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">Soporta varios archivos a la vez (PDF, DOCX, TXT, MD, CSV)</div>
+            <input type="file" id="docFileInput" multiple accept=".pdf,.docx,.txt,.md,.csv,.png,.jpg,.jpeg" style="display:none;" onchange="handleImporterFiles(this.files)">
+          </div>
+          <div class="doc-file-chips" id="docFileChips"></div>
+
+          <div class="form-group" style="margin-top:0.9rem;">
+            <label class="form-label" for="docExtraText">Texto adicional opcional (si quieres pegar una tabla o texto directo)</label>
+            <textarea class="form-input" id="docExtraText" rows="3" placeholder="Ej: Certamen 1: 25% (22/09/2026)&#10;Control de laboratorio 1: 10% (16/10/2026)..."></textarea>
+          </div>
+
+          <details style="margin-bottom:1rem; background:#FAF9F5; border:1px solid var(--border-color); border-radius:12px; padding:0.65rem 0.85rem;">
+            <summary style="cursor:pointer; font-size:0.82rem; font-weight:700; color:var(--usm-green);">🤖 Modo IA avanzado con Gemini (opcional — para PDFs escaneados o imágenes)</summary>
+            <p style="font-size:0.76rem; color:var(--text-muted); margin:0.5rem 0;">
+              Si lo dejas vacío, se usa el lector automático integrado 100% gratis en tu navegador. Si ingresas tu propia API key de Google AI Studio, solo se guarda temporalmente en <em>sessionStorage</em> de esta pestaña (nunca se sube a Firebase ni a GitHub).
+            </p>
+            <input type="password" class="form-input" id="docGeminiKeyInput" placeholder="AIza... (opcional)" value="${escapeHtml(savedKey)}" oninput="sessionStorage.setItem('rumbo_gemini_key', this.value.trim())">
+            <input type="text" class="form-input" id="docGeminiModelInput" placeholder="Modelo Gemini" value="gemini-2.5-flash" style="margin-top:0.45rem; font-size:0.82rem;">
+          </details>
+
+          <div id="importerStatusBox" class="alert-box alert-warn" style="display:none;"></div>
+          <div id="importerErrorBox" class="alert-box alert-error" style="display:none;"></div>
+
+          <div style="display:flex; justify-content:flex-end; gap:0.65rem; flex-wrap:wrap;">
+            <button type="button" class="btn-secondary" onclick="closeModal()">Cancelar</button>
+            <button type="button" class="btn-primary" id="importerAnalyzeBtn" onclick="runDocumentImporter()">Leer y detectar evaluaciones</button>
+          </div>
+        </div>
+
+        <div id="importerStep2" style="display:none;"></div>
+      `;
+
+      modal.classList.add('open');
+
+      const dz = document.getElementById('docDropzone');
+      if (dz) {
+        dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('dragover'); });
+        dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+        dz.addEventListener('drop', (e) => {
+          e.preventDefault();
+          dz.classList.remove('dragover');
+          handleImporterFiles(e.dataTransfer.files);
+        });
+      }
+    }
+
+    function handleImporterFiles(fileList) {
+      Array.from(fileList || []).forEach(f => {
+        if (!importerFiles.some(existing => existing.name === f.name && existing.size === f.size)) {
+          importerFiles.push(f);
+        }
+      });
+      renderImporterFileChips();
+    }
+
+    function removeImporterFile(idx) {
+      importerFiles.splice(idx, 1);
+      renderImporterFileChips();
+    }
+
+    function renderImporterFileChips() {
+      const box = document.getElementById('docFileChips');
+      if (!box) return;
+      box.innerHTML = importerFiles.map((f, idx) => `
+        <span class="doc-file-chip">
+          📎 ${escapeHtml(f.name)}
+          <button type="button" style="border:none; background:none; cursor:pointer; font-weight:800; color:#9B1C1C;" onclick="removeImporterFile(${idx})">×</button>
+        </span>
+      `).join('');
+    }
+
+    function reconstructPdfPageLines(items) {
+      const rows = [];
+      let currentRow = [];
+      let lastY = null;
+
+      items.forEach(it => {
+        const str = String(it.str || '').trim();
+        if (!str) return;
+        const y = Array.isArray(it.transform) ? it.transform[5] : null;
+        if (lastY !== null && y !== null && Math.abs(y - lastY) > 4) {
+          rows.push(currentRow.join(' '));
+          currentRow = [];
+        }
+        currentRow.push(str);
+        lastY = y;
+        if (it.hasEOL) {
+          rows.push(currentRow.join(' '));
+          currentRow = [];
+          lastY = null;
+        }
+      });
+      if (currentRow.length > 0) rows.push(currentRow.join(' '));
+      return rows.join('\n');
+    }
+
+    async function extractTextFromFile(file) {
+      const name = (file.name || '').toLowerCase();
+      if (name.endsWith('.txt') || name.endsWith('.md') || name.endsWith('.csv')) {
+        return await file.text();
+      }
+      if (name.endsWith('.pdf')) {
+        if (!window.pdfjsLib) {
+          throw new Error('No se pudo cargar PDF.js (¿sin internet?). Pega el texto del programa o usa TXT/MD.');
+        }
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        const arrayBuf = await file.arrayBuffer();
+        const pdf = await window.pdfjsLib.getDocument({ data: arrayBuf }).promise;
+        let out = '';
+        for (let p = 1; p <= pdf.numPages; p++) {
+          const page = await pdf.getPage(p);
+          const content = await page.getTextContent();
+          out += reconstructPdfPageLines(content.items || []) + '\n';
+        }
+        return out;
+      }
+      if (name.endsWith('.docx')) {
+        if (!window.mammoth) {
+          throw new Error('No se pudo cargar Mammoth.js para leer DOCX (¿sin internet?).');
+        }
+        const arrayBuf = await file.arrayBuffer();
+        if (typeof window.mammoth.convertToHtml === 'function') {
+          const htmlRes = await window.mammoth.convertToHtml({ arrayBuffer: arrayBuf });
+          const marked = String(htmlRes.value || '')
+            .replace(/<\/(?:td|th)>/gi, ' | ')
+            .replace(/<\/(?:tr|p|li|h[1-6])>/gi, '\n')
+            .replace(/<br\s*\/?>/gi, '\n');
+          const parsedDoc = new DOMParser().parseFromString(marked, 'text/html');
+          return parsedDoc.body.textContent || '';
+        }
+        const result = await window.mammoth.extractRawText({ arrayBuffer: arrayBuf });
+        return result.value || '';
+      }
+      return '';
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const str = String(reader.result || '');
+          resolve(str.includes(',') ? str.split(',')[1] : str);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function normalizeSpanishDate(str, defaultYear = 2026) {
+      if (!str) return '';
+      const iso = str.match(/(\d{4})-(\d{2})-(\d{2})/);
+      if (iso) {
+        const mm = Number(iso[2]);
+        const dd = Number(iso[3]);
+        if (mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+      }
+
+      const num = str.match(/\b(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?\b/);
+      if (num) {
+        const dd = num[1].padStart(2, '0');
+        const mm = num[2].padStart(2, '0');
+        const yy = num[3] ? (num[3].length === 2 ? `20${num[3]}` : num[3]) : String(defaultYear);
+        if (Number(mm) >= 1 && Number(mm) <= 12 && Number(dd) >= 1 && Number(dd) <= 31) {
+          return `${yy}-${mm}-${dd}`;
+        }
+      }
+
+      const months = {
+        ene: '01', enero: '01', feb: '02', febrero: '02', mar: '03', marzo: '03',
+        abr: '04', abril: '04', may: '05', mayo: '05', jun: '06', junio: '06',
+        jul: '07', julio: '07', ago: '08', agosto: '08',
+        sep: '09', sept: '09', set: '09', septiembre: '09', setiembre: '09',
+        oct: '10', octubre: '10', nov: '11', noviembre: '11', dic: '12', diciembre: '12'
+      };
+      const es = str.toLowerCase().match(/\b(\d{1,2})\s+(?:de\s+)?(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre|ene|feb|mar|abr|may|jun|jul|ago|sept|sep|set|oct|nov|dic)\.?(?:\s+(?:de\s+)?(\d{4}))?\b/i);
+      if (es) {
+        const ddNum = Number(es[1]);
+        const mm = months[es[2].toLowerCase()];
+        const yy = es[3] || String(defaultYear);
+        if (mm && ddNum >= 1 && ddNum <= 31) return `${yy}-${mm}-${String(ddNum).padStart(2, '0')}`;
+      }
+      return '';
+    }
+
+    function parseSyllabusTextSmart(fullText) {
+      const text = String(fullText || '').replace(/\r/g, '\n');
+      const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+      const semYear = Number(state.calYear) || 2026;
+
+      const ignoredPrefixes = new Set(['SALA', 'AULA', 'PISO', 'PAG', 'ITEM', 'TEMA', 'HORA', 'MIN', 'SEG', 'PDF', 'DOC', 'TIPO', 'VER', 'MOD', 'CAP', 'PAR']);
+      let sigla = '';
+      for (const sm of text.matchAll(/\b([A-Z]{2,4})[-\s]?(\d{3})\b/g)) {
+        if (!ignoredPrefixes.has(sm[1])) {
+          sigla = `${sm[1]}${sm[2]}`;
+          break;
+        }
+      }
+      const sctMatch = text.match(/(\d{1,2})\s*(?:cr[eé]ditos\s*)?sct\b/i) || text.match(/\bsct\s*[:=\-]?\s*(\d{1,2})\b/i);
+      const sct = sctMatch ? Math.min(20, Math.max(1, Number(sctMatch[1]))) : 6;
+
+      const buckets = {
+        certamen: { title: 'Certámenes', totalWeight: null, items: [] },
+        control_lab: { title: 'Controles de Laboratorio', totalWeight: null, items: [] },
+        lab: { title: 'Laboratorios', totalWeight: null, items: [] },
+        control: { title: 'Controles', totalWeight: null, items: [] },
+        tarea: { title: 'Tareas', totalWeight: null, items: [] },
+        proyecto: { title: 'Proyectos / Talleres', totalWeight: null, items: [] }
+      };
+
+      const detectKind = (line) => {
+        if (/control(?:es)?\s+de\s+laboratorio|ctrl\s*lab|c\.?\s*lab/i.test(line)) return 'control_lab';
+        if (/cert[aá]men(?:es)?|\bc\s*\d+\b/i.test(line)) return 'certamen';
+        if (/laboratorio(?:s)?|\blab\s*\d+\b/i.test(line)) return 'lab';
+        if (/control(?:es)?|quiz(?:zes)?|\bq\s*\d+\b|\bctr\s*\d+\b/i.test(line)) return 'control';
+        if (/tarea(?:s)?|\bt\s*\d+\b/i.test(line)) return 'tarea';
+        if (/proyecto(?:s)?|taller(?:es)?|exposici[oó]n/i.test(line)) return 'proyecto';
+        return null;
+      };
+
+      const prefixMap = {
+        certamen: { id: 'c', label: 'Certamen', short: 'C' },
+        control_lab: { id: 'cl', label: 'Control Lab', short: 'CL' },
+        lab: { id: 'l', label: 'Laboratorio', short: 'L' },
+        control: { id: 'q', label: 'Control', short: 'Q' },
+        tarea: { id: 't', label: 'Tarea', short: 'T' },
+        proyecto: { id: 'p', label: 'Proyecto', short: 'P' }
+      };
+
+      const seenItemKeys = new Set();
+
+      lines.forEach(line => {
+        const kind = detectKind(line);
+        if (!kind) return;
+
+        const pctMatch = line.match(/(\d{1,3}(?:[.,]\d{1,2})?)\s*%/);
+        const pct = pctMatch ? parseFloat(pctMatch[1].replace(',', '.')) : null;
+        const date = normalizeSpanishDate(line, semYear);
+
+        // Solo extraer nota explícita de evaluación (evita confundir "puntaje máximo: 100" o "nota de aprobación: 55")
+        let grade = null;
+        if (!/m[aá]xim|aprobaci[oó]n|escala|exigencia|presentaci[oó]n/i.test(line)) {
+          const gradeMatch = line.match(/(?:nota(?:\s+obtenida)?|calificaci[oó]n|puntaje\s+obtenido)\s*[:=]?\s*(\d{1,3}(?:[.,]\d{1,2})?)/i);
+          if (gradeMatch) {
+            const gVal = parseFloat(gradeMatch[1].replace(',', '.'));
+            if (!isNaN(gVal) && gVal >= 0 && gVal <= 100) grade = gVal;
+          }
+        }
+
+        const numMatch = line.match(/(?:cert[aá]men|control(?:\s+de\s+laboratorio)?|laboratorio|lab|quiz|tarea|proyecto|taller|\bcl|\bctr|\bc|\bl|\bq|\bt)\s*#?\s*(\d{1,2})\b/i);
+
+        if (!numMatch && pct !== null && pct > 0 && pct <= 100) {
+          buckets[kind].totalWeight = pct;
+          const countMatch = line.match(/(\d{1,2})\s*(?:cert[aá]menes|controles(?:\s+de\s+laboratorio)?|laboratorios|labs|tareas|proyectos|talleres)/i);
+          if (countMatch && buckets[kind].items.length === 0) {
+            const count = Math.min(15, Number(countMatch[1]));
+            for (let n = 1; n <= count; n++) {
+              const p = prefixMap[kind];
+              const key = `${p.id}${n}`;
+              if (!seenItemKeys.has(key)) {
+                seenItemKeys.add(key);
+                buckets[kind].items.push({
+                  id: key,
+                  name: `${p.label} ${n} (${p.short}${n})`,
+                  shortName: `${p.short}${n}`,
+                  weightPercent: null,
+                  date: '',
+                  grade: null
+                });
+              }
+            }
+          }
+          return;
+        }
+
+        if (numMatch) {
+          const idxNum = Number(numMatch[1]);
+          if (idxNum >= 1 && idxNum <= 20) {
+            const p = prefixMap[kind];
+            const key = `${p.id}${idxNum}`;
+            if (!seenItemKeys.has(key)) {
+              seenItemKeys.add(key);
+              buckets[kind].items.push({
+                id: key,
+                name: `${p.label} ${idxNum} (${p.short}${idxNum})`,
+                shortName: `${p.short}${idxNum}`,
+                weightPercent: (pct !== null && pct > 0 && pct <= 100) ? pct : null,
+                date,
+                grade
+              });
+            } else {
+              const existing = buckets[kind].items.find(it => it.id === key);
+              if (existing) {
+                if (existing.weightPercent === null && pct !== null && pct > 0 && pct <= 100) existing.weightPercent = pct;
+                if (!existing.date && date) existing.date = date;
+                if (existing.grade === null && grade !== null) existing.grade = grade;
+              }
+            }
+          }
+        }
+      });
+
+      const evalGroups = [];
+      Object.keys(buckets).forEach(k => {
+        const b = buckets[k];
+        if (b.items.length === 0 && b.totalWeight === null) return;
+        if (b.items.length === 0 && b.totalWeight !== null) {
+          const p = prefixMap[k];
+          b.items.push({
+            id: `${p.id}1`,
+            name: `${p.label} 1 (${p.short}1)`,
+            shortName: `${p.short}1`,
+            weightPercent: b.totalWeight,
+            date: '',
+            grade: null
+          });
+        }
+        b.items.sort((a, bItem) => a.id.localeCompare(bItem.id, undefined, { numeric: true }));
+
+        const missingWeights = b.items.filter(it => it.weightPercent === null);
+        if (missingWeights.length > 0 && b.totalWeight !== null) {
+          const assigned = b.items.reduce((s, it) => s + (it.weightPercent || 0), 0);
+          const rem = Math.max(0, b.totalWeight - assigned);
+          const per = rem / missingWeights.length;
+          missingWeights.forEach(it => { it.weightPercent = Number(per.toFixed(2)); });
+        } else {
+          missingWeights.forEach(it => { it.weightPercent = 0; });
+        }
+
+        const gSum = b.items.reduce((s, it) => s + (Number(it.weightPercent) || 0), 0);
+        evalGroups.push({
+          groupName: gSum > 0 ? `${b.title} (${formatWeight(gSum)})` : b.title,
+          items: b.items
+        });
+      });
+
+      if (evalGroups.length === 0) {
+        evalGroups.push({
+          groupName: 'Certámenes (75%)',
+          items: [
+            { id: 'c1', name: 'Certamen 1 (C1)', shortName: 'C1', weightPercent: 25, date: '', grade: null },
+            { id: 'c2', name: 'Certamen 2 (C2)', shortName: 'C2', weightPercent: 25, date: '', grade: null },
+            { id: 'c3', name: 'Certamen 3 (C3)', shortName: 'C3', weightPercent: 25, date: '', grade: null }
+          ]
+        });
+      }
+
+      return { sigla, sct, evalGroups };
+    }
+
+    async function callGeminiSyllabusExtractor(apiKey, modelName, combinedText, imageFiles) {
+      const prompt = `Analiza este programa/cronograma universitario en español y devuelve SOLO JSON válido sin markdown con esta estructura exacta:
+{"sigla":"MAT071","sct":6,"evalGroups":[{"groupName":"Certámenes (75%)","items":[{"id":"c1","name":"Certamen 1 (C1)","shortName":"C1","weightPercent":25,"date":"2026-09-22","grade":null}]}]}
+Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de laboratorio con sus ponderaciones en % (que sumen 100 si aparecen), fechas en YYYY-MM-DD si aparecen (o "") y notas 0-100 si aparecen (o null). No inventes el nombre del ramo.`;
+
+      const parts = [{ text: prompt + '\n\nCONTENIDO:\n' + combinedText.slice(0, 30000) }];
+      for (const img of imageFiles) {
+        const b64 = await fileToBase64(img);
+        parts.push({ inline_data: { mime_type: img.type || 'image/jpeg', data: b64 } });
+      }
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName || 'gemini-2.5-flash')}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts }],
+          generationConfig: { responseMimeType: 'application/json' }
+        })
+      });
+      if (!res.ok) throw new Error(`Error API Gemini (${res.status}). Verifica tu clave y nombre de modelo.`);
+      const json = await res.json();
+      const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      return JSON.parse(rawText.replace(/```json|```/g, '').trim());
+    }
+
+    async function runDocumentImporter() {
+      const extraText = (document.getElementById('docExtraText')?.value || '').trim();
+      const errBox = document.getElementById('importerErrorBox');
+      const statusBox = document.getElementById('importerStatusBox');
+      const btn = document.getElementById('importerAnalyzeBtn');
+      const apiKey = (document.getElementById('docGeminiKeyInput')?.value || '').trim();
+      const modelName = (document.getElementById('docGeminiModelInput')?.value || 'gemini-2.5-flash').trim();
+
+      errBox.style.display = 'none';
+      statusBox.style.display = 'none';
+
+      if (importerFiles.length === 0 && !extraText) {
+        errBox.textContent = 'Sube al menos un archivo o pega texto del programa de asignatura.';
+        errBox.style.display = 'block';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Leyendo documentos...';
+      statusBox.style.display = 'block';
+
+      try {
+        let combinedText = extraText ? `[TEXTO PEGADO]\n${extraText}\n\n` : '';
+        const imageFiles = [];
+
+        for (let i = 0; i < importerFiles.length; i++) {
+          const f = importerFiles[i];
+          statusBox.textContent = `Leyendo archivo ${i + 1} de ${importerFiles.length}: ${f.name}...`;
+          if ((f.type || '').startsWith('image/')) {
+            imageFiles.push(f);
+            continue;
+          }
+          const txt = await extractTextFromFile(f);
+          combinedText += `\n[ARCHIVO: ${f.name}]\n${txt}\n`;
+        }
+
+        if (imageFiles.length > 0 && !apiKey) {
+          statusBox.textContent = 'Las imágenes solo pueden leerse activando el modo IA opcional con tu propia API key de Gemini. Procesando el resto del texto...';
+        }
+
+        let parsed = null;
+        if (apiKey) {
+          statusBox.textContent = 'Analizando estructura con Gemini...';
+          parsed = await callGeminiSyllabusExtractor(apiKey, modelName, combinedText, imageFiles);
+        } else {
+          if (!combinedText.trim()) {
+            throw new Error('No se encontró texto seleccionable en los archivos (puede ser un PDF escaneado). Activa el modo IA opcional o pega el texto.');
+          }
+          parsed = parseSyllabusTextSmart(combinedText);
+        }
+
+        importerParsedData = {
+          sigla: String(parsed?.sigla || '').toUpperCase().replace(/[^A-Z0-9]/g, ''),
+          sct: Number(parsed?.sct) || 6,
+          hex: '#0D473B',
+          evalGroups: Array.isArray(parsed?.evalGroups) ? parsed.evalGroups : []
+        };
+
+        renderImporterStep2();
+      } catch (err) {
+        errBox.textContent = err?.message || 'Ocurrió un error al leer los documentos.';
+        errBox.style.display = 'block';
+        statusBox.style.display = 'none';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Leer y detectar evaluaciones';
+      }
+    }
+
+    function renderImporterStep2() {
+      document.getElementById('importerStep1').style.display = 'none';
+      const step2 = document.getElementById('importerStep2');
+      step2.style.display = 'block';
+
+      const totalW = importerParsedData.evalGroups.reduce(
+        (sum, g) => sum + g.items.reduce((s, it) => s + (Number(it.weightPercent) || 0), 0),
+        0
+      );
+
+      step2.innerHTML = `
+        <div class="doc-name-highlight">
+          <div style="font-weight:800; color:var(--usm-green); font-size:0.95rem; margin-bottom:0.4rem;">
+            ✅ ¡Listo! Ya leí tus documentos. ¿Qué nombre le quieres dar a este ramo?
+          </div>
+          <input type="text" class="form-input" id="impCourseName" placeholder="Ej: Física General Electromagnetismo" style="background:#FFFFFF; font-weight:600;">
+        </div>
+
+        <div style="display:grid; grid-template-columns: 1fr 0.6fr 0.55fr; gap:0.65rem; margin-bottom:0.9rem;">
+          <div class="form-group" style="margin:0;">
+            <label class="form-label" for="impCourseSigla">Sigla</label>
+            <input type="text" class="form-input" id="impCourseSigla" value="${escapeHtml(importerParsedData.sigla)}" placeholder="FIS120" style="text-transform:uppercase;">
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label" for="impCourseSct">SCT</label>
+            <input type="number" class="form-input" id="impCourseSct" min="1" max="20" value="${importerParsedData.sct}">
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label" for="impCourseHex">Color</label>
+            <input type="color" class="form-input" id="impCourseHex" value="${safeHex(importerParsedData.hex, '#0D473B')}" style="height:42px; padding:0.2rem;">
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.6rem;">
+          <span style="font-weight:800; font-size:0.88rem;">Evaluaciones detectadas · Suma: <span id="impWeightSum" style="color:${Math.abs(totalW - 100) < 0.2 ? '#059669' : '#B45309'};">${totalW.toFixed(2)}%</span></span>
+          <button type="button" class="btn-secondary" style="font-size:0.76rem; padding:0.3rem 0.65rem;" onclick="normalizeImporterWeights()">Ajustar suma a 100%</button>
+        </div>
+
+        <div style="max-height:36vh; overflow-y:auto; padding-right:0.25rem; margin-bottom:0.85rem;">
+          ${importerParsedData.evalGroups.map((g, gIdx) => `
+            <div style="background:#FAF9F5; border:1px solid var(--border-color); border-radius:12px; padding:0.7rem; margin-bottom:0.65rem;">
+              <div style="font-weight:800; font-size:0.84rem; color:var(--usm-green); margin-bottom:0.45rem;">${escapeHtml(g.groupName)}</div>
+              ${g.items.map((it, iIdx) => `
+                <div class="doc-preview-row">
+                  <input type="text" class="form-input" value="${escapeHtml(it.name)}" placeholder="Nombre" onchange="importerParsedData.evalGroups[${gIdx}].items[${iIdx}].name = this.value">
+                  <input type="number" step="0.01" class="form-input" value="${Number(it.weightPercent) || 0}" placeholder="%" oninput="updateImporterWeight(${gIdx}, ${iIdx}, this.value)">
+                  <input type="date" class="form-input" value="${escapeHtml(it.date || '')}" onchange="importerParsedData.evalGroups[${gIdx}].items[${iIdx}].date = this.value">
+                  <input type="number" min="0" max="100" step="0.1" class="form-input" value="${it.grade !== null && it.grade !== undefined ? it.grade : ''}" placeholder="Nota" onchange="importerParsedData.evalGroups[${gIdx}].items[${iIdx}].grade = this.value === '' ? null : Number(this.value)">
+                  <button type="button" class="btn-danger" style="padding:0.35rem 0.55rem;" onclick="removeImporterItem(${gIdx}, ${iIdx})">×</button>
+                </div>
+              `).join('')}
+            </div>
+          `).join('')}
+        </div>
+
+        <div id="impConfirmError" class="alert-box alert-error" style="display:none;"></div>
+
+        <div style="display:flex; justify-content:space-between; gap:0.65rem; flex-wrap:wrap;">
+          <button type="button" class="btn-secondary" onclick="document.getElementById('importerStep2').style.display='none'; document.getElementById('importerStep1').style.display='block';">← Volver</button>
+          <button type="button" class="btn-primary" onclick="finalizeImportedCourse()">${importerMode === 'admin' ? 'Enviar al Editor Global' : 'Crear Ramo en mi semestre'}</button>
+        </div>
+      `;
+
+      setTimeout(() => document.getElementById('impCourseName')?.focus(), 80);
+    }
+
+    function updateImporterWeight(gIdx, iIdx, val) {
+      importerParsedData.evalGroups[gIdx].items[iIdx].weightPercent = Number(val) || 0;
+      const total = importerParsedData.evalGroups.reduce((s, g) => s + g.items.reduce((a, it) => a + (Number(it.weightPercent) || 0), 0), 0);
+      const span = document.getElementById('impWeightSum');
+      if (span) {
+        span.textContent = `${total.toFixed(2)}%`;
+        span.style.color = Math.abs(total - 100) < 0.2 ? '#059669' : '#B45309';
+      }
+    }
+
+    function removeImporterItem(gIdx, iIdx) {
+      importerParsedData.evalGroups[gIdx].items.splice(iIdx, 1);
+      importerParsedData.evalGroups = importerParsedData.evalGroups.filter(g => g.items.length > 0);
+      renderImporterStep2();
+    }
+
+    function normalizeImporterWeights() {
+      const total = importerParsedData.evalGroups.reduce((s, g) => s + g.items.reduce((a, it) => a + (Number(it.weightPercent) || 0), 0), 0);
+      if (total <= 0) return;
+      importerParsedData.evalGroups.forEach(g => {
+        g.items.forEach(it => {
+          it.weightPercent = Number(((Number(it.weightPercent) || 0) * (100 / total)).toFixed(2));
+        });
+      });
+      renderImporterStep2();
+    }
+
+    function finalizeImportedCourse() {
+      const name = (document.getElementById('impCourseName')?.value || '').trim();
+      const sigla = (document.getElementById('impCourseSigla')?.value || '').toUpperCase().trim();
+      const sct = parseInt(document.getElementById('impCourseSct')?.value, 10) || 6;
+      const hex = safeHex(document.getElementById('impCourseHex')?.value, '#0D473B');
+      const errBox = document.getElementById('impConfirmError');
+      errBox.style.display = 'none';
+
+      if (!name) {
+        errBox.textContent = 'Por favor escribe el nombre que le quieres dar a este ramo.';
+        errBox.style.display = 'block';
+        document.getElementById('impCourseName')?.focus();
+        return;
+      }
+      if (!sigla) {
+        errBox.textContent = 'Por favor confirma una sigla para el ramo (ej. FIS120).';
+        errBox.style.display = 'block';
+        return;
+      }
+
+      const seenIds = new Set();
+      const extraMeta = [];
+      const cleanedGroups = importerParsedData.evalGroups.map((g, gIdx) => ({
+        groupName: g.groupName,
+        items: g.items.map((it, iIdx) => {
+          const baseId = (it.id || it.shortName || `ev_${gIdx}_${iIdx}`).toLowerCase().replace(/[^a-z0-9_]/g, '') || `ev_${gIdx}_${iIdx}`;
+          let itemId = baseId;
+          let suffix = 1;
+          while (seenIds.has(itemId)) {
+            itemId = `${baseId}_${suffix++}`;
+          }
+          seenIds.add(itemId);
+          extraMeta.push({ id: itemId, date: it.date || '', grade: it.grade });
+          return {
+            id: itemId,
+            name: (it.name || `Evaluación ${iIdx + 1}`).trim(),
+            shortName: (it.shortName || itemId).toUpperCase(),
+            weightPercent: Number(it.weightPercent) || 0
+          };
+        })
+      }));
+
+      if (importerMode === 'admin') {
+        openCourseEditorModal(null);
+        // Sobrescribir adminBuilderGroups DESPUÉS de abrir el modal (openCourseEditorModal carga la plantilla por defecto)
+        adminBuilderGroups = cleanedGroups;
+        document.getElementById('newCourseSigla').value = sigla;
+        document.getElementById('newCourseName').value = name;
+        document.getElementById('newCourseSct').value = sct;
+        document.getElementById('newCourseHex').value = hex;
+        renderAdminBuilderGroups();
+        showToast('Ramo cargado en el editor global para revisar y publicar');
+        return;
+      }
+
+      const semCourses = state.semesters[state.currentSemester].courses;
+      const newCourseObj = {
+        id: sigla,
+        name,
+        sct,
+        bg: 'bg-mat071',
+        hex,
+        isPersonalCourse: true,
+        evalGroups: cleanedGroups
+      };
+
+      const existingIdx = semCourses.findIndex(c => c.id === sigla);
+      if (existingIdx >= 0) semCourses[existingIdx] = newCourseObj;
+      else semCourses.push(newCourseObj);
+
+      const semDates = getSemDates();
+      const semGrades = getSemGrades();
+      if (!semDates[sigla]) semDates[sigla] = {};
+      if (!semGrades[sigla]) semGrades[sigla] = {};
+
+      extraMeta.forEach(m => {
+        if (m.date) semDates[sigla][m.id] = m.date;
+        if (m.grade !== null && m.grade !== undefined && !isNaN(m.grade)) {
+          semGrades[sigla][m.id] = String(Math.min(100, Math.max(0, Number(m.grade))));
+        }
+      });
+
+      saveState();
+      if (window.currentUser && window.userCloudReady) scheduleCloudUserSync(true);
+      closeModal();
+      renderSidebar();
+      navigate(sigla);
+      showToast(`Ramo «${name}» creado desde tus documentos`);
+    }
 
     init();
   </script>
