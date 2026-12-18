@@ -3,23 +3,76 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0D473B" id="metaThemeColor">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('rumbo_theme');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var theme = (saved === 'dark' || saved === 'light') ? saved : (prefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+        var meta = document.getElementById('metaThemeColor');
+        if (meta) meta.setAttribute('content', theme === 'dark' ? '#0C1211' : '#0D473B');
+      } catch (e) {}
+    })();
+  </script>
   <title>Rumbo USM - Calculadora y Planificador Sansano</title>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
+      color-scheme: light;
       --bg-main: #F6F7F2;
       --surface-white: #FFFFFF;
+      --surface-elevated: #FFFFFF;
+      --surface-subtle: #FAF9F5;
+      --surface-muted: #F3F4F6;
       --usm-green: #0D473B;
       --usm-green-light: #165B4C;
+      --usm-green-text: #0D473B;
+      --brand-accent: #10B981;
       --usm-mint: #E2F0D9;
+      --soft-green-bg: #E6F0EC;
+      --soft-green-border: #DFE8E1;
       --accent-cream: #FAF9F5;
       --border-color: #E2E4DC;
+      --divider-soft: #F3F4F6;
       --text-main: #1C2826;
+      --text-secondary: #374151;
+      --text-subtle: #4B5563;
       --text-muted: #66706E;
       --danger-bg: #FDE8E8;
       --danger-text: #9B1C1C;
       --warn-bg: #FEF3C7;
       --warn-text: #92400E;
+      --status-approved-bg: #D1FAE5;
+      --status-approved-text: #065F46;
+      --status-failed-bg: #FEE2E2;
+      --status-failed-text: #991B1B;
+      --status-inprogress-bg: #FEF3C7;
+      --status-inprogress-text: #92400E;
+      --status-risk-bg: #FFEDD5;
+      --status-risk-text: #9A3412;
+      --required-bg: #FEFCE8;
+      --required-border: #FEF08A;
+      --required-title: #854D0E;
+      --required-text: #713F12;
+      --sim-bg: #FAF5FF;
+      --sim-border: #E9D5FF;
+      --sim-title: #581C87;
+      --sim-sub: #6B21A8;
+      --sim-input-border: #D8B4FE;
+      --sim-row-border: #F3E8FF;
+      --sim-btn-bg: #E9D5FF;
+      --sim-btn-hover: #D8B4FE;
+      --btn-sec-bg: #E5E7EB;
+      --btn-sec-hover: #D1D5DB;
+      --btn-sec-text: #374151;
+      --pill-bg: #F4F7F4;
+      --tabs-bg: #F2F4EF;
+      --dropzone-bg: #F4F8F5;
+      --strength-off: #E5E7EB;
+      --card-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+      --card-hover-shadow: 0 4px 12px rgba(13, 71, 59, 0.08);
       --badge-mat070: #0D473B;
       --badge-mat061: #6B46C1;
       --badge-fis111: #059669;
@@ -28,8 +81,66 @@
       --badge-personal: #111827;
     }
 
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg-main: #0C1211;
+      --surface-white: #141E1C;
+      --surface-elevated: #1A2724;
+      --surface-subtle: #111A18;
+      --surface-muted: #1E2C29;
+      --usm-green: #0F5A4A;
+      --usm-green-light: #17735F;
+      --usm-green-text: #6EE7B7;
+      --brand-accent: #34D399;
+      --usm-mint: #153429;
+      --soft-green-bg: #17332B;
+      --soft-green-border: #285245;
+      --accent-cream: #1B2825;
+      --border-color: #263834;
+      --divider-soft: #22312E;
+      --text-main: #EBF2F0;
+      --text-secondary: #C8D6D2;
+      --text-subtle: #A7B9B4;
+      --text-muted: #93A7A2;
+      --danger-bg: #3A1A1D;
+      --danger-text: #FCA5A5;
+      --warn-bg: #382B10;
+      --warn-text: #FCD34D;
+      --status-approved-bg: #113528;
+      --status-approved-text: #6EE7B7;
+      --status-failed-bg: #3B1A1E;
+      --status-failed-text: #FCA5A5;
+      --status-inprogress-bg: #3A2C10;
+      --status-inprogress-text: #FCD34D;
+      --status-risk-bg: #3D2111;
+      --status-risk-text: #FDBA74;
+      --required-bg: #2B2310;
+      --required-border: #6B5118;
+      --required-title: #FCD34D;
+      --required-text: #FDE68A;
+      --sim-bg: #1E162B;
+      --sim-border: #432C66;
+      --sim-title: #D8B4FE;
+      --sim-sub: #C084FC;
+      --sim-input-border: #5B3C8A;
+      --sim-row-border: #32214A;
+      --sim-btn-bg: #3B265C;
+      --sim-btn-hover: #4C3175;
+      --btn-sec-bg: #22312E;
+      --btn-sec-hover: #2C3F3B;
+      --btn-sec-text: #E2ECE9;
+      --pill-bg: #182924;
+      --tabs-bg: #0F1816;
+      --dropzone-bg: #12211D;
+      --strength-off: #263834;
+      --card-shadow: 0 2px 6px rgba(0, 0, 0, 0.32);
+      --card-hover-shadow: 0 6px 18px rgba(0, 0, 0, 0.48);
+      --badge-mat070: #126150;
+      --badge-personal: #475569;
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
-    body { background-color: var(--bg-main); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
+    body { background-color: var(--bg-main); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; transition: background-color 0.2s ease, color 0.2s ease; }
 
     button { font-family: inherit; }
 
@@ -62,7 +173,7 @@
       border-radius: 10px;
       border: 1px solid var(--border-color);
       background: var(--surface-white);
-      color: var(--usm-green);
+      color: var(--usm-green-text);
       font-size: 1.2rem;
       cursor: pointer;
       flex-shrink: 0;
@@ -92,8 +203,8 @@
       font-size: 1.2rem;
       flex-shrink: 0;
     }
-    .brand-title { font-size: 1.4rem; font-weight: 800; color: var(--usm-green); letter-spacing: -0.5px; line-height: 1.1; }
-    .brand-title span { color: #10B981; }
+    .brand-title { font-size: 1.4rem; font-weight: 800; color: var(--usm-green-text); letter-spacing: -0.5px; line-height: 1.1; }
+    .brand-title span { color: var(--brand-accent); }
     .brand-sub { font-size: 0.75rem; color: var(--text-muted); font-weight: 500; }
 
     .header-actions {
@@ -110,7 +221,7 @@
       border: 1px solid var(--border-color);
       font-weight: 700;
       font-size: 0.85rem;
-      background: white;
+      background: var(--surface-elevated);
       color: var(--text-main);
       max-width: 240px;
     }
@@ -141,8 +252,8 @@
     .nav-label { font-size: 0.7rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.4rem; display: flex; justify-content: space-between; align-items: center; }
 
     .btn-icon-add {
-      background: #E6F0EC;
-      color: var(--usm-green);
+      background: var(--soft-green-bg);
+      color: var(--usm-green-text);
       border: none;
       width: 26px;
       height: 26px;
@@ -173,7 +284,7 @@
       text-align: left;
       transition: all 0.2s;
     }
-    .nav-btn:hover { background-color: var(--accent-cream); color: var(--usm-green); }
+    .nav-btn:hover { background-color: var(--accent-cream); color: var(--usm-green-text); }
     .nav-btn.active { background-color: var(--usm-green); color: white; }
 
     .course-nav-item {
@@ -194,7 +305,7 @@
       color: var(--text-main);
     }
     .course-nav-item:hover { background-color: var(--accent-cream); }
-    .course-nav-item.active { background-color: #E6F0EC; color: var(--usm-green); }
+    .course-nav-item.active { background-color: var(--soft-green-bg); color: var(--usm-green-text); }
     .course-nav-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
     .course-badge {
@@ -221,7 +332,8 @@
       border-radius: 16px;
       padding: 1.5rem;
       margin-bottom: 1.5rem;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+      box-shadow: var(--card-shadow);
+      transition: background-color 0.2s ease, border-color 0.2s ease;
     }
 
     .dashboard-course-card {
@@ -236,7 +348,7 @@
     }
     .dashboard-course-card:hover {
       border-color: var(--usm-green);
-      box-shadow: 0 4px 12px rgba(13, 71, 59, 0.08);
+      box-shadow: var(--card-hover-shadow);
     }
 
     .hero-card {
@@ -264,10 +376,10 @@
       font-weight: 700;
       white-space: nowrap;
     }
-    .status-approved { background-color: #D1FAE5; color: #065F46; }
-    .status-failed { background-color: #FEE2E2; color: #991B1B; }
-    .status-inprogress { background-color: #FEF3C7; color: #92400E; }
-    .status-risk { background-color: #FFEDD5; color: #9A3412; }
+    .status-approved { background-color: var(--status-approved-bg); color: var(--status-approved-text); }
+    .status-failed { background-color: var(--status-failed-bg); color: var(--status-failed-text); }
+    .status-inprogress { background-color: var(--status-inprogress-bg); color: var(--status-inprogress-text); }
+    .status-risk { background-color: var(--status-risk-bg); color: var(--status-risk-text); }
 
     .rules-btn {
       background: rgba(255,255,255,0.18);
@@ -283,8 +395,8 @@
     .rules-btn:hover { background: rgba(255,255,255,0.28); }
 
     .required-card {
-      background-color: #FEFCE8;
-      border: 2px solid #FEF08A;
+      background-color: var(--required-bg);
+      border: 2px solid var(--required-border);
       border-radius: 14px;
       padding: 1.5rem;
       margin-bottom: 1.5rem;
@@ -292,7 +404,7 @@
     .required-number {
       font-size: 3.2rem;
       font-weight: 800;
-      color: #854D0E;
+      color: var(--required-title);
       line-height: 1.05;
       margin: 0.4rem 0;
     }
@@ -307,7 +419,7 @@
     }
 
     .condition-card, .global-card {
-      background: white;
+      background: var(--surface-white);
       border: 1px solid var(--border-color);
       border-radius: 14px;
       padding: 1.2rem;
@@ -319,27 +431,27 @@
       align-items: center;
       gap: 0.5rem;
       padding: 0.6rem 0;
-      border-bottom: 1px solid #F3F4F6;
+      border-bottom: 1px solid var(--divider-soft);
     }
     .condition-item:last-child { border-bottom: none; }
-    .condition-text { font-size: 0.9rem; font-weight: 600; color: #374151; display: flex; align-items: center; gap: 0.5rem; }
+    .condition-text { font-size: 0.9rem; font-weight: 600; color: var(--text-secondary); display: flex; align-items: center; gap: 0.5rem; }
     .condition-tag { font-size: 0.8rem; font-weight: 700; padding: 0.25rem 0.6rem; border-radius: 12px; white-space: nowrap; }
-    .tag-pending { color: #854D0E; background: #FEF3C7; }
-    .tag-passed { color: #065F46; background: #D1FAE5; }
-    .tag-failed { color: #991B1B; background: #FEE2E2; }
+    .tag-pending { color: var(--status-inprogress-text); background: var(--status-inprogress-bg); }
+    .tag-passed { color: var(--status-approved-text); background: var(--status-approved-bg); }
+    .tag-failed { color: var(--status-failed-text); background: var(--status-failed-bg); }
 
     .global-tag {
       display: inline-block;
       font-size: 0.75rem;
       font-weight: 700;
-      color: #854D0E;
-      background: #FEF3C7;
+      color: var(--status-inprogress-text);
+      background: var(--status-inprogress-bg);
       padding: 0.25rem 0.6rem;
       border-radius: 8px;
       margin-bottom: 0.8rem;
     }
-    .global-tag.active { color: #065F46; background: #D1FAE5; }
-    .global-desc { font-size: 0.85rem; color: #4B5563; line-height: 1.45; margin-bottom: 1rem; }
+    .global-tag.active { color: var(--status-approved-text); background: var(--status-approved-bg); }
+    .global-desc { font-size: 0.85rem; color: var(--text-subtle); line-height: 1.45; margin-bottom: 1rem; }
     .global-input-box {
       border: 1px solid var(--border-color);
       border-radius: 10px;
@@ -350,6 +462,7 @@
     }
     .global-input {
       border: none;
+      background: transparent;
       outline: none;
       font-size: 1.2rem;
       font-weight: 800;
@@ -358,11 +471,11 @@
     }
 
     .eval-group-header {
-      background: #FAF9F5;
+      background: var(--surface-subtle);
       padding: 0.65rem 1rem;
       font-weight: 800;
       font-size: 0.9rem;
-      color: var(--usm-green);
+      color: var(--usm-green-text);
       border-top: 1px solid var(--border-color);
       border-bottom: 1px solid var(--border-color);
       display: flex;
@@ -380,6 +493,8 @@
       padding: 0.5rem;
       border: 1px solid var(--border-color);
       border-radius: 8px;
+      background: var(--surface-elevated);
+      color: var(--text-main);
       font-weight: 700;
       text-align: center;
       font-size: 0.95rem;
@@ -398,13 +513,15 @@
       padding: 0.4rem 0.5rem;
       border: 1px solid var(--border-color);
       border-radius: 6px;
+      background: var(--surface-elevated);
+      color: var(--text-main);
       font-size: 0.85rem;
       max-width: 150px;
     }
     .btn-delete-date {
-      background: #F3F4F6;
+      background: var(--surface-muted);
       border: none;
-      color: #6B7280;
+      color: var(--text-muted);
       cursor: pointer;
       font-size: 0.85rem;
       width: 26px;
@@ -417,13 +534,13 @@
     }
     .btn-delete-date:hover { background: var(--danger-bg); color: var(--danger-text); }
 
-    .simulator-container { background: #FAF5FF; border: 1px solid #E9D5FF; border-radius: 14px; padding: 1.5rem; margin-top: 1.5rem; }
-    .simulator-title { font-size: 1.1rem; font-weight: 800; color: #581C87; margin-bottom: 0.3rem; }
-    .simulator-sub { font-size: 0.85rem; color: #6B21A8; margin-bottom: 1.2rem; }
+    .simulator-container { background: var(--sim-bg); border: 1px solid var(--sim-border); border-radius: 14px; padding: 1.5rem; margin-top: 1.5rem; }
+    .simulator-title { font-size: 1.1rem; font-weight: 800; color: var(--sim-title); margin-bottom: 0.3rem; }
+    .simulator-sub { font-size: 0.85rem; color: var(--sim-sub); margin-bottom: 1.2rem; }
     .simulator-controls { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
     .sim-select-group { display: flex; flex-direction: column; gap: 0.3rem; flex: 1; min-width: 180px; }
-    .sim-select-label { font-size: 0.75rem; font-weight: 700; color: #6B21A8; text-transform: uppercase; }
-    .sim-select { padding: 0.6rem; border-radius: 8px; border: 1px solid #D8B4FE; background: white; font-weight: 600; font-size: 0.9rem; width: 100%; }
+    .sim-select-label { font-size: 0.75rem; font-weight: 700; color: var(--sim-sub); text-transform: uppercase; }
+    .sim-select { padding: 0.6rem; border-radius: 8px; border: 1px solid var(--sim-input-border); background: var(--surface-elevated); color: var(--text-main); font-weight: 600; font-size: 0.9rem; width: 100%; }
 
     .sim-row {
       display: flex;
@@ -431,33 +548,33 @@
       align-items: center;
       gap: 0.9rem;
       padding: 0.85rem 1rem;
-      background: white;
+      background: var(--surface-elevated);
       border-radius: 10px;
       margin-bottom: 0.5rem;
-      border: 1px solid #F3E8FF;
+      border: 1px solid var(--sim-row-border);
       flex-wrap: wrap;
     }
     .sim-grade {
       font-size: 1.15rem;
       font-weight: 800;
-      color: #581C87;
+      color: var(--sim-title);
       min-width: 56px;
       flex-shrink: 0;
     }
     .sim-needed { font-size: 0.92rem; font-weight: 600; color: var(--text-main); flex: 1; min-width: 180px; }
-    .btn-try { background: #E9D5FF; color: #581C87; border: none; padding: 0.45rem 1rem; border-radius: 8px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
-    .btn-try:hover { background: #D8B4FE; }
+    .btn-try { background: var(--sim-btn-bg); color: var(--sim-title); border: none; padding: 0.45rem 1rem; border-radius: 8px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+    .btn-try:hover { background: var(--sim-btn-hover); }
 
     .cal-header-bar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
     .cal-nav-actions { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
-    .cal-nav-btn { background: white; border: 1px solid var(--border-color); padding: 0.5rem 0.9rem; border-radius: 8px; font-weight: 700; cursor: pointer; color: var(--text-main); font-size: 0.85rem; }
+    .cal-nav-btn { background: var(--surface-elevated); border: 1px solid var(--border-color); padding: 0.5rem 0.9rem; border-radius: 8px; font-weight: 700; cursor: pointer; color: var(--text-main); font-size: 0.85rem; }
     .cal-nav-btn:hover { background: var(--accent-cream); border-color: var(--usm-green); }
 
     .calendar-scroll { width: 100%; overflow-x: auto; padding-bottom: 0.25rem; }
     .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(78px, 1fr)); gap: 0.5rem; margin-top: 0.5rem; min-width: 560px; }
     .cal-day-header { text-align: center; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); padding: 0.4rem; }
     .cal-day-cell {
-      background: white;
+      background: var(--surface-white);
       border: 1px solid var(--border-color);
       min-height: 90px;
       border-radius: 10px;
@@ -470,12 +587,12 @@
       align-items: stretch;
     }
     .cal-day-cell:hover { border-color: var(--usm-green); box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
-    .cal-day-cell.cal-day-empty { background: #FAF9F5; border-color: transparent; cursor: default; pointer-events: none; }
+    .cal-day-cell.cal-day-empty { background: var(--surface-subtle); border-color: transparent; cursor: default; pointer-events: none; }
     .cal-day-num { font-weight: 700; font-size: 0.85rem; margin-bottom: 0.3rem; color: var(--text-main); }
     .cal-event-tag { font-size: 0.65rem; font-weight: 700; color: white; padding: 0.2rem 0.4rem; border-radius: 4px; margin-bottom: 0.2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .filter-pills { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
-    .filter-pill { padding: 0.4rem 0.9rem; border-radius: 20px; border: 1px solid var(--border-color); background: white; font-size: 0.8rem; font-weight: 700; cursor: pointer; color: var(--text-muted); }
+    .filter-pill { padding: 0.4rem 0.9rem; border-radius: 20px; border: 1px solid var(--border-color); background: var(--surface-elevated); font-size: 0.8rem; font-weight: 700; cursor: pointer; color: var(--text-muted); }
     .filter-pill.active { background: var(--usm-green); color: white; border-color: var(--usm-green); }
 
     .modal-overlay {
@@ -493,7 +610,9 @@
     }
     .modal-overlay.open { opacity: 1; pointer-events: auto; }
     .modal-content {
-      background: white;
+      background: var(--surface-white);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
       border-radius: 16px;
       padding: 1.5rem;
       max-width: 680px;
@@ -515,20 +634,20 @@
       gap: 0.75rem;
       flex-wrap: wrap;
     }
-    .prof-name { font-weight: 700; color: var(--usm-green); }
+    .prof-name { font-weight: 700; color: var(--usm-green-text); }
     .prof-meta { font-size: 0.8rem; color: var(--text-muted); }
 
     .btn-primary { background: var(--usm-green); color: white; border: none; padding: 0.65rem 1.25rem; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 0.9rem; }
     .btn-primary:hover { background: var(--usm-green-light); }
-    .btn-secondary { background: #E5E7EB; color: #374151; border: none; padding: 0.65rem 1.25rem; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 0.9rem; }
-    .btn-secondary:hover { background: #D1D5DB; }
+    .btn-secondary { background: var(--btn-sec-bg); color: var(--btn-sec-text); border: none; padding: 0.65rem 1.25rem; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 0.9rem; }
+    .btn-secondary:hover { background: var(--btn-sec-hover); }
     .btn-danger { background: var(--danger-bg); color: var(--danger-text); border: none; padding: 0.5rem 0.9rem; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.85rem; }
 
-    .search-bar { width: 100%; padding: 0.75rem 1rem; border: 1px solid var(--border-color); border-radius: 10px; margin-bottom: 1.25rem; font-size: 0.95rem; }
+    .search-bar { width: 100%; padding: 0.75rem 1rem; border: 1px solid var(--border-color); border-radius: 10px; margin-bottom: 1.25rem; font-size: 0.95rem; background: var(--surface-elevated); color: var(--text-main); }
 
     .form-group { margin-bottom: 1rem; }
     .form-label { display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.4rem; color: var(--text-main); }
-    .form-input, .form-select, .form-textarea { width: 100%; padding: 0.65rem 0.75rem; border: 1px solid var(--border-color); border-radius: 10px; font-size: 0.92rem; font-weight: 600; background: white; }
+    .form-input, .form-select, .form-textarea { width: 100%; padding: 0.65rem 0.75rem; border: 1px solid var(--border-color); border-radius: 10px; font-size: 0.92rem; font-weight: 600; background: var(--surface-elevated); color: var(--text-main); }
 
     .alert-box {
       padding: 0.75rem 1rem;
@@ -538,7 +657,7 @@
       margin-bottom: 1rem;
     }
     .alert-error { background: var(--danger-bg); color: var(--danger-text); }
-    .alert-info { background: #E6F0EC; color: var(--usm-green); }
+    .alert-info { background: var(--soft-green-bg); color: var(--usm-green-text); }
     .alert-warn { background: var(--warn-bg); color: var(--warn-text); }
 
     .builder-group {
@@ -546,7 +665,7 @@
       border-radius: 12px;
       padding: 0.9rem;
       margin-bottom: 0.85rem;
-      background: #FAF9F5;
+      background: var(--surface-subtle);
     }
     .builder-group-top {
       display: flex;
@@ -650,8 +769,9 @@
       z-index: 1;
       width: 100%;
       max-width: 460px;
-      background: #FFFFFF;
-      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: var(--surface-white);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
       border-radius: 26px;
       padding: 1.85rem 1.75rem 1.65rem;
       box-shadow: 0 28px 60px rgba(0, 0, 0, 0.36);
@@ -682,11 +802,11 @@
     .auth-brand-title {
       font-size: 1.65rem;
       font-weight: 800;
-      color: #0D473B;
+      color: var(--usm-green-text);
       letter-spacing: -0.03em;
       line-height: 1.1;
     }
-    .auth-brand-title span { color: #10B981; }
+    .auth-brand-title span { color: var(--brand-accent); }
     .auth-brand-sub {
       font-size: 0.82rem;
       color: var(--text-muted);
@@ -702,9 +822,9 @@
       margin-bottom: 1.25rem;
     }
     .auth-pill {
-      background: #F4F7F4;
-      border: 1px solid #DFE8E1;
-      color: #0D473B;
+      background: var(--pill-bg);
+      border: 1px solid var(--soft-green-border);
+      color: var(--usm-green-text);
       padding: 0.28rem 0.7rem;
       border-radius: 999px;
       font-size: 0.74rem;
@@ -715,7 +835,7 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 0.35rem;
-      background: #F2F4EF;
+      background: var(--tabs-bg);
       padding: 0.28rem;
       border-radius: 14px;
       margin-bottom: 1.15rem;
@@ -733,8 +853,8 @@
       transition: all 0.18s ease;
     }
     .auth-tab-btn.active {
-      background: #FFFFFF;
-      color: #0D473B;
+      background: var(--surface-elevated);
+      color: var(--usm-green-text);
       box-shadow: 0 2px 8px rgba(13, 71, 59, 0.1);
     }
 
@@ -784,18 +904,18 @@
     .strength-seg {
       height: 5px;
       border-radius: 999px;
-      background: #E5E7EB;
+      background: var(--strength-off);
       transition: background 0.2s ease;
     }
     .strength-label { font-size: 0.74rem; font-weight: 700; color: var(--text-muted); }
 
     .auth-note-box {
-      background: #FAF9F5;
+      background: var(--surface-subtle);
       border: 1px solid var(--border-color);
       border-radius: 12px;
       padding: 0.65rem 0.8rem;
       font-size: 0.76rem;
-      color: #374151;
+      color: var(--text-secondary);
       line-height: 1.45;
       margin-bottom: 1rem;
     }
@@ -821,7 +941,7 @@
     .auth-link-btn {
       border: none;
       background: transparent;
-      color: #0D473B;
+      color: var(--usm-green-text);
       font-family: inherit;
       font-size: 0.8rem;
       font-weight: 700;
@@ -850,8 +970,8 @@
 
     /* ============ IMPORTADOR DE DOCUMENTOS ============ */
     .doc-dropzone {
-      border: 2px dashed #0D473B;
-      background: #F4F8F5;
+      border: 2px dashed var(--usm-green-text);
+      background: var(--dropzone-bg);
       border-radius: 16px;
       padding: 1.5rem 1rem;
       text-align: center;
@@ -859,7 +979,7 @@
       transition: all 0.2s ease;
     }
     .doc-dropzone.dragover {
-      background: #E2F0D9;
+      background: var(--usm-mint);
       transform: scale(1.01);
     }
     .doc-file-chips {
@@ -872,7 +992,7 @@
       display: inline-flex;
       align-items: center;
       gap: 0.35rem;
-      background: #FFFFFF;
+      background: var(--surface-elevated);
       border: 1px solid var(--border-color);
       border-radius: 999px;
       padding: 0.28rem 0.65rem;
@@ -880,8 +1000,8 @@
       font-weight: 600;
     }
     .doc-name-highlight {
-      background: #E2F0D9;
-      border: 1.5px solid #0D473B;
+      background: var(--usm-mint);
+      border: 1.5px solid var(--usm-green-text);
       border-radius: 14px;
       padding: 0.95rem;
       margin-bottom: 1rem;
@@ -899,6 +1019,87 @@
       .auth-bento-card { padding: 1.45rem 1.2rem; border-radius: 22px; margin: 0.25rem auto; }
       .user-chip-btn { max-width: 140px; font-size: 0.76rem; padding: 0.44rem 0.68rem; }
       .doc-preview-row { grid-template-columns: 1fr 1fr; }
+    }
+  
+    /* ============ MODO OSCURO: BOTÓN Y AJUSTES FINOS ============ */
+    .btn-theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      padding: 0.48rem 0.8rem;
+      border-radius: 20px;
+      border: 1px solid var(--border-color);
+      background: var(--surface-elevated);
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+    }
+    .btn-theme-toggle:hover {
+      border-color: var(--usm-green-text);
+      background: var(--accent-cream);
+    }
+    .btn-theme-toggle:active {
+      transform: scale(0.97);
+    }
+
+    .auth-theme-toggle {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border-radius: 12px;
+    }
+
+    html[data-theme="dark"] .hero-card {
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    html[data-theme="dark"] .course-badge,
+    html[data-theme="dark"] .cal-event-tag {
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+    }
+    html[data-theme="dark"] .auth-bento-card {
+      border-color: rgba(52, 211, 153, 0.22);
+      box-shadow: 0 28px 60px rgba(0, 0, 0, 0.58);
+    }
+    html[data-theme="dark"] .auth-logo-md {
+      background: linear-gradient(135deg, #0F5A4A, #1B876F);
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.42);
+    }
+    html[data-theme="dark"] .auth-tab-btn.active {
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+    html[data-theme="dark"] .toast {
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+    }
+    html[data-theme="dark"] .cal-day-cell:hover {
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.38);
+    }
+    html[data-theme="dark"] input::placeholder,
+    html[data-theme="dark"] textarea::placeholder {
+      color: var(--text-muted);
+      opacity: 0.78;
+    }
+    html[data-theme="dark"] .btn-danger {
+      border: 1px solid rgba(252, 165, 165, 0.25);
+    }
+    html[data-theme="dark"] .alert-error {
+      border: 1px solid rgba(252, 165, 165, 0.25);
+    }
+    html[data-theme="dark"] .alert-warn {
+      border: 1px solid rgba(252, 211, 77, 0.25);
+    }
+    html[data-theme="dark"] .alert-info {
+      border: 1px solid var(--soft-green-border);
+    }
+    @media (max-width: 600px) {
+      .btn-theme-toggle .theme-label { display: none; }
+      .btn-theme-toggle { padding: 0.48rem 0.62rem; }
     }
   </style>
 
@@ -967,6 +1168,7 @@
   <!-- PANTALLA DE LOGIN / REGISTRO (FUSIÓN OPCIÓN 2 + OPCIÓN 3) -->
   <div id="authGateOverlay" class="auth-gate" role="dialog" aria-modal="true" aria-label="Acceso a Rumbo USM">
     <div class="auth-bento-card" id="authBentoCard">
+      <button type="button" class="btn-theme-toggle auth-theme-toggle" id="authThemeToggleBtn" aria-label="Activar modo oscuro" title="Cambiar tema" onclick="toggleTheme()">🌙</button>
       <div class="auth-brand-center">
         <div class="auth-logo-md">R</div>
         <div class="auth-brand-title">rumbo<span>.</span></div>
@@ -1059,7 +1261,7 @@
         <button type="button" class="btn-primary auth-submit-btn" id="unlockSubmitBtn" onclick="submitVaultUnlock()">Descifrar mis datos</button>
         <div class="auth-links-row" style="justify-content:center; flex-direction:column; gap:0.45rem;">
           <button type="button" class="auth-link-btn" onclick="logoutUser()">Cerrar sesión / cambiar cuenta</button>
-          <button type="button" class="auth-link-btn" style="color:#9B1C1C; font-size:0.75rem;" onclick="confirmResetEncryptedVault()">¿Cambiaste tu clave? Reiniciar bóveda vacía</button>
+          <button type="button" class="auth-link-btn" style="color:var(--danger-text); font-size:0.75rem;" onclick="confirmResetEncryptedVault()">¿Cambiaste tu clave? Reiniciar bóveda vacía</button>
         </div>
       </div>
     </div>
@@ -1077,6 +1279,10 @@
       </button>
     </div>
     <div class="header-actions">
+      <button type="button" class="btn-theme-toggle" id="themeToggleBtn" aria-label="Activar modo oscuro" title="Cambiar entre modo claro y oscuro" onclick="toggleTheme()">
+        <span id="themeToggleIcon">🌙</span>
+        <span class="theme-label" id="themeToggleLabel">Oscuro</span>
+      </button>
       <select id="semesterSelect" class="semester-select" aria-label="Seleccionar semestre" onchange="changeSemester(this.value)"></select>
       <button type="button" class="btn-secondary user-chip-btn" id="accountHeaderBtn" onclick="openAccountModal()">👤 Cuenta</button>
       <button type="button" class="btn-secondary" id="adminHeaderBtn" style="font-size: 0.85rem; padding: 0.5rem 0.9rem;" onclick="openAdminAccess()">⚙️ Administrador</button>
@@ -1302,6 +1508,66 @@
       }
     }
 
+
+    // ============ MODO OSCURO / CLARO ============
+    const THEME_STORAGE_KEY = 'rumbo_theme';
+
+    function getCurrentTheme() {
+      return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+    }
+
+    function applyTheme(theme, persist = false) {
+      const normalized = theme === 'dark' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', normalized);
+      if (persist) {
+        try { localStorage.setItem(THEME_STORAGE_KEY, normalized); } catch (e) {}
+      }
+
+      const isDark = normalized === 'dark';
+      const iconEl = document.getElementById('themeToggleIcon');
+      const labelEl = document.getElementById('themeToggleLabel');
+      const mainBtn = document.getElementById('themeToggleBtn');
+      const authBtn = document.getElementById('authThemeToggleBtn');
+      const metaColor = document.getElementById('metaThemeColor');
+
+      if (iconEl) iconEl.textContent = isDark ? '☀️' : '🌙';
+      if (labelEl) labelEl.textContent = isDark ? 'Claro' : 'Oscuro';
+      if (mainBtn) {
+        mainBtn.setAttribute('aria-label', isDark ? 'Activar modo claro' : 'Activar modo oscuro');
+        mainBtn.setAttribute('aria-pressed', String(isDark));
+      }
+      if (authBtn) {
+        authBtn.textContent = isDark ? '☀️' : '🌙';
+        authBtn.setAttribute('aria-label', isDark ? 'Activar modo claro' : 'Activar modo oscuro');
+        authBtn.setAttribute('aria-pressed', String(isDark));
+      }
+      if (metaColor) {
+        metaColor.setAttribute('content', isDark ? '#0C1211' : '#0D473B');
+      }
+    }
+
+    function toggleTheme() {
+      const next = getCurrentTheme() === 'dark' ? 'light' : 'dark';
+      applyTheme(next, true);
+    }
+
+    function initThemeController() {
+      let saved = null;
+      try { saved = localStorage.getItem(THEME_STORAGE_KEY); } catch (e) {}
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      applyTheme((saved === 'dark' || saved === 'light') ? saved : (prefersDark ? 'dark' : 'light'), false);
+
+      if (window.matchMedia) {
+        const mq = window.matchMedia('(prefers-color-scheme: dark)');
+        const onChange = (e) => {
+          let manual = null;
+          try { manual = localStorage.getItem(THEME_STORAGE_KEY); } catch (err) {}
+          if (!manual) applyTheme(e.matches ? 'dark' : 'light', false);
+        };
+        if (typeof mq.addEventListener === 'function') mq.addEventListener('change', onChange);
+      }
+    }
+
     function init() {
       const savedV7 = localStorage.getItem('rumbo_state_v7');
       const savedV6 = localStorage.getItem('rumbo_state_v6');
@@ -1321,6 +1587,7 @@
         if (warnEl) warnEl.style.display = 'block';
       }
 
+      initThemeController();
       loadRememberedEmail();
       bindAuthEnterKeys();
       renderSemesterSelect();
@@ -1901,7 +2168,7 @@
               </p>
             </div>
             <div class="dashboard-course-card-right" style="text-align: right;">
-              <div style="font-size: 2rem; font-weight: 800; color: ${calc.finalGrade >= 55 ? 'var(--usm-green)' : (calc.hasGrades ? '#9B1C1C' : '#66706E')}">${calc.hasGrades ? calc.finalGrade.toFixed(1) : '—'}</div>
+              <div style="font-size: 2rem; font-weight: 800; color: ${calc.finalGrade >= 55 ? 'var(--usm-green-text)' : (calc.hasGrades ? 'var(--danger-text)' : 'var(--text-muted)')}">${calc.hasGrades ? calc.finalGrade.toFixed(1) : '—'}</div>
               <span class="status-pill ${calc.statusClass}">${calc.statusText}</span>
             </div>
           </button>
@@ -1955,9 +2222,9 @@
       }
 
       return `
-        <div style="font-size: 0.85rem; font-weight: 700; color: #854D0E; text-transform: uppercase;">Nota requerida para aprobar (55.0)</div>
+        <div style="font-size: 0.85rem; font-weight: 700; color: var(--required-title); text-transform: uppercase;">Nota requerida para aprobar (55.0)</div>
         <div class="required-number">${headline}</div>
-        <div style="font-size: 0.95rem; font-weight: 600; color: #713F12;">${subtext}</div>
+        <div style="font-size: 0.95rem; font-weight: 600; color: var(--required-text);">${subtext}</div>
       `;
     }
 
@@ -2013,13 +2280,13 @@
         <div class="course-grid">
           <div>
             <div class="card" style="padding:0; overflow:hidden;">
-              <h3 style="padding:1.2rem 1.5rem 0.75rem; font-size:1.1rem; font-weight:800; color:var(--usm-green);">Evaluaciones y Ponderaciones</h3>
+              <h3 style="padding:1.2rem 1.5rem 0.75rem; font-size:1.1rem; font-weight:800; color:var(--usm-green-text);">Evaluaciones y Ponderaciones</h3>
               ${renderGroupedTables(courseId, evalGroups)}
             </div>
 
             <div class="simulator-container">
               <div class="simulator-title">🧪 PREDICCIÓN DE NOTAS PENDIENTES</div>
-              <h4 style="font-size: 1.1rem; font-weight: 800; color: #581C87; margin-bottom: 0.3rem;">Simula evaluaciones aún no realizadas</h4>
+              <h4 style="font-size: 1.1rem; font-weight: 800; color: var(--sim-title); margin-bottom: 0.3rem;">Simula evaluaciones aún no realizadas</h4>
               <div class="simulator-sub">Selecciona evaluaciones que aún no has rendido para calcular cuánto necesitas.</div>
 
               <div id="simulatorContent"></div>
@@ -2138,7 +2405,7 @@
 
       if (pendingEvals.length === 0) {
         container.innerHTML = `
-          <div style="padding: 1rem; background: white; border-radius: 10px; font-weight: 700; color: #581C87; text-align: center;">
+          <div style="padding: 1rem; background: var(--surface-elevated); border-radius: 10px; font-weight: 700; color: var(--sim-title); text-align: center;">
             ✨ ¡Todas las evaluaciones de esta asignatura ya tienen una nota asignada!
           </div>
         `;
@@ -2333,7 +2600,7 @@
           <div class="cal-header-bar">
             <div>
               <h2 style="font-weight: 800;">📅 Calendario de Evaluaciones</h2>
-              <div style="font-weight: 700; color: var(--usm-green); font-size: 1.2rem; margin-top:0.2rem;">
+              <div style="font-weight: 700; color: var(--usm-green-text); font-size: 1.2rem; margin-top:0.2rem;">
                 ${monthNames[month]} ${year}
               </div>
             </div>
@@ -2724,11 +2991,11 @@
               const sem = state.semesters[semKey];
               const isActive = semKey === state.currentSemester;
               return `
-                <div class="card" style="background:#FAF9F5; border-color: ${isActive ? 'var(--usm-green)' : 'var(--border-color)'};">
+                <div class="card" style="background:var(--surface-subtle); border-color: ${isActive ? 'var(--usm-green)' : 'var(--border-color)'};">
                   <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap;">
                     <div>
                       <h3>${escapeHtml(sem.name)}</h3>
-                      ${isActive ? '<span style="font-size:0.75rem; font-weight:700; color:var(--usm-green);">Semestre activo</span>' : ''}
+                      ${isActive ? '<span style="font-size:0.75rem; font-weight:700; color:var(--usm-green-text);">Semestre activo</span>' : ''}
                     </div>
                     <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
                       ${!isActive ? `<button type="button" class="btn-primary" style="font-size:0.8rem; padding:0.4rem 0.8rem;" onclick="changeSemester('${escapeHtml(semKey)}')">Activar</button>` : ''}
@@ -2953,7 +3220,7 @@
         <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
           <div class="form-group" style="flex:1; min-width:130px;">
             <label class="form-label" for="newCourseSigla">Sigla Ramo</label>
-            <input type="text" class="form-input" id="newCourseSigla" value="${escapeHtml(existing?.id || '')}" placeholder="FIS120" ${isEdit ? 'readonly style="background:#F3F4F6;"' : ''}>
+            <input type="text" class="form-input" id="newCourseSigla" value="${escapeHtml(existing?.id || '')}" placeholder="FIS120" ${isEdit ? 'readonly style="background:var(--surface-muted); color:var(--text-muted);"' : ''}>
           </div>
           <div class="form-group" style="flex:2; min-width:200px;">
             <label class="form-label" for="newCourseName">Nombre de la Asignatura</label>
@@ -3039,7 +3306,7 @@
       if (!totalEl) return;
       const total = adminBuilderGroups.reduce((acc, g) => acc + g.items.reduce((s, it) => s + (Number(it.weightPercent) || 0), 0), 0);
       const isValid = Math.abs(total - 100) < 0.05;
-      totalEl.style.color = isValid ? '#065F46' : '#9B1C1C';
+      totalEl.style.color = isValid ? 'var(--status-approved-text)' : 'var(--danger-text)';
       totalEl.textContent = `Suma total ponderaciones: ${total.toFixed(2)}% ${isValid ? '✓' : '(debe sumar 100%)'}`;
     }
 
@@ -3242,8 +3509,8 @@
           <strong>Aprobación:</strong> Nota final acumulada ≥ 55.0.<br>
           <strong>Certamen Global:</strong> Opcional. Reemplaza el certamen ya rendido con peor nota si esta mejora tu nota final.
         </p>
-        <div style="background:#FAF9F5; border:1px solid var(--border-color); border-radius:10px; padding:0.9rem; margin-bottom:1.2rem;">
-          <strong style="font-size:0.85rem; color:var(--usm-green);">Estructura de ponderaciones:</strong>
+        <div style="background:var(--surface-subtle); border:1px solid var(--border-color); border-radius:10px; padding:0.9rem; margin-bottom:1.2rem;">
+          <strong style="font-size:0.85rem; color:var(--usm-green-text);">Estructura de ponderaciones:</strong>
           <ul style="margin-top:0.5rem; padding-left:1.2rem; font-size:0.85rem; line-height:1.6;">
             ${groups.map(g => {
               const gWeight = g.items.reduce((s, it) => s + Number(it.weightPercent || 0), 0);
@@ -3687,11 +3954,11 @@
       if (/\d/.test(val)) score++;
       if (/[^A-Za-z0-9]/.test(val) || val.length >= 12) score++;
 
-      const colors = ['#E5E7EB', '#DC2626', '#D97706', '#2563EB', '#059669'];
+      const colors = ['var(--strength-off)', '#EF4444', '#F59E0B', '#3B82F6', '#10B981'];
       const labels = ['Escribe al menos 8 caracteres', 'Débil', 'Regular', 'Buena', 'Fuerte 🔒'];
       for (let i = 1; i <= 4; i++) {
         const seg = document.getElementById(`strSeg${i}`);
-        if (seg) seg.style.background = i <= score ? colors[score] : '#E5E7EB';
+        if (seg) seg.style.background = i <= score ? colors[score] : 'var(--strength-off)';
       }
       const lbl = document.getElementById('authStrengthLabel');
       if (lbl) {
@@ -3867,7 +4134,7 @@
 
       body.innerHTML = `
         <h2 style="margin-bottom:0.5rem;">🔒 Mi Cuenta Rumbo USM</h2>
-        <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:1rem;">Sesión iniciada como <strong>${escapeHtml(window.currentUser.email || '')}</strong>${window.isAdminUser(window.currentUser) ? ' · <span style="color:var(--usm-green); font-weight:700;">Administrador</span>' : ''}.</p>
+        <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:1rem;">Sesión iniciada como <strong>${escapeHtml(window.currentUser.email || '')}</strong>${window.isAdminUser(window.currentUser) ? ' · <span style="color:var(--usm-green-text); font-weight:700;">Administrador</span>' : ''}.</p>
         <div class="auth-note-box">
           Tus ramos, notas, fechas y eventos se cifran en tu navegador con <strong>AES-GCM-256</strong> antes de subirse a Firestore. Nadie puede leerlos desde la base de datos.
         </div>
@@ -3904,7 +4171,7 @@
         <div id="importerStep1">
           <div class="doc-dropzone" id="docDropzone" onclick="document.getElementById('docFileInput').click()">
             <div style="font-size:1.9rem; margin-bottom:0.35rem;">📥</div>
-            <div style="font-weight:700; color:var(--usm-green);">Haz clic o arrastra tus archivos aquí</div>
+            <div style="font-weight:700; color:var(--usm-green-text);">Haz clic o arrastra tus archivos aquí</div>
             <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">Soporta varios archivos a la vez (PDF, DOCX, TXT, MD, CSV)</div>
             <input type="file" id="docFileInput" multiple accept=".pdf,.docx,.txt,.md,.csv,.png,.jpg,.jpeg" style="display:none;" onchange="handleImporterFiles(this.files)">
           </div>
@@ -3915,8 +4182,8 @@
             <textarea class="form-input" id="docExtraText" rows="3" placeholder="Ej: Certamen 1: 25% (22/09/2026)&#10;Control de laboratorio 1: 10% (16/10/2026)..."></textarea>
           </div>
 
-          <details style="margin-bottom:1rem; background:#FAF9F5; border:1px solid var(--border-color); border-radius:12px; padding:0.65rem 0.85rem;">
-            <summary style="cursor:pointer; font-size:0.82rem; font-weight:700; color:var(--usm-green);">🤖 Modo IA avanzado con Gemini (opcional — para PDFs escaneados o imágenes)</summary>
+          <details style="margin-bottom:1rem; background:var(--surface-subtle); border:1px solid var(--border-color); border-radius:12px; padding:0.65rem 0.85rem;">
+            <summary style="cursor:pointer; font-size:0.82rem; font-weight:700; color:var(--usm-green-text);">🤖 Modo IA avanzado con Gemini (opcional — para PDFs escaneados o imágenes)</summary>
             <p style="font-size:0.76rem; color:var(--text-muted); margin:0.5rem 0;">
               Si lo dejas vacío, se usa el lector automático integrado 100% gratis en tu navegador. Si ingresas tu propia API key de Google AI Studio, solo se guarda temporalmente en <em>sessionStorage</em> de esta pestaña (nunca se sube a Firebase ni a GitHub).
             </p>
@@ -3970,7 +4237,7 @@
       box.innerHTML = importerFiles.map((f, idx) => `
         <span class="doc-file-chip">
           📎 ${escapeHtml(f.name)}
-          <button type="button" style="border:none; background:none; cursor:pointer; font-weight:800; color:#9B1C1C;" onclick="removeImporterFile(${idx})">×</button>
+          <button type="button" style="border:none; background:none; cursor:pointer; font-weight:800; color:var(--danger-text);" onclick="removeImporterFile(${idx})">×</button>
         </span>
       `).join('');
     }
@@ -4360,10 +4627,10 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
 
       step2.innerHTML = `
         <div class="doc-name-highlight">
-          <div style="font-weight:800; color:var(--usm-green); font-size:0.95rem; margin-bottom:0.4rem;">
+          <div style="font-weight:800; color:var(--usm-green-text); font-size:0.95rem; margin-bottom:0.4rem;">
             ✅ ¡Listo! Ya leí tus documentos. ¿Qué nombre le quieres dar a este ramo?
           </div>
-          <input type="text" class="form-input" id="impCourseName" placeholder="Ej: Física General Electromagnetismo" style="background:#FFFFFF; font-weight:600;">
+          <input type="text" class="form-input" id="impCourseName" placeholder="Ej: Física General Electromagnetismo" style="background:var(--surface-elevated); font-weight:600;">
         </div>
 
         <div style="display:grid; grid-template-columns: 1fr 0.6fr 0.55fr; gap:0.65rem; margin-bottom:0.9rem;">
@@ -4382,14 +4649,14 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
         </div>
 
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.6rem;">
-          <span style="font-weight:800; font-size:0.88rem;">Evaluaciones detectadas · Suma: <span id="impWeightSum" style="color:${Math.abs(totalW - 100) < 0.2 ? '#059669' : '#B45309'};">${totalW.toFixed(2)}%</span></span>
+          <span style="font-weight:800; font-size:0.88rem;">Evaluaciones detectadas · Suma: <span id="impWeightSum" style="color:${Math.abs(totalW - 100) < 0.2 ? 'var(--status-approved-text)' : 'var(--warn-text)'};">${totalW.toFixed(2)}%</span></span>
           <button type="button" class="btn-secondary" style="font-size:0.76rem; padding:0.3rem 0.65rem;" onclick="normalizeImporterWeights()">Ajustar suma a 100%</button>
         </div>
 
         <div style="max-height:36vh; overflow-y:auto; padding-right:0.25rem; margin-bottom:0.85rem;">
           ${importerParsedData.evalGroups.map((g, gIdx) => `
-            <div style="background:#FAF9F5; border:1px solid var(--border-color); border-radius:12px; padding:0.7rem; margin-bottom:0.65rem;">
-              <div style="font-weight:800; font-size:0.84rem; color:var(--usm-green); margin-bottom:0.45rem;">${escapeHtml(g.groupName)}</div>
+            <div style="background:var(--surface-subtle); border:1px solid var(--border-color); border-radius:12px; padding:0.7rem; margin-bottom:0.65rem;">
+              <div style="font-weight:800; font-size:0.84rem; color:var(--usm-green-text); margin-bottom:0.45rem;">${escapeHtml(g.groupName)}</div>
               ${g.items.map((it, iIdx) => `
                 <div class="doc-preview-row">
                   <input type="text" class="form-input" value="${escapeHtml(it.name)}" placeholder="Nombre" onchange="importerParsedData.evalGroups[${gIdx}].items[${iIdx}].name = this.value">
@@ -4420,7 +4687,7 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
       const span = document.getElementById('impWeightSum');
       if (span) {
         span.textContent = `${total.toFixed(2)}%`;
-        span.style.color = Math.abs(total - 100) < 0.2 ? '#059669' : '#B45309';
+        span.style.color = Math.abs(total - 100) < 0.2 ? 'var(--status-approved-text)' : 'var(--warn-text)';
       }
     }
 
