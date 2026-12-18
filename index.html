@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0D473B" id="metaThemeColor">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230D473B'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23E2F0D9' stroke-opacity='.38' stroke-width='2.4'/%3E%3Cpath d='M32 4v6M32 54v6M4 32h6M54 32h6' stroke='%23E2F0D9' stroke-opacity='.62' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpolygon points='47,17 36.5,36.5 27.5,27.5' fill='%2334D399'/%3E%3Cpolygon points='17,47 27.5,27.5 36.5,36.5' fill='%23FAF9F5'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%230D473B' stroke='%23FAF9F5' stroke-width='2'/%3E%3C/svg%3E">
   <script>
     (function () {
       try {
@@ -1101,6 +1102,196 @@
       .btn-theme-toggle .theme-label { display: none; }
       .btn-theme-toggle { padding: 0.48rem 0.62rem; }
     }
+
+    /* ============ NUEVO ÍCONO SVG + INTRO OPCIÓN 2 (DIAL + ESTELA LÍQUIDA) ============ */
+    .brand-logo {
+      padding: 4px;
+    }
+    .auth-logo-md {
+      padding: 7px;
+    }
+    .rumbo-mark-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .rumbo-intro-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 950;
+      display: none;
+      place-items: center;
+      background:
+        radial-gradient(circle at 18% 22%, rgba(52, 211, 153, 0.22), transparent 44%),
+        radial-gradient(circle at 82% 78%, rgba(16, 185, 129, 0.18), transparent 46%),
+        radial-gradient(circle at 50% 0%, rgba(226, 240, 217, 0.12), transparent 50%),
+        linear-gradient(155deg, #06211B 0%, #0B3A30 48%, #115445 100%);
+      color: #FAF9F5;
+      opacity: 1;
+      transition: opacity 0.55s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
+    }
+    .rumbo-intro-overlay::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+      background-size: 26px 26px;
+      opacity: 0.42;
+    }
+    .rumbo-intro-overlay.is-visible {
+      display: grid;
+    }
+    .rumbo-intro-overlay.is-leaving {
+      opacity: 0;
+      transform: scale(1.03);
+      pointer-events: none;
+    }
+
+    .rumbo-intro-stage {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.85rem;
+    }
+    .rumbo-dial-svg {
+      width: 204px;
+      height: 204px;
+      overflow: visible;
+    }
+    .rumbo-dial-ticks line {
+      stroke: rgba(226, 240, 217, 0.28);
+      stroke-width: 2;
+      stroke-linecap: round;
+    }
+    .rumbo-dial-ticks .tick-major {
+      stroke: rgba(250, 249, 245, 0.52);
+      stroke-width: 2.4;
+    }
+    .rumbo-dial-base {
+      fill: none;
+      stroke: rgba(226, 240, 217, 0.14);
+      stroke-width: 3;
+    }
+    .rumbo-dial-trail {
+      fill: none;
+      stroke: url(#rumboTrailGrad);
+      stroke-width: 6.5;
+      stroke-linecap: round;
+      stroke-dasharray: 389.56;
+      stroke-dashoffset: 389.56;
+      filter: drop-shadow(0 0 11px rgba(52, 211, 153, 0.6));
+    }
+    .rumbo-dial-needle-group {
+      transform-box: view-box;
+      transform-origin: 100px 100px;
+      transform: rotate(-90deg);
+    }
+    .rumbo-dial-glow-ring {
+      fill: none;
+      stroke: #34D399;
+      stroke-width: 2;
+      opacity: 0;
+      transform-box: fill-box;
+      transform-origin: center;
+      transform: scale(0.9);
+    }
+    .rumbo-dial-core {
+      transform-box: fill-box;
+      transform-origin: center;
+      transform: scale(0.32);
+      opacity: 0;
+    }
+    .rumbo-intro-wordmark {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    .rumbo-intro-title {
+      font-size: 2.05rem;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.05;
+      color: #FAF9F5;
+    }
+    .rumbo-intro-title span {
+      color: #34D399;
+    }
+    .rumbo-intro-sub {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: rgba(226, 240, 217, 0.8);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-top: 0.25rem;
+    }
+
+    .rumbo-intro-overlay.is-playing .rumbo-dial-trail {
+      animation: rumboTrailSweep 0.96s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .rumbo-intro-overlay.is-playing .rumbo-dial-needle-group {
+      animation: rumboNeedleSweep 0.96s cubic-bezier(0.22, 1, 0.36, 1) forwards,
+                 rumboNeedleFade 0.32s 0.88s ease forwards;
+    }
+    .rumbo-intro-overlay.is-playing .rumbo-dial-glow-ring {
+      animation: rumboGlowPulse 0.72s 0.76s ease-out forwards;
+    }
+    .rumbo-intro-overlay.is-playing .rumbo-dial-core {
+      animation: rumboCorePop 0.6s 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .rumbo-intro-overlay.is-playing .rumbo-intro-wordmark {
+      animation: rumboWordReveal 0.52s 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .auth-bento-card.is-entering {
+      animation: rumboCardRise 0.62s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes rumboTrailSweep {
+      0%   { stroke-dashoffset: 389.56; opacity: 0.25; }
+      15%  { opacity: 1; }
+      100% { stroke-dashoffset: 0; opacity: 0.9; }
+    }
+    @keyframes rumboNeedleSweep {
+      0%   { transform: rotate(-90deg); }
+      100% { transform: rotate(270deg); }
+    }
+    @keyframes rumboNeedleFade {
+      from { opacity: 1; }
+      to   { opacity: 0; }
+    }
+    @keyframes rumboGlowPulse {
+      0%   { opacity: 0.75; transform: scale(0.95); }
+      100% { opacity: 0; transform: scale(1.22); }
+    }
+    @keyframes rumboCorePop {
+      0%   { opacity: 0; transform: scale(0.32) rotate(-18deg); }
+      65%  { opacity: 1; transform: scale(1.07) rotate(3deg); }
+      100% { opacity: 1; transform: scale(1) rotate(0deg); }
+    }
+    @keyframes rumboWordReveal {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes rumboCardRise {
+      from { opacity: 0; transform: translateY(22px) scale(0.985); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @media (max-width: 600px) {
+      .rumbo-dial-svg { width: 168px; height: 168px; }
+      .rumbo-intro-title { font-size: 1.75rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .rumbo-intro-overlay { display: none !important; }
+      .auth-bento-card.is-entering { animation: none !important; }
+    }
   </style>
 
   <!-- Lectores client-side de PDF y DOCX (con fallback seguro si no hay conexión) -->
@@ -1165,12 +1356,68 @@
 </head>
 <body>
 
+  <!-- INTRO OPCIÓN 2: DIAL + ESTELA LÍQUIDA -->
+  <div id="rumboIntroOverlay" class="rumbo-intro-overlay" aria-hidden="true">
+    <div class="rumbo-intro-stage">
+      <svg class="rumbo-dial-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="rumboTrailGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#34D399" stop-opacity="0.14"/>
+            <stop offset="55%" stop-color="#34D399" stop-opacity="0.92"/>
+            <stop offset="100%" stop-color="#FAF9F5" stop-opacity="1"/>
+          </linearGradient>
+        </defs>
+        <g class="rumbo-dial-ticks">
+          <line class="tick-major" x1="100" y1="15" x2="100" y2="26"/>
+          <line x1="100" y1="16" x2="100" y2="22" transform="rotate(30 100 100)"/>
+          <line x1="100" y1="16" x2="100" y2="22" transform="rotate(60 100 100)"/>
+          <line class="tick-major" x1="100" y1="15" x2="100" y2="26" transform="rotate(90 100 100)"/>
+          <line x1="100" y1="16" x2="100" y2="22" transform="rotate(120 100 100)"/>
+          <line x1="100" y1="16" x2="100" y2="22" transform="rotate(150 100 100)"/>
+          <line class="tick-major" x1="100" y1="15" x2="100" y2="26" transform="rotate(180 100 100)"/>
+          <line x1="100" y1="16" x2="100" y2="22" transform="rotate(210 100 100)"/>
+          <line x1="100" y1="16" x2="100" y2="22" transform="rotate(240 100 100)"/>
+          <line class="tick-major" x1="100" y1="15" x2="100" y2="26" transform="rotate(270 100 100)"/>
+          <line x1="100" y1="16" x2="100" y2="22" transform="rotate(300 100 100)"/>
+          <line x1="100" y1="16" x2="100" y2="22" transform="rotate(330 100 100)"/>
+        </g>
+        <circle class="rumbo-dial-base" cx="100" cy="100" r="62"/>
+        <circle class="rumbo-dial-trail" cx="100" cy="100" r="62" transform="rotate(-90 100 100)"/>
+        <circle class="rumbo-dial-glow-ring" cx="100" cy="100" r="62"/>
+        <g class="rumbo-dial-needle-group">
+          <line x1="100" y1="100" x2="162" y2="100" stroke="#FAF9F5" stroke-width="2.6" stroke-linecap="round" opacity="0.9"/>
+          <circle cx="162" cy="100" r="4.6" fill="#FAF9F5"/>
+        </g>
+        <g class="rumbo-dial-core">
+          <circle cx="100" cy="100" r="36" fill="#0D473B" stroke="rgba(250,249,245,0.28)" stroke-width="2"/>
+          <circle cx="100" cy="100" r="24" fill="none" stroke="#E2F0D9" stroke-opacity="0.34" stroke-width="1.9"/>
+          <path d="M100 72v5M100 123v5M72 100h5M123 100h5" stroke="#E2F0D9" stroke-opacity="0.58" stroke-width="2" stroke-linecap="round"/>
+          <polygon points="116,84 105,105 95,95" fill="#34D399"/>
+          <polygon points="84,116 95,95 105,105" fill="#FAF9F5"/>
+          <circle cx="100" cy="100" r="4" fill="#0D473B" stroke="#FAF9F5" stroke-width="2"/>
+        </g>
+      </svg>
+      <div class="rumbo-intro-wordmark">
+        <div class="rumbo-intro-title">rumbo<span>.</span></div>
+        <div class="rumbo-intro-sub">USM · San Joaquín</div>
+      </div>
+    </div>
+  </div>
+
   <!-- PANTALLA DE LOGIN / REGISTRO (FUSIÓN OPCIÓN 2 + OPCIÓN 3) -->
   <div id="authGateOverlay" class="auth-gate" role="dialog" aria-modal="true" aria-label="Acceso a Rumbo USM">
     <div class="auth-bento-card" id="authBentoCard">
       <button type="button" class="btn-theme-toggle auth-theme-toggle" id="authThemeToggleBtn" aria-label="Activar modo oscuro" title="Cambiar tema" onclick="toggleTheme()">🌙</button>
       <div class="auth-brand-center">
-        <div class="auth-logo-md">R</div>
+        <div class="auth-logo-md">
+          <svg class="rumbo-mark-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <circle cx="32" cy="32" r="22" stroke="#E2F0D9" stroke-opacity="0.36" stroke-width="2.4"/>
+            <path d="M32 4v6M32 54v6M4 32h6M54 32h6" stroke="#E2F0D9" stroke-opacity="0.62" stroke-width="2.4" stroke-linecap="round"/>
+            <polygon points="47,17 36.5,36.5 27.5,27.5" fill="#34D399"/>
+            <polygon points="17,47 27.5,27.5 36.5,36.5" fill="#FAF9F5"/>
+            <circle cx="32" cy="32" r="4" fill="#0D473B" stroke="#FAF9F5" stroke-width="2"/>
+          </svg>
+        </div>
         <div class="auth-brand-title">rumbo<span>.</span></div>
         <div class="auth-brand-sub">USM · San Joaquín</div>
       </div>
@@ -1271,7 +1518,15 @@
     <div class="header-left">
       <button type="button" class="menu-toggle" aria-label="Abrir menú" onclick="toggleSidebar()">☰</button>
       <button type="button" class="brand" onclick="navigate('dashboard')">
-        <div class="brand-logo">R</div>
+        <div class="brand-logo">
+          <svg class="rumbo-mark-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <circle cx="32" cy="32" r="22" stroke="#E2F0D9" stroke-opacity="0.36" stroke-width="2.4"/>
+            <path d="M32 4v6M32 54v6M4 32h6M54 32h6" stroke="#E2F0D9" stroke-opacity="0.62" stroke-width="2.4" stroke-linecap="round"/>
+            <polygon points="47,17 36.5,36.5 27.5,27.5" fill="#34D399"/>
+            <polygon points="17,47 27.5,27.5 36.5,36.5" fill="#FAF9F5"/>
+            <circle cx="32" cy="32" r="4" fill="#0D473B" stroke="#FAF9F5" stroke-width="2"/>
+          </svg>
+        </div>
         <div>
           <div class="brand-title">rumbo<span>.</span></div>
           <div class="brand-sub">USM · San Joaquín</div>
@@ -3760,6 +4015,62 @@
       updateAccountHeaderButton();
     }
 
+    // ============ INTRO DE ENTRADA OPCIÓN 2 (DIAL + ESTELA LÍQUIDA) ============
+    const INTRO_STORAGE_KEY = 'rumbo_intro_seen_v1';
+    let introHasRunThisLoad = false;
+    let introLeaveTimer = null;
+    let introCleanupTimer = null;
+
+    function playRumboIntro(force = false) {
+      const overlay = document.getElementById('rumboIntroOverlay');
+      const card = document.getElementById('authBentoCard');
+      if (!overlay) return;
+
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let forceByUrl = false;
+      try {
+        forceByUrl = new URLSearchParams(window.location.search).get('intro') === '1';
+      } catch (e) {}
+
+      let seen = false;
+      try {
+        seen = localStorage.getItem(INTRO_STORAGE_KEY) === '1';
+      } catch (e) {}
+
+      if (reduced || (!force && !forceByUrl && (seen || introHasRunThisLoad))) return;
+
+      introHasRunThisLoad = true;
+      try {
+        if (!forceByUrl) localStorage.setItem(INTRO_STORAGE_KEY, '1');
+      } catch (e) {}
+
+      clearTimeout(introLeaveTimer);
+      clearTimeout(introCleanupTimer);
+
+      overlay.classList.remove('is-leaving', 'is-playing');
+      overlay.classList.add('is-visible');
+      void overlay.offsetWidth; // fuerza reflow para reiniciar keyframes al repetir
+      overlay.classList.add('is-playing');
+
+      introLeaveTimer = setTimeout(() => {
+        overlay.classList.add('is-leaving');
+        if (card) {
+          card.classList.remove('is-entering');
+          void card.offsetWidth;
+          card.classList.add('is-entering');
+        }
+        introCleanupTimer = setTimeout(() => {
+          overlay.classList.remove('is-visible', 'is-leaving', 'is-playing');
+        }, 640);
+      }, 1450);
+    }
+
+    window.replayRumboIntro = function () {
+      const gate = document.getElementById('authGateOverlay');
+      if (gate) gate.classList.remove('hidden');
+      playRumboIntro(true);
+    };
+
     window.onUserAuthChange = async function (user) {
       window.currentUser = user;
       if (!user) {
@@ -3768,6 +4079,7 @@
         window.userCloudReady = false;
         lastTypedAuthPass = '';
         updateAuthGateUI(false);
+        if (!window.guestMode) playRumboIntro(false);
         return;
       }
 
