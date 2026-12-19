@@ -1862,7 +1862,7 @@
       const uid = window.currentUser?.uid;
       if (uid && !window.guestMode) {
         if (!window.userCloudReady) return;
-        localStorage.setItem(`rumbo_state_v7_${uid}`, JSON.stringify(state));
+        saveUserStateCache(uid, state);
         return;
       }
       localStorage.setItem('rumbo_state_v7', JSON.stringify(state));
@@ -1873,7 +1873,8 @@
       if (uid && !window.guestMode) {
         // Guard de seguridad: no guardar ni pisar la nube hasta haber descifrado el espacio del usuario
         if (!window.userCloudReady) return;
-        localStorage.setItem(`rumbo_state_v7_${uid}`, JSON.stringify(state));
+        saveUserStateCache(uid, state);
+        hasPendingCloudSync = true;
         scheduleCloudUserSync();
         return;
       }
@@ -2035,7 +2036,9 @@
       if (changedTab && !opts.preserveScroll) {
         window.scrollTo({ top: 0, behavior: 'instant' });
       }
-      saveState();
+      if (!opts.skipSave) {
+        saveState();
+      }
     }
 
     // ============ AUTENTICACIÓN FIREBASE ADMIN ============
@@ -2106,20 +2109,33 @@
       errBox.style.display = 'none';
       btn.disabled = true;
       btn.textContent = 'Verificando...';
+      const prevEphemeral = sessionStorage.getItem(EPHEMERAL_SESSION_KEY);
+      sessionStorage.setItem(EPHEMERAL_SESSION_KEY, '1');
+      pendingAdminAuthCheck = true;
 
       try {
+        if (typeof window.fbAuth.setPersistence === 'function') {
+          await window.fbAuth.setPersistence(window.auth, window.fbAuth.browserSessionPersistence);
+        }
         lastTypedAuthPass = pass;
         const cred = await window.fbAuth.signInWithEmailAndPassword(window.auth, email, pass);
         if (!window.isAdminUser(cred.user)) {
+          lastTypedAuthPass = '';
+          if (prevEphemeral === null) sessionStorage.removeItem(EPHEMERAL_SESSION_KEY);
+          else sessionStorage.setItem(EPHEMERAL_SESSION_KEY, prevEphemeral);
+          await window.fbAuth.signOut(window.auth);
           errBox.textContent = 'Esta cuenta no está autorizada como administrador en ADMIN_EMAILS.';
           errBox.style.display = 'block';
           return;
         }
+        pendingAdminAuthCheck = false;
         closeModal();
         showToast('Sesión de administrador iniciada');
         navigate('admin');
       } catch (error) {
         lastTypedAuthPass = '';
+        if (prevEphemeral === null) sessionStorage.removeItem(EPHEMERAL_SESSION_KEY);
+        else sessionStorage.setItem(EPHEMERAL_SESSION_KEY, prevEphemeral);
         const code = error?.code || '';
         let msg = 'No se pudo iniciar sesión. Verifica tus credenciales.';
         if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
@@ -2134,6 +2150,7 @@
         errBox.textContent = msg;
         errBox.style.display = 'block';
       } finally {
+        pendingAdminAuthCheck = false;
         btn.disabled = false;
         btn.textContent = 'Ingresar';
       }
@@ -2287,6 +2304,7 @@
       const evalGroups = getCourseGroupedEvals(courseId, semKey);
       const grades = getSemGrades(semKey)[courseId] || {};
 
+      let totalPossibleWeight = 0;
       let totalWeightEvaluated = 0;
       let rawAccumulated = 0;
       let totalEvaluationsCount = 0;
@@ -2296,14 +2314,23 @@
       evalGroups.forEach(group => {
         group.items.forEach(item => {
           totalEvaluationsCount++;
+          const wFrac = Math.max(0, Number(item.weightPercent) || 0) / 100;
+          totalPossibleWeight += wFrac;
           const numVal = parseValidGrade(grades[item.id]);
           if (numVal !== null) {
-            rawAccumulated += numVal * (item.weightPercent / 100);
-            totalWeightEvaluated += item.weightPercent / 100;
+            rawAccumulated += numVal * wFrac;
+            totalWeightEvaluated += wFrac;
             gradedEvaluationsCount++;
 
-            if (/^c\d+/i.test(item.id) || /certamen/i.test(item.name) || /cert[aá]men/i.test(group.groupName)) {
-              gradedCertamens.push({ item, val: numVal });
+            const itemNameText = `${item.name || ''} ${item.shortName || ''}`;
+            const isExcludedKind = /\b(control|ctrl|quiz|tarea|laboratorio|lab|taller|proyecto|pre[- ]?certamen|post[- ]?certamen|uva)\b/i.test(itemNameText);
+            const isCertamen = !isExcludedKind && (
+              /^c\d+(_\d+)?$/i.test(item.id || '') ||
+              /\bcert[aá]men\b/i.test(item.name || '') ||
+              /\bcert[aá]menes\b/i.test(group.groupName || '')
+            );
+            if (isCertamen) {
+              gradedCertamens.push({ item, val: numVal, wFrac });
             }
           }
         });
@@ -2313,33 +2340,43 @@
       let effectiveScore = rawAccumulated;
       let globalReplaced = null;
 
-      // El Certamen Global solo puede reemplazar un certamen YA rendido/ingresado
+      // El Certamen Global reemplaza el certamen YA rendido que genere MAYOR ganancia ponderada
       if (globalVal !== null && gradedCertamens.length > 0) {
-        let lowest = gradedCertamens[0];
-        for (let i = 1; i < gradedCertamens.length; i++) {
-          if (gradedCertamens[i].val < lowest.val) {
-            lowest = gradedCertamens[i];
+        let bestCandidate = null;
+        let bestGain = 0;
+        for (let i = 0; i < gradedCertamens.length; i++) {
+          const cand = gradedCertamens[i];
+          const gain = (globalVal - cand.val) * cand.wFrac;
+          if (gain > bestGain + 1e-12) {
+            bestGain = gain;
+            bestCandidate = cand;
           }
         }
-        if (globalVal > lowest.val) {
-          const weightFrac = lowest.item.weightPercent / 100;
-          effectiveScore = rawAccumulated + (globalVal - lowest.val) * weightFrac;
+        if (bestCandidate && bestGain > 0) {
+          effectiveScore = rawAccumulated + bestGain;
           globalReplaced = {
-            id: lowest.item.id,
-            shortName: lowest.item.shortName || lowest.item.name,
-            name: lowest.item.name,
-            oldVal: lowest.val,
+            id: bestCandidate.item.id,
+            shortName: bestCandidate.item.shortName || bestCandidate.item.name,
+            name: bestCandidate.item.name,
+            oldVal: bestCandidate.val,
             newVal: globalVal
           };
         }
       }
 
-      const weightRemaining = Math.max(0, 1.0 - totalWeightEvaluated) < 1e-5 ? 0 : Math.max(0, 1.0 - totalWeightEvaluated);
+      const isComplete = totalEvaluationsCount > 0 && gradedEvaluationsCount === totalEvaluationsCount;
+      const rawWeightRemaining = Math.max(0, totalPossibleWeight - totalWeightEvaluated);
+      // Cierra residuales de redondeo (< 0.05%) o ramos con todas las evaluaciones ingresadas
+      const weightRemaining = (isComplete || rawWeightRemaining < 5e-4) ? 0 : rawWeightRemaining;
       const finalGrade = gradedEvaluationsCount > 0 ? effectiveScore : 0;
+      const isPassed = finalGrade >= 55.0 - PASS_EPS;
       const maxPossibleWithRemaining = effectiveScore + weightRemaining * 100;
+      const maxGlobalGain = gradedCertamens.length > 0
+        ? Math.max(0, ...gradedCertamens.map(c => (100 - c.val) * c.wFrac))
+        : 0;
 
       let requiredScore = 0;
-      if (finalGrade >= 55.0) {
+      if (isPassed) {
         requiredScore = 0;
       } else if (weightRemaining > 0) {
         requiredScore = Math.max(0, (55.0 - effectiveScore) / weightRemaining);
@@ -2347,18 +2384,17 @@
         requiredScore = Infinity;
       }
 
-      const isComplete = totalEvaluationsCount > 0 && gradedEvaluationsCount === totalEvaluationsCount;
       let statusText = 'Ramo en curso ⏳';
       let statusClass = 'status-inprogress';
 
-      if (finalGrade >= 55.0) {
+      if (isPassed) {
         statusText = 'Aprobado ✓';
         statusClass = 'status-approved';
       } else if (isComplete) {
         statusText = 'Reprobado ✕';
         statusClass = 'status-failed';
-      } else if (gradedEvaluationsCount > 0 && maxPossibleWithRemaining < 55.0) {
-        if (globalVal !== null || gradedCertamens.length === 0) {
+      } else if (gradedEvaluationsCount > 0 && maxPossibleWithRemaining < 55.0 - PASS_EPS) {
+        if (globalVal !== null || gradedCertamens.length === 0 || (maxPossibleWithRemaining + maxGlobalGain < 55.0 - PASS_EPS)) {
           statusText = 'Reprobado ✕';
           statusClass = 'status-failed';
         } else {
@@ -2376,6 +2412,7 @@
         accumulatedScore: effectiveScore,
         currentScore: effectiveScore,
         finalGrade,
+        isPassed,
         hasGrades: gradedEvaluationsCount > 0,
         isComplete,
         weightRemaining,
@@ -2389,9 +2426,9 @@
         conditions: [
           {
             text: 'Nota acumulada final ≥ 55.0',
-            passed: finalGrade >= 55.0,
+            passed: isPassed,
             failed: statusClass === 'status-failed',
-            label: finalGrade >= 55.0
+            label: isPassed
               ? 'Cumplida ✓'
               : (statusClass === 'status-failed' ? 'No alcanzada' : (gradedEvaluationsCount === 0 ? 'Sin notas' : 'En curso ⏳'))
           }
@@ -2424,12 +2461,12 @@
               <span class="course-badge ${escapeHtml(c.bg || 'bg-mat071')}" ${getCourseBadgeStyle(c, 'font-size: 0.8rem')}>${escapeHtml(c.id)}</span>
               <h3 style="margin-top: 0.4rem; font-size: 1.2rem;">${escapeHtml(c.name)}</h3>
               <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.2rem;">
-                Puntaje actual acumulado: ${calc.currentScore.toFixed(1)} / 100.0
+                Puntaje actual acumulado: ${calc.hasGrades ? formatGradeDisplay(calc.currentScore, calc.isPassed) : '0.0'} / 100.0
                 ${calc.globalReplaced ? ` · Global reemplaza ${escapeHtml(calc.globalReplaced.shortName)}` : ''}
               </p>
             </div>
             <div class="dashboard-course-card-right" style="text-align: right;">
-              <div style="font-size: 2rem; font-weight: 800; color: ${calc.finalGrade >= 55 ? 'var(--usm-green-text)' : (calc.hasGrades ? 'var(--danger-text)' : 'var(--text-muted)')}">${calc.hasGrades ? calc.finalGrade.toFixed(1) : '—'}</div>
+              <div style="font-size: 2rem; font-weight: 800; color: ${calc.isPassed ? 'var(--usm-green-text)' : (calc.hasGrades ? 'var(--danger-text)' : 'var(--text-muted)')}">${calc.hasGrades ? formatGradeDisplay(calc.finalGrade, calc.isPassed) : '—'}</div>
               <span class="status-pill ${calc.statusClass}">${calc.statusText}</span>
             </div>
           </button>
@@ -2466,16 +2503,16 @@
       let headline = '';
       let subtext = '';
 
-      if (calc.finalGrade >= 55.0) {
+      if (calc.isPassed) {
         headline = '0.0';
         subtext = '¡Felicitaciones! Ya aseguraste la aprobación (≥ 55.0) con tu puntaje actual.';
       } else if (calc.weightRemaining === 0) {
         headline = '—';
         subtext = calc.globalVal === null
-          ? 'Todas las evaluaciones están rendidas. Puedes ingresar un <strong>Certamen Global</strong> si deseas reemplazar tu peor certamen.'
+          ? 'Todas las evaluaciones están rendidas. Puedes ingresar un <strong>Certamen Global</strong> si deseas reemplazar tu certamen con mayor mejora.'
           : 'Todas las evaluaciones están cerradas y el promedio final no alcanzó 55.0.';
-      } else if (calc.required > 100) {
-        headline = `${calc.required.toFixed(1)}`;
+      } else if (calc.required > 100 + PASS_EPS) {
+        headline = Number(calc.required.toFixed(1)) <= 100 ? calc.required.toFixed(2) : calc.required.toFixed(1);
         subtext = `Supera la nota máxima (100) en lo restante (${escapeHtml(calc.reqName)}). ${calc.globalVal === null ? 'Necesitarás rendir el <strong>Certamen Global</strong> para aprobar.' : 'No alcanza el 55.0 con las ponderaciones restantes.'}`;
       } else {
         headline = calc.required.toFixed(1);
@@ -2525,11 +2562,11 @@
             <button type="button" class="rules-btn" onclick="openRulesModal('${escapeHtml(courseId)}')">📖 Ver reglas</button>
           </div>
           <div class="hero-score-box">
-            <div class="hero-score" id="courseHeroScore">${calc.hasGrades ? calc.finalGrade.toFixed(1) : '0.0'}</div>
+            <div class="hero-score" id="courseHeroScore">${calc.hasGrades ? formatGradeDisplay(calc.finalGrade, calc.isPassed) : '0.0'}</div>
             <div class="hero-max">/ 100.0</div>
           </div>
           <div id="courseHeroAccumulated">
-            Puntaje acumulado actual: <strong>${calc.currentScore.toFixed(1)} pts</strong>
+            Puntaje acumulado actual: <strong>${calc.hasGrades ? formatGradeDisplay(calc.currentScore, calc.isPassed) : '0.0'} pts</strong>
             ${calc.globalReplaced ? ` · <em>Global (${calc.globalReplaced.newVal}) reemplaza ${escapeHtml(calc.globalReplaced.shortName)} (${calc.globalReplaced.oldVal})</em>` : ''}
           </div>
         </div>
@@ -2593,9 +2630,9 @@
       const condCard = document.getElementById('courseConditionCard');
       const globalTag = document.getElementById('globalStatusTag');
 
-      if (heroScore) heroScore.textContent = calc.hasGrades ? calc.finalGrade.toFixed(1) : '0.0';
+      if (heroScore) heroScore.textContent = calc.hasGrades ? formatGradeDisplay(calc.finalGrade, calc.isPassed) : '0.0';
       if (heroAcc) {
-        heroAcc.innerHTML = `Puntaje acumulado actual: <strong>${calc.currentScore.toFixed(1)} pts</strong>${calc.globalReplaced ? ` · <em>Global (${calc.globalReplaced.newVal}) reemplaza ${escapeHtml(calc.globalReplaced.shortName)} (${calc.globalReplaced.oldVal})</em>` : ''}`;
+        heroAcc.innerHTML = `Puntaje acumulado actual: <strong>${calc.hasGrades ? formatGradeDisplay(calc.currentScore, calc.isPassed) : '0.0'} pts</strong>${calc.globalReplaced ? ` · <em>Global (${calc.globalReplaced.newVal}) reemplaza ${escapeHtml(calc.globalReplaced.shortName)} (${calc.globalReplaced.oldVal})</em>` : ''}`;
       }
       if (reqCard) reqCard.innerHTML = buildRequiredCardHtml(calc);
       if (condCard) condCard.innerHTML = buildConditionsCardHtml(calc);
@@ -2727,25 +2764,35 @@
       // Puntaje efectivo actual (ya incluye reemplazo de Certamen Global si aplica a algún certamen rendido)
       const currentEffectiveScore = calc.accumulatedScore;
 
-      if (calc.finalGrade >= 55.0) {
+      if (calc.isPassed) {
         container.innerHTML = `
           <div class="sim-row">
             <div class="sim-grade">≥ 55.0</div>
-            <div class="sim-needed">✨ ¡Ya apruebas el ramo con tu puntaje actual (${calc.finalGrade.toFixed(1)} pts)!</div>
+            <div class="sim-needed">✨ ¡Ya apruebas el ramo con tu puntaje actual (${formatGradeDisplay(calc.finalGrade, calc.isPassed)} pts)!</div>
           </div>
         `;
         return;
       }
 
-      const wSource = sourceItem.weightPercent / 100;
-      const wTarget = targetItem.weightPercent / 100;
+      const wSource = Math.max(0, Number(sourceItem.weightPercent) || 0) / 100;
+      const wTarget = Math.max(0, Number(targetItem.weightPercent) || 0) / 100;
 
       if (sourceId === targetId) {
+        if (wSource <= 0) {
+          container.innerHTML = `
+            <div class="sim-row">
+              <div class="sim-grade">0%</div>
+              <div class="sim-needed"><strong>${escapeHtml(sourceItem.shortName || sourceItem.name)}</strong> tiene ponderación 0% y no afecta tu nota final.</div>
+            </div>
+          `;
+          return;
+        }
         const needed = (55.0 - currentEffectiveScore) / wSource;
-        const msg = needed <= 0
+        const neededDisp = (needed > 100 + PASS_EPS && Number(needed.toFixed(1)) <= 100) ? needed.toFixed(2) : needed.toFixed(1);
+        const msg = needed <= PASS_EPS
           ? '¡Ya apruebas sin depender de esta nota!'
-          : (needed > 100
-            ? `Requiere <strong>${needed.toFixed(1)}</strong> en <strong>${escapeHtml(sourceItem.shortName || sourceItem.name)}</strong> (supera nota máx. 100; considera otras pendientes o Global)`
+          : (needed > 100 + PASS_EPS
+            ? `Requiere <strong>${neededDisp}</strong> en <strong>${escapeHtml(sourceItem.shortName || sourceItem.name)}</strong> (supera nota máx. 100; considera otras pendientes o Global)`
             : `Necesitas obtener <strong>${needed.toFixed(1)}</strong> en <strong>${escapeHtml(sourceItem.shortName || sourceItem.name)}</strong> para alcanzar 55.0`);
 
         container.innerHTML = `
@@ -2757,15 +2804,26 @@
         return;
       }
 
+      if (wTarget <= 0) {
+        container.innerHTML = `
+          <div class="sim-row">
+            <div class="sim-grade">0%</div>
+            <div class="sim-needed">La evaluación objetivo <strong>${escapeHtml(targetItem.shortName || targetItem.name)}</strong> tiene ponderación 0% y no permite calcular una nota necesaria.</div>
+          </div>
+        `;
+        return;
+      }
+
       container.innerHTML = [20, 40, 60, 80, 100].map(gSource => {
         const scoreWithSource = currentEffectiveScore + (gSource * wSource);
         const neededInTarget = (55.0 - scoreWithSource) / wTarget;
+        const neededDisp = (neededInTarget > 100 + PASS_EPS && Number(neededInTarget.toFixed(1)) <= 100) ? neededInTarget.toFixed(2) : neededInTarget.toFixed(1);
         let msg = '';
 
-        if (neededInTarget <= 0) {
+        if (neededInTarget <= PASS_EPS) {
           msg = `¡Ya apruebas el ramo con ${gSource} en ${escapeHtml(sourceItem.shortName || sourceItem.name)}!`;
-        } else if (neededInTarget > 100) {
-          msg = `Requiere <strong>${neededInTarget.toFixed(1)}</strong> en ${escapeHtml(targetItem.shortName || targetItem.name)} (supera nota máx. 100)`;
+        } else if (neededInTarget > 100 + PASS_EPS) {
+          msg = `Requiere <strong>${neededDisp}</strong> en ${escapeHtml(targetItem.shortName || targetItem.name)} (supera nota máx. 100)`;
         } else {
           msg = `Necesitas <strong>${neededInTarget.toFixed(1)}</strong> en <strong>${escapeHtml(targetItem.shortName || targetItem.name)}</strong> para aprobar con 55.0`;
         }
@@ -3550,10 +3608,12 @@
     }
 
     function updateBuilderItemField(gIdx, iIdx, field, val) {
-      adminBuilderGroups[gIdx].items[iIdx][field] = val;
-      if (field === 'shortName') {
-        const cleanId = val.toLowerCase().replace(/[^a-z0-9]/g, '') || `ev_${gIdx}_${iIdx}`;
-        adminBuilderGroups[gIdx].items[iIdx].id = cleanId;
+      const item = adminBuilderGroups[gIdx].items[iIdx];
+      item[field] = val;
+      if (field === 'shortName' && item.isNew) {
+        let cleanId = val.toLowerCase().replace(/[^a-z0-9_]/g, '') || `ev_${gIdx}_${iIdx}`;
+        if (cleanId === 'global') cleanId = 'ev_global';
+        item.id = cleanId;
       }
     }
 
@@ -3574,7 +3634,7 @@
     function addBuilderGroup() {
       adminBuilderGroups.push({
         groupName: `Nuevo Grupo (${adminBuilderGroups.length + 1})`,
-        items: [{ id: `g${Date.now()}`, name: 'Evaluación 1', shortName: 'Ev1', weightPercent: 0 }]
+        items: [{ id: `g${Date.now()}`, name: 'Evaluación 1', shortName: 'Ev1', weightPercent: 0, isNew: true }]
       });
       renderAdminBuilderGroups();
     }
@@ -3590,7 +3650,8 @@
         id: `ev_${gIdx}_${Date.now()}_${idx}`,
         name: `Evaluación ${idx}`,
         shortName: `E${idx}`,
-        weightPercent: 0
+        weightPercent: 0,
+        isNew: true
       });
       renderAdminBuilderGroups();
     }
@@ -3638,26 +3699,36 @@
         return;
       }
 
+      if (!/^[A-Z0-9_-]+$/.test(sigla)) {
+        errBox.textContent = 'La sigla solo puede contener letras, números, guión (-) o guión bajo (_), sin espacios ni barras.';
+        errBox.style.display = 'block';
+        return;
+      }
+
       if (!isEdit && state.catalog.some(c => c.id === sigla)) {
         errBox.textContent = `Ya existe un ramo con la sigla ${sigla} en el catálogo.`;
         errBox.style.display = 'block';
         return;
       }
 
-      // Validar evaluaciones e IDs únicos
-      const seenIds = new Set();
+      // Validar evaluaciones, IDs únicos (sin colisionar con 'global') y ponderaciones válidas
+      const seenIds = new Set(['global']);
       let totalWeight = 0;
+      let hasInvalidWeight = false;
       const cleanedGroups = adminBuilderGroups.map((g, gIdx) => ({
         groupName: (g.groupName || `Grupo ${gIdx + 1}`).trim(),
         items: g.items.map((it, iIdx) => {
-          const baseId = (it.id || it.shortName || `ev_${gIdx}_${iIdx}`).toLowerCase().replace(/[^a-z0-9_]/g, '') || `ev_${gIdx}_${iIdx}`;
+          let baseId = (it.id || it.shortName || `ev_${gIdx}_${iIdx}`).toLowerCase().replace(/[^a-z0-9_]/g, '') || `ev_${gIdx}_${iIdx}`;
+          if (baseId === 'global') baseId = 'ev_global';
           let itemId = baseId;
           let suffix = 1;
           while (seenIds.has(itemId)) {
             itemId = `${baseId}_${suffix++}`;
           }
           seenIds.add(itemId);
-          const w = Number(it.weightPercent) || 0;
+          const rawW = Number(it.weightPercent);
+          if (!Number.isFinite(rawW) || rawW < 0) hasInvalidWeight = true;
+          const w = Number.isFinite(rawW) ? rawW : 0;
           totalWeight += w;
           return {
             id: itemId,
@@ -3667,6 +3738,12 @@
           };
         })
       }));
+
+      if (hasInvalidWeight) {
+        errBox.textContent = 'Las ponderaciones deben ser números válidos mayores o iguales a 0.';
+        errBox.style.display = 'block';
+        return;
+      }
 
       if (Math.abs(totalWeight - 100) >= 0.05) {
         errBox.textContent = `Las ponderaciones deben sumar 100% (actualmente suman ${totalWeight.toFixed(2)}%).`;
@@ -3802,11 +3879,23 @@
 
     const ADMIN_EMAILS = ['jorqueragaspar58@gmail.com'];
 
+    const EPHEMERAL_SESSION_KEY = 'rumbo_ephemeral_session';
+    const CLIENT_SESSION_ID = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+    const PASS_EPS = 1e-6;
     window.currentUser = null;
     window.userCryptoKey = null;
     window.userEncSaltB64 = null;
     window.userCloudReady = false;
     window.guestMode = false;
+    window.userLastCloudUpdatedAt = null;
+    window.userCloudVersion = 0;
+    window.cloudConflictPending = false;
+    let pendingRemoteSnapshot = null;
+    let userDocUnsub = null;
+    let hasPendingCloudSync = false;
+    let cloudSyncInFlight = false;
+    let syncQueuedAfterFlight = false;
+    let pendingAdminAuthCheck = false;
     let authMode = 'login';
     let lastTypedAuthPass = '';
     let cloudSyncTimer = null;
@@ -3875,22 +3964,172 @@
       );
     }
 
+    function isEphemeralSession() {
+      try {
+        return sessionStorage.getItem(EPHEMERAL_SESSION_KEY) === '1';
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function saveUserStateCache(uid, dataObj) {
+      if (!uid) return;
+      const serialized = JSON.stringify(dataObj);
+      if (isEphemeralSession()) {
+        sessionStorage.setItem(`rumbo_state_v7_${uid}`, serialized);
+        localStorage.removeItem(`rumbo_state_v7_${uid}`);
+      } else {
+        localStorage.setItem(`rumbo_state_v7_${uid}`, serialized);
+        sessionStorage.removeItem(`rumbo_state_v7_${uid}`);
+      }
+    }
+
+    function loadUserStateCache(uid) {
+      if (!uid) return null;
+      return sessionStorage.getItem(`rumbo_state_v7_${uid}`) || localStorage.getItem(`rumbo_state_v7_${uid}`);
+    }
+
+    function clearUserLocalArtifacts(uid) {
+      if (!uid) return;
+      localStorage.removeItem(`rumbo_dk_${uid}`);
+      sessionStorage.removeItem(`rumbo_dk_${uid}`);
+      localStorage.removeItem(`rumbo_state_v7_${uid}`);
+      sessionStorage.removeItem(`rumbo_state_v7_${uid}`);
+    }
+
+    function formatGradeDisplay(num, isPassed) {
+      const safeNum = Number(num) || 0;
+      if (!isPassed && safeNum < 55.0 - PASS_EPS && Number(safeNum.toFixed(1)) >= 55.0) {
+        if (Number(safeNum.toFixed(2)) >= 55.0) {
+          return (Math.floor(safeNum * 100) / 100).toFixed(2);
+        }
+        return safeNum.toFixed(2);
+      }
+      return safeNum.toFixed(1);
+    }
+
+    function stopUserCloudListener() {
+      if (typeof userDocUnsub === 'function') {
+        try { userDocUnsub(); } catch (e) {}
+      }
+      userDocUnsub = null;
+    }
+
+    function rerenderCurrentView() {
+      const main = document.getElementById('main-content');
+      if (!main) return;
+      const tab = state.activeTab || 'dashboard';
+      if (tab === 'dashboard') renderDashboard(main);
+      else if (tab === 'calendar') renderCalendar(main);
+      else if (tab === 'profs') renderProfs(main);
+      else if (tab === 'library') renderLibrary(main);
+      else if (tab === 'admin') {
+        if (window.isAdminUser(window.currentAdminUser)) renderAdminPanel(main);
+        else renderDashboard(main);
+      } else {
+        renderCourse(main, tab);
+      }
+    }
+
+    async function applyRemoteUserSnapshot(user, data, fromManualResolve = false) {
+      const decrypted = await decryptUserPayload(data.iv, data.payload, window.userCryptoKey);
+      window.userEncSaltB64 = data.salt;
+      window.userLastCloudUpdatedAt = data.updatedAt || null;
+      window.userCloudVersion = Number(data.version) || 0;
+      window.cloudConflictPending = false;
+      pendingRemoteSnapshot = null;
+      hasPendingCloudSync = false;
+      const currentCatalog = state.catalog;
+      const prevTab = state.activeTab;
+      state = migrateStateIfNeeded({ ...decrypted, catalog: currentCatalog });
+      syncCatalogToSemesters(state.catalog);
+      state.activeTab = (prevTab === 'admin' && !window.isAdminUser(user)) ? 'dashboard' : (prevTab || 'dashboard');
+      saveUserStateCache(user.uid, state);
+      renderSemesterSelect();
+      renderSidebar();
+      rerenderCurrentView();
+      showToast(fromManualResolve ? 'Versión de la nube cargada' : 'Cambios sincronizados desde otro dispositivo');
+    }
+
+    function startUserCloudListener(user) {
+      stopUserCloudListener();
+      if (!user || !window.fs || !window.db) return;
+      const { doc, onSnapshot } = window.fs;
+      const userRef = doc(window.db, 'users', user.uid);
+      userDocUnsub = onSnapshot(
+        userRef,
+        async (snap) => {
+          if (!window.currentUser || window.currentUser.uid !== user.uid || !window.userCloudReady || window.guestMode) return;
+          if (snap.metadata && snap.metadata.hasPendingWrites) return;
+          if (!snap.exists()) return;
+          const data = snap.data();
+          if (!data || !data.encrypted || !window.userCryptoKey) return;
+          if (data.clientId && data.clientId === CLIENT_SESSION_ID) return;
+          if (data.updatedAt && data.updatedAt === window.userLastCloudUpdatedAt) return;
+          const remoteVer = Number(data.version) || 0;
+          const localVer = Number(window.userCloudVersion) || 0;
+          if (!data.updatedAt && remoteVer === localVer) return;
+          if (remoteVer > 0 && localVer > 0 && remoteVer <= localVer && (data.updatedAt || '') <= (window.userLastCloudUpdatedAt || '')) return;
+
+          if (hasPendingCloudSync || cloudSyncInFlight) {
+            window.cloudConflictPending = true;
+            pendingRemoteSnapshot = data;
+            clearTimeout(cloudSyncTimer);
+            showToast('Otro dispositivo guardó cambios más recientes. Abre «Mi Cuenta» para elegir qué versión conservar.', true);
+            return;
+          }
+
+          try {
+            await applyRemoteUserSnapshot(user, data, false);
+          } catch (err) {
+            console.warn('No se pudo descifrar actualización remota:', err);
+            localStorage.removeItem(`rumbo_dk_${user.uid}`);
+            sessionStorage.removeItem(`rumbo_dk_${user.uid}`);
+            window.userCryptoKey = null;
+            window.userCloudReady = false;
+            updateAuthGateUI(true);
+            const uErr = document.getElementById('unlockErrorBox');
+            if (uErr) {
+              uErr.textContent = 'Se detectaron cambios cifrados con otra clave en otro dispositivo. Ingresa esa contraseña para desbloquear tu bóveda.';
+              uErr.style.display = 'block';
+            }
+          }
+        },
+        (err) => {
+          console.warn('Listener de usuario interrumpido:', err);
+        }
+      );
+    }
+
     async function cacheDerivedKeyLocally(uid, cryptoKey) {
       const jwk = await window.crypto.subtle.exportKey('jwk', cryptoKey);
-      localStorage.setItem(`rumbo_dk_${uid}`, JSON.stringify(jwk));
+      const serialized = JSON.stringify(jwk);
+      if (isEphemeralSession()) {
+        sessionStorage.setItem(`rumbo_dk_${uid}`, serialized);
+        localStorage.removeItem(`rumbo_dk_${uid}`);
+      } else {
+        localStorage.setItem(`rumbo_dk_${uid}`, serialized);
+        sessionStorage.removeItem(`rumbo_dk_${uid}`);
+      }
     }
 
     async function loadCachedKeyLocally(uid) {
-      const raw = localStorage.getItem(`rumbo_dk_${uid}`);
+      const raw = sessionStorage.getItem(`rumbo_dk_${uid}`) || localStorage.getItem(`rumbo_dk_${uid}`);
       if (!raw) return null;
-      const jwk = JSON.parse(raw);
-      return window.crypto.subtle.importKey(
-        'jwk',
-        jwk,
-        { name: 'AES-GCM', length: 256 },
-        true,
-        ['encrypt', 'decrypt']
-      );
+      try {
+        const jwk = JSON.parse(raw);
+        return await window.crypto.subtle.importKey(
+          'jwk',
+          jwk,
+          { name: 'AES-GCM', length: 256 },
+          true,
+          ['encrypt', 'decrypt']
+        );
+      } catch (e) {
+        sessionStorage.removeItem(`rumbo_dk_${uid}`);
+        localStorage.removeItem(`rumbo_dk_${uid}`);
+        return null;
+      }
     }
 
     async function encryptUserPayload(dataObj, cryptoKey) {
@@ -3948,6 +4187,7 @@
     function scheduleCloudUserSync(immediate = false) {
       if (!window.currentUser || !window.userCloudReady || window.guestMode) return;
       clearTimeout(cloudSyncTimer);
+      if (window.cloudConflictPending) return;
       if (immediate) {
         syncUserStateToCloud();
         return;
@@ -3955,17 +4195,31 @@
       cloudSyncTimer = setTimeout(() => syncUserStateToCloud(), 600);
     }
 
-    async function syncUserStateToCloud() {
+    async function syncUserStateToCloud(forceOverwrite = false) {
       const user = window.currentUser;
-      if (!user || !window.fs || !window.userCloudReady || window.guestMode) return;
+      if (!user || !window.fs || !window.userCloudReady || window.guestMode) return false;
+      if (window.cloudConflictPending && !forceOverwrite) {
+        showToast('Hay un conflicto de versiones. Ábrelo desde «Mi Cuenta» para resolverlo antes de guardar.', true);
+        return false;
+      }
 
       if (!isCryptoAvailable() || !window.userCryptoKey || !window.userEncSaltB64) {
         showToast('Para guardar cifrado en la nube abre Rumbo desde HTTPS o localhost', true);
-        return;
+        return false;
       }
 
+      if (cloudSyncInFlight) {
+        syncQueuedAfterFlight = true;
+        return false;
+      }
+
+      cloudSyncInFlight = true;
+      hasPendingCloudSync = false;
+      let syncOk = false;
       try {
         const { doc, setDoc } = window.fs;
+        const nextVersion = Math.max(Number(window.userCloudVersion) || 0, Number(pendingRemoteSnapshot?.version) || 0) + 1;
+        const nowIso = new Date().toISOString();
         const { iv, payload } = await encryptUserPayload(buildSerializableUserState(), window.userCryptoKey);
         await setDoc(doc(window.db, 'users', user.uid), {
           encrypted: true,
@@ -3975,13 +4229,87 @@
           salt: window.userEncSaltB64,
           iv,
           payload,
-          updatedAt: new Date().toISOString()
+          version: nextVersion,
+          clientId: CLIENT_SESSION_ID,
+          updatedAt: nowIso
         });
+        window.userLastCloudUpdatedAt = nowIso;
+        window.userCloudVersion = nextVersion;
+        if (forceOverwrite) {
+          window.cloudConflictPending = false;
+          pendingRemoteSnapshot = null;
+        }
+        syncOk = true;
+        return true;
       } catch (err) {
+        hasPendingCloudSync = true;
         console.error('Error sincronizando usuario en Firestore:', err);
-        showToast('No se pudo sincronizar con la nube (verifica firestore.rules)', true);
+        const msg = err?.code === 'permission-denied'
+          ? 'No se pudo sincronizar: permiso denegado en firestore.rules'
+          : 'No se pudo sincronizar con la nube. Revisa tu conexión.';
+        showToast(msg, true);
+        return false;
+      } finally {
+        cloudSyncInFlight = false;
+        if (syncOk && (syncQueuedAfterFlight || hasPendingCloudSync) && !window.cloudConflictPending) {
+          syncQueuedAfterFlight = false;
+          scheduleCloudUserSync(true);
+        } else if (!syncOk) {
+          syncQueuedAfterFlight = false;
+        }
       }
     }
+
+    async function manualCloudSyncFromModal() {
+      const ok = await syncUserStateToCloud(false);
+      if (ok) showToast('Sincronizado con la nube');
+    }
+
+    async function resolveCloudConflict(choice) {
+      const user = window.currentUser;
+      if (!user) return;
+      if (choice === 'remote' && pendingRemoteSnapshot) {
+        try {
+          await applyRemoteUserSnapshot(user, pendingRemoteSnapshot, true);
+          closeModal();
+        } catch (err) {
+          showToast('No se pudo descifrar la versión de la nube con la clave actual.', true);
+        }
+      } else if (choice === 'local') {
+        const ok = await syncUserStateToCloud(true);
+        if (ok) {
+          closeModal();
+          showToast('Versión de este dispositivo guardada en la nube');
+        }
+      }
+    }
+
+    async function retryLoadCloudUser() {
+      if (!window.currentUser) return;
+      const errBox = document.getElementById('authErrorBox');
+      if (errBox) errBox.style.display = 'none';
+      const uErr = document.getElementById('unlockErrorBox');
+      if (uErr) uErr.style.display = 'none';
+      await window.onUserAuthChange(window.currentUser);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden' && window.currentUser && window.userCloudReady && !window.guestMode && hasPendingCloudSync && !window.cloudConflictPending) {
+        clearTimeout(cloudSyncTimer);
+        syncUserStateToCloud();
+      }
+    });
+
+    window.addEventListener('beforeunload', (e) => {
+      if (window.currentUser && window.userCloudReady && !window.guestMode && (hasPendingCloudSync || cloudSyncInFlight)) {
+        if (hasPendingCloudSync && !window.cloudConflictPending) {
+          clearTimeout(cloudSyncTimer);
+          syncUserStateToCloud();
+        }
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
 
     function updateAccountHeaderButton() {
       const btn = document.getElementById('accountHeaderBtn');
@@ -4073,11 +4401,20 @@
     };
 
     window.onUserAuthChange = async function (user) {
+      if (pendingAdminAuthCheck && user && !window.isAdminUser(user)) {
+        return;
+      }
       window.currentUser = user;
       if (!user) {
+        stopUserCloudListener();
         window.userCryptoKey = null;
         window.userEncSaltB64 = null;
         window.userCloudReady = false;
+        window.userLastCloudUpdatedAt = null;
+        window.userCloudVersion = 0;
+        window.cloudConflictPending = false;
+        pendingRemoteSnapshot = null;
+        hasPendingCloudSync = false;
         lastTypedAuthPass = '';
         updateAuthGateUI(false);
         if (!window.guestMode) playRumboIntro(false);
@@ -4096,13 +4433,13 @@
         const snap = await getDoc(userRef);
 
         if (!isCryptoAvailable()) {
-          const cached = localStorage.getItem(`rumbo_state_v7_${user.uid}`);
+          const cached = loadUserStateCache(user.uid);
           state = cached ? migrateStateIfNeeded(JSON.parse(cached)) : buildFreshDefaultUserState();
           window.userCloudReady = true;
           updateAuthGateUI(false);
           renderSemesterSelect();
           renderSidebar();
-          navigate(window.isAdminUser(user) && state.activeTab === 'admin' ? 'admin' : 'dashboard');
+          navigate(window.isAdminUser(user) && state.activeTab === 'admin' ? 'admin' : 'dashboard', { skipSave: true });
           showToast('Sesión iniciada (cifrado en nube requiere HTTPS o localhost)', true);
           return;
         }
@@ -4129,20 +4466,29 @@
             window.userCryptoKey = key;
             await cacheDerivedKeyLocally(user.uid, key);
             lastTypedAuthPass = '';
+            window.userLastCloudUpdatedAt = data.updatedAt || null;
+            window.userCloudVersion = Number(data.version) || 0;
+            window.cloudConflictPending = false;
+            pendingRemoteSnapshot = null;
+            hasPendingCloudSync = false;
             const currentCatalog = state.catalog;
             state = migrateStateIfNeeded({ ...decrypted, catalog: currentCatalog });
             syncCatalogToSemesters(state.catalog);
             window.userCloudReady = true;
-            localStorage.setItem(`rumbo_state_v7_${user.uid}`, JSON.stringify(state));
+            saveUserStateCache(user.uid, state);
+            const authErr = document.getElementById('authErrorBox');
+            if (authErr) authErr.style.display = 'none';
             updateAuthGateUI(false);
             renderSemesterSelect();
             renderSidebar();
             const targetTab = (state.activeTab === 'admin' && !window.isAdminUser(user)) ? 'dashboard' : (state.activeTab || 'dashboard');
-            navigate(targetTab);
+            navigate(targetTab, { skipSave: true });
+            startUserCloudListener(user);
             showToast('Datos descifrados y sincronizados');
           } catch (decErr) {
             console.warn('No se pudo descifrar con la clave actual:', decErr);
             localStorage.removeItem(`rumbo_dk_${user.uid}`);
+            sessionStorage.removeItem(`rumbo_dk_${user.uid}`);
             window.userCryptoKey = null;
             updateAuthGateUI(true);
             const uErr = document.getElementById('unlockErrorBox');
@@ -4171,21 +4517,42 @@
           window.userCryptoKey = key;
           await cacheDerivedKeyLocally(user.uid, key);
           lastTypedAuthPass = '';
+          window.userLastCloudUpdatedAt = null;
+          window.userCloudVersion = 0;
+          window.cloudConflictPending = false;
+          pendingRemoteSnapshot = null;
+          hasPendingCloudSync = false;
           state = buildFreshDefaultUserState();
           syncCatalogToSemesters(state.catalog);
           window.userCloudReady = true;
-          localStorage.setItem(`rumbo_state_v7_${user.uid}`, JSON.stringify(state));
-          await syncUserStateToCloud();
+          saveUserStateCache(user.uid, state);
+          await syncUserStateToCloud(true);
+          const authErr = document.getElementById('authErrorBox');
+          if (authErr) authErr.style.display = 'none';
           updateAuthGateUI(false);
           renderSemesterSelect();
           renderSidebar();
-          navigate('dashboard');
+          navigate('dashboard', { skipSave: true });
+          startUserCloudListener(user);
           showToast('Cuenta creada y cifrada correctamente');
         }
       } catch (err) {
         console.error('Error cargando cuenta de Firestore:', err);
-        showToast('Error al cargar tus datos de la nube (verifica firestore.rules)', true);
-        updateAuthGateUI(false);
+        const code = err?.code || '';
+        const isNetErr = code === 'unavailable' || code === 'deadline-exceeded' || code === 'failed-precondition' || !navigator.onLine;
+        const msg = code === 'permission-denied'
+          ? 'Permiso denegado al leer tus datos en Firestore (verifica firestore.rules).'
+          : (isNetErr
+            ? 'No hay conexión con Firebase en este momento. Verifica tu internet y vuelve a intentar.'
+            : 'No se pudieron cargar tus datos desde la nube. Intenta nuevamente.');
+        const keepUnlock = document.getElementById('authUnlockView')?.style.display === 'block';
+        updateAuthGateUI(keepUnlock);
+        const targetBox = document.getElementById(keepUnlock ? 'unlockErrorBox' : 'authErrorBox');
+        if (targetBox) {
+          targetBox.innerHTML = `${escapeHtml(msg)} <div style="margin-top:0.5rem; display:flex; gap:0.75rem; flex-wrap:wrap;"><button type="button" class="auth-link-btn" onclick="retryLoadCloudUser()">Reintentar conexión</button><button type="button" class="auth-link-btn" onclick="logoutUser()">Cerrar sesión</button></div>`;
+          targetBox.style.display = 'block';
+        }
+        showToast(msg, true);
       }
     };
 
@@ -4215,12 +4582,15 @@
             state = buildFreshDefaultUserState();
             syncCatalogToSemesters(state.catalog);
             window.userCloudReady = true;
-            localStorage.setItem(`rumbo_state_v7_${window.currentUser.uid}`, JSON.stringify(state));
-            await syncUserStateToCloud();
+            saveUserStateCache(window.currentUser.uid, state);
+            window.cloudConflictPending = false;
+            pendingRemoteSnapshot = null;
+            await syncUserStateToCloud(true);
             updateAuthGateUI(false);
             renderSemesterSelect();
             renderSidebar();
-            navigate('dashboard');
+            navigate('dashboard', { skipSave: true });
+            startUserCloudListener(window.currentUser);
             showToast('Nueva bóveda cifrada creada correctamente');
           } catch (e) {
             console.error(e);
@@ -4318,6 +4688,12 @@
       btn.disabled = true;
       btn.textContent = authMode === 'register' ? 'Creando cuenta...' : 'Ingresando...';
       lastTypedAuthPass = pass;
+      const prevEphemeral = sessionStorage.getItem(EPHEMERAL_SESSION_KEY);
+      if (rememberDevice) {
+        sessionStorage.removeItem(EPHEMERAL_SESSION_KEY);
+      } else {
+        sessionStorage.setItem(EPHEMERAL_SESSION_KEY, '1');
+      }
 
       try {
         if (typeof window.fbAuth.setPersistence === 'function') {
@@ -4340,6 +4716,8 @@
         }
       } catch (error) {
         lastTypedAuthPass = '';
+        if (prevEphemeral === null) sessionStorage.removeItem(EPHEMERAL_SESSION_KEY);
+        else sessionStorage.setItem(EPHEMERAL_SESSION_KEY, prevEphemeral);
         const code = error?.code || '';
         let msg = 'No se pudo completar el acceso. Intenta nuevamente.';
         if (code === 'auth/email-already-in-use') msg = 'Ese correo ya está registrado. Cambia a «Iniciar sesión».';
@@ -4409,17 +4787,31 @@
     async function logoutUser() {
       try {
         clearTimeout(cloudSyncTimer);
-        if (window.currentUser?.uid) {
-          if (window.userCloudReady && !window.guestMode) {
+        stopUserCloudListener();
+        const uidToClear = window.currentUser?.uid;
+        if (uidToClear) {
+          if (window.userCloudReady && !window.guestMode && !window.cloudConflictPending && hasPendingCloudSync) {
             await syncUserStateToCloud();
           }
-          localStorage.removeItem(`rumbo_dk_${window.currentUser.uid}`);
+          clearUserLocalArtifacts(uidToClear);
         }
+        sessionStorage.removeItem(EPHEMERAL_SESSION_KEY);
         window.userCryptoKey = null;
         window.userEncSaltB64 = null;
         window.userCloudReady = false;
+        window.userLastCloudUpdatedAt = null;
+        window.userCloudVersion = 0;
+        window.cloudConflictPending = false;
+        pendingRemoteSnapshot = null;
+        hasPendingCloudSync = false;
+        cloudSyncInFlight = false;
+        syncQueuedAfterFlight = false;
         window.guestMode = false;
         lastTypedAuthPass = '';
+        const authErr = document.getElementById('authErrorBox');
+        if (authErr) authErr.style.display = 'none';
+        const uErr = document.getElementById('unlockErrorBox');
+        if (uErr) uErr.style.display = 'none';
         state = buildFreshDefaultUserState();
         renderSemesterSelect();
         renderSidebar();
@@ -4428,7 +4820,7 @@
           await window.fbAuth.signOut(window.auth);
         }
         closeModal();
-        showToast('Sesión cerrada y clave local eliminada');
+        showToast('Sesión cerrada y datos locales de la cuenta eliminados');
         updateAuthGateUI(false);
       } catch (e) {
         showToast('Error al cerrar sesión', true);
@@ -4451,9 +4843,18 @@
         <div class="auth-note-box">
           Tus ramos, notas, fechas y eventos se cifran en tu navegador con <strong>AES-GCM-256</strong> antes de subirse a Firestore. Nadie puede leerlos desde la base de datos.
         </div>
+        ${window.cloudConflictPending ? `
+          <div class="alert-box alert-error" style="margin-top:0.85rem;">
+            <strong>Conflicto entre dispositivos detectado:</strong> otro dispositivo guardó una versión más reciente mientras tenías cambios locales pendientes.
+            <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.6rem;">
+              <button type="button" class="btn-secondary" onclick="resolveCloudConflict('remote')">Cargar versión de la nube</button>
+              <button type="button" class="btn-danger" onclick="resolveCloudConflict('local')">Sobrescribir con este dispositivo</button>
+            </div>
+          </div>
+        ` : ''}
         <div style="display:flex; justify-content:flex-end; gap:0.65rem; flex-wrap:wrap; margin-top:1rem;">
           <button type="button" class="btn-secondary" onclick="closeModal()">Cerrar</button>
-          <button type="button" class="btn-primary" onclick="scheduleCloudUserSync(true); showToast('Sincronizado con la nube');">Sincronizar ahora</button>
+          <button type="button" class="btn-primary" onclick="manualCloudSyncFromModal()">Sincronizar ahora</button>
           <button type="button" class="btn-danger" onclick="logoutUser()">Cerrar sesión</button>
         </div>
       `;
@@ -5013,11 +5414,20 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
     function normalizeImporterWeights() {
       const total = importerParsedData.evalGroups.reduce((s, g) => s + g.items.reduce((a, it) => a + (Number(it.weightPercent) || 0), 0), 0);
       if (total <= 0) return;
+      let sum = 0;
+      let lastNonZero = null;
       importerParsedData.evalGroups.forEach(g => {
         g.items.forEach(it => {
-          it.weightPercent = Number(((Number(it.weightPercent) || 0) * (100 / total)).toFixed(2));
+          const val = Number(((Number(it.weightPercent) || 0) * (100 / total)).toFixed(2));
+          it.weightPercent = val;
+          sum += val;
+          if (val > 0) lastNonZero = it;
         });
       });
+      const diff = Number((100 - sum).toFixed(2));
+      if (lastNonZero && Math.abs(diff) > 0 && lastNonZero.weightPercent + diff >= 0) {
+        lastNonZero.weightPercent = Number((lastNonZero.weightPercent + diff).toFixed(2));
+      }
       renderImporterStep2();
     }
 
@@ -5045,12 +5455,19 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
         return;
       }
 
-      const seenIds = new Set();
+      if (!/^[A-Z0-9_-]+$/.test(sigla)) {
+        errBox.textContent = 'La sigla solo puede contener letras, números, guión (-) o guión bajo (_), sin espacios ni barras.';
+        errBox.style.display = 'block';
+        return;
+      }
+
+      const seenIds = new Set(['global']);
       const extraMeta = [];
       const cleanedGroups = importerParsedData.evalGroups.map((g, gIdx) => ({
         groupName: g.groupName,
         items: g.items.map((it, iIdx) => {
-          const baseId = (it.id || it.shortName || `ev_${gIdx}_${iIdx}`).toLowerCase().replace(/[^a-z0-9_]/g, '') || `ev_${gIdx}_${iIdx}`;
+          let baseId = (it.id || it.shortName || `ev_${gIdx}_${iIdx}`).toLowerCase().replace(/[^a-z0-9_]/g, '') || `ev_${gIdx}_${iIdx}`;
+          if (baseId === 'global') baseId = 'ev_global';
           let itemId = baseId;
           let suffix = 1;
           while (seenIds.has(itemId)) {
