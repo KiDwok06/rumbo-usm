@@ -1301,17 +1301,21 @@
   <!-- FIREBASE SDK (JS ES MODULES) -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-    import { getFirestore, collection, onSnapshot, setDoc, deleteDoc, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+    import { getFirestore, collection, onSnapshot, setDoc, deleteDoc, doc, getDoc, getDocs } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
     import {
       getAuth,
       signInWithEmailAndPassword,
       createUserWithEmailAndPassword,
       sendPasswordResetEmail,
+      sendEmailVerification,
       signOut,
       onAuthStateChanged,
       setPersistence,
       browserLocalPersistence,
-      browserSessionPersistence
+      browserSessionPersistence,
+      updatePassword,
+      reauthenticateWithCredential,
+      EmailAuthProvider
     } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 
     const firebaseConfig = {
@@ -1332,15 +1336,19 @@
     window.db = db;
     window.auth = auth;
     window.currentAdminUser = null;
-    window.fs = { collection, onSnapshot, setDoc, deleteDoc, doc, getDoc };
+    window.fs = { collection, onSnapshot, setDoc, deleteDoc, doc, getDoc, getDocs };
     window.fbAuth = {
       signInWithEmailAndPassword,
       createUserWithEmailAndPassword,
       sendPasswordResetEmail,
+      sendEmailVerification,
       signOut,
       setPersistence,
       browserLocalPersistence,
-      browserSessionPersistence
+      browserSessionPersistence,
+      updatePassword,
+      reauthenticateWithCredential,
+      EmailAuthProvider
     };
 
     onAuthStateChanged(auth, (user) => {
@@ -1585,6 +1593,22 @@
   <script>
     const DEFAULT_SEMESTER_KEY = '2026-2';
     const REMEMBER_EMAIL_KEY = 'rumbo_remembered_email';
+    const USM_SEDES = ['Casa Central', 'San Joaquín', 'Vitacura', 'Viña del Mar', 'Concepción'];
+
+    function getCurrentRealSemesterInfo(now = new Date()) {
+      const year = now.getFullYear();
+      const month = now.getMonth();
+      const term = month <= 6 ? '1' : '2';
+      return {
+        year,
+        month,
+        term,
+        periodKey: `${year}-${term}`,
+        name: `${year} - ${term}° Semestre`
+      };
+    }
+
+    const INITIAL_REAL_SEM = getCurrentRealSemesterInfo();
 
     const defaultDates = {
       MAT070: { c1: '2026-09-22', c2: '2026-10-20', c3: '2026-11-24', q1: '2026-09-08', q2: '2026-09-29', q3: '2026-10-13', q4: '2026-11-03', q5: '2026-11-17', q6: '2026-12-01' },
@@ -1594,75 +1618,77 @@
     };
 
     const initialCatalogData = [
-      { id: 'MAT070', name: 'Introducción al Cálculo', sct: 6, bg: 'bg-mat070', hex: '#1B4332' },
-      { id: 'MAT061', name: 'Álgebra Lineal', sct: 6, bg: 'bg-mat061', hex: '#6B46C1' },
-      { id: 'FIS111', name: 'Física General Mecánica', sct: 6, bg: 'bg-fis111', hex: '#059669' },
-      { id: 'INF129', name: 'Introducción a la Programación', sct: 7, bg: 'bg-inf129', hex: '#D97706' },
-      { id: 'MAT071', name: 'Cálculo I', sct: 6, bg: 'bg-mat071', hex: '#2563EB' },
-      { id: 'FIS100', name: 'Introducción a la Física', sct: 4, bg: 'bg-fis111', hex: '#059669' },
-      { id: 'MAT060', name: 'Álgebra y Geometría', sct: 6, bg: 'bg-mat061', hex: '#6B46C1' }
+      { courseKey: 'MAT070', id: 'MAT070', name: 'Introducción al Cálculo', sct: 6, bg: 'bg-mat070', hex: '#1B4332' },
+      { courseKey: 'MAT061', id: 'MAT061', name: 'Álgebra Lineal', sct: 6, bg: 'bg-mat061', hex: '#6B46C1' },
+      { courseKey: 'FIS111', id: 'FIS111', name: 'Física General Mecánica', sct: 6, bg: 'bg-fis111', hex: '#059669' },
+      { courseKey: 'INF129', id: 'INF129', name: 'Introducción a la Programación', sct: 7, bg: 'bg-inf129', hex: '#D97706' },
+      { courseKey: 'MAT071', id: 'MAT071', name: 'Cálculo I', sct: 6, bg: 'bg-mat071', hex: '#2563EB' },
+      { courseKey: 'FIS100', id: 'FIS100', name: 'Introducción a la Física', sct: 4, bg: 'bg-fis111', hex: '#059669' },
+      { courseKey: 'MAT060', id: 'MAT060', name: 'Álgebra y Geometría', sct: 6, bg: 'bg-mat061', hex: '#6B46C1' }
     ];
 
     let state = {
       activeTab: 'dashboard',
-      currentSemester: DEFAULT_SEMESTER_KEY,
-      calYear: 2026,
-      calMonth: 9,
+      currentSemester: INITIAL_REAL_SEM.periodKey,
+      calYear: INITIAL_REAL_SEM.year,
+      calMonth: INITIAL_REAL_SEM.month,
       selectedProfFilter: 'ALL',
+      selectedProfSede: 'ALL',
       semesters: {
-        '2026-2': {
-          name: '2026 - 2° Semestre',
-          courses: [
-            { id: 'MAT070', name: 'Introducción al Cálculo', sct: 6, bg: 'bg-mat070', hex: '#1B4332' },
-            { id: 'MAT061', name: 'Álgebra Lineal', sct: 6, bg: 'bg-mat061', hex: '#6B46C1' },
-            { id: 'FIS111', name: 'Física General Mecánica', sct: 6, bg: 'bg-fis111', hex: '#059669' },
-            { id: 'INF129', name: 'Introducción a la Programación', sct: 7, bg: 'bg-inf129', hex: '#D97706' }
-          ]
+        [INITIAL_REAL_SEM.periodKey]: {
+          name: INITIAL_REAL_SEM.name,
+          periodKey: INITIAL_REAL_SEM.periodKey,
+          year: INITIAL_REAL_SEM.year,
+          closed: false,
+          courses: []
         }
       },
+      catalogBase: JSON.parse(JSON.stringify(initialCatalogData)),
+      catalogBySemester: {},
       catalog: JSON.parse(JSON.stringify(initialCatalogData)),
-      grades: { '2026-2': {} },
-      dates: { '2026-2': JSON.parse(JSON.stringify(defaultDates)) },
+      consultations: [],
+      grades: { [INITIAL_REAL_SEM.periodKey]: {} },
+      dates: { [INITIAL_REAL_SEM.periodKey]: {} },
       customEvents: []
     };
 
-    const profesoresConsulta = [
-      { nombre: "Alejandra Orellana", horario: "Lunes 12:30 a 13:40 (Bloques 7-8)", email: "alejandra.orellanac@usm.cl", oficina: "A-157", ramo: "MAT070" },
-      { nombre: "Alexis Fuentes", horario: "Miércoles 11:05 a 12:15 (Bloques 5-6)", email: "alexis.fuentesp@usm.cl", oficina: "A-169", ramo: "MAT070" },
-      { nombre: "Álvaro Macías", horario: "Martes 09:40 a 10:50 (Bloques 3-4)", email: "alvaro.macias@usm.cl", oficina: "A-157", ramo: "MAT070" },
-      { nombre: "Angélica Torres", horario: "Miércoles 14:40 a 15:50 (Bloques 9-10)", email: "angelica.torresb@usm.cl", oficina: "A-165", ramo: "MAT070" },
-      { nombre: "Benjamín Vera", horario: "Jueves 11:05 a 12:15 (Bloques 5-6)", email: "benjamin.verav@usm.cl", oficina: "A-157", ramo: "MAT070" },
-      { nombre: "Carlos Finat", horario: "Solicitar atención por correo", email: "carlos.finat@usm.cl", oficina: "A-157", ramo: "MAT070" },
-      { nombre: "Claudio Henríquez", horario: "Lunes 11:05 a 12:15 (Bloques 5-6)", email: "claudio.henriquezt@usm.cl", oficina: "A-157", ramo: "MAT070" },
-      { nombre: "Cristian Hernández", horario: "Martes 09:40 a 10:50 (Bloques 3-4)", email: "cristian.hernandezpe@usm.cl", oficina: "A-157", ramo: "MAT070" },
-      { nombre: "Daniel Vidal", horario: "Viernes 09:40 a 10:50 (Bloques 3-4)", email: "daniel.vidalf@usm.cl", oficina: "A-157", ramo: "MAT070" },
-      { nombre: "Eduardo Hirsh", horario: "Viernes 09:40 a 10:50 (Bloques 3-4)", email: "eduardo.hirsh@usm.cl", oficina: "A-157", ramo: "MAT070" },
-      { nombre: "Enrique Otárola", horario: "Martes 14:40 a 15:50 (Bloques 9-10)", email: "enrique.otarola@usm.cl", oficina: "A-148", ramo: "MAT070" },
-      { nombre: "Erwin Hernández", horario: "L-M-Mi-J 08:15 a 08:50 (Bloque 1)", email: "erwin.hernandez@usm.cl", oficina: "F-551", ramo: "MAT070" },
-      { nombre: "Estefanía Bravo", horario: "Martes 09:40 a 10:50 (Bloques 3-4)", email: "estefania.bravo@usm.cl", oficina: "A-163", ramo: "MAT070" },
-      { nombre: "Felipe Asbún", horario: "Martes 16:05 a 17:15 (Bloques 11-12)", email: "felipe.asbun@usm.cl", oficina: "A-157", ramo: "MAT070" },
-      { nombre: "Felipe Rivera", horario: "Martes 11:40 a 12:15 (Bloque 6)", email: "felipe.riverame@usm.cl", oficina: "A-157", ramo: "MAT070" },
-      { nombre: "Fernanda Cares", horario: "Viernes 09:40 a 10:50 (Bloques 3-4)", email: "fernanda.cares@usm.cl", oficina: "A-157", ramo: "MAT070" },
-      { nombre: "Fernanda Torres", horario: "Viernes 14:40 a 15:50 (Bloques 9-10)", email: "fernanda.torrest@usm.cl", oficina: "A-157", ramo: "MAT070" },
-      { nombre: "Gonzalo Contador", horario: "Solicitar por correo (practicasj.icmat@usm.cl)", email: "gonzalo.contador@usm.cl", oficina: "A-159", ramo: "MAT070" },
-      { nombre: "Gredy Salmerón", horario: "Martes 11:05 a 12:15 (Bloques 5-6)", email: "gredy.salmeron@usm.cl", oficina: "A-166", ramo: "MAT070" },
-      { nombre: "Igsyl Domínguez", horario: "Lunes 11:05 a 12:15 (Bloques 5-6)", email: "igsyl.dominguez@usm.cl", oficina: "A-164", ramo: "MAT070" },
-      { nombre: "Isabel Flores", horario: "Lunes 12:30 a 13:05 (Bloque 7)", email: "isabel.flores@usm.cl", oficina: "A-150", ramo: "MAT070" },
-      { nombre: "Isabel Martínez", horario: "Martes 11:05 a 12:15 (Bloques 5-6)", email: "isabel.martineza@usm.cl", oficina: "A-157", ramo: "MAT070" },
-      { nombre: "Johan Van Der Molen", horario: "Miércoles 17:00 a 18:00", email: "johan.vandermolen@usm.cl", oficina: "A-159", ramo: "MAT070" },
-      { nombre: "José Rosales", horario: "Lunes 16:05 a 17:15 (Bloques 11-12)", email: "jose.rosales.s@usach.cl", oficina: "A-157", ramo: "MAT070" },
-      { nombre: "José Yáñez", horario: "Miércoles y Viernes 14:40 a 15:50", email: "jose.yaneze@usm.cl", oficina: "A-160", ramo: "MAT070" },
-      { nombre: "Juan Bahamondes", horario: "Martes y Jueves 14:40 a 15:50", email: "juan.bahamondes@usm.cl", oficina: "A-152", ramo: "MAT070" },
-      { nombre: "Juan Muñoz", horario: "Viernes 11:05 a 12:15 (Bloques 5-6)", email: "juan.munoz@usm.cl", oficina: "A-152", ramo: "MAT070" },
-      { nombre: "Leonel Guerrero", horario: "Miércoles 11:05 a 12:15 (Bloques 5-6)", email: "leonel.guerrero@usm.cl", oficina: "A-154", ramo: "MAT070" },
-      { nombre: "Leonelo Iturriaga", horario: "Martes 16:05 a 17:15 (Bloque 11-12)", email: "leonelo.iturriaga@usm.cl", oficina: "A-151", ramo: "MAT070" },
-      { nombre: "Luis Briceño", horario: "Martes y Jueves 14:40 a 15:50", email: "luis.briceno@usm.cl", oficina: "A-147", ramo: "MAT070" },
-      { nombre: "Nicolé Geyssel", horario: "Jueves 09:40 a 10:50 (Bloques 3-4)", email: "nicole.geyssel@usm.cl", oficina: "A-162", ramo: "MAT070" },
-      { nombre: "Pablo González", horario: "Viernes 08:15 a 09:25 (Bloques 1-2)", email: "pablo.gonzalezl@usm.cl", oficina: "A-157", ramo: "MAT070" },
-      { nombre: "Patricio Quiroz", horario: "Martes 09:40 a 10:50 (Bloques 3-4)", email: "patricio.quiroz@usm.cl", oficina: "A-075", ramo: "MAT070" },
-      { nombre: "Roberto Ruggiero", horario: "Jueves 09:40 a 10:50 (Bloques 3-4)", email: "roberto.ruggiero@usm.cl", oficina: "A-157", ramo: "MAT070" },
-      { nombre: "Rodrigo Lecaros", horario: "Lunes 09:40 a 12:15 (Bloques 3-6)", email: "rodrigo.lecaros@usm.cl", oficina: "A-063", ramo: "MAT070" },
-      { nombre: "Sergio López", horario: "Miércoles 11:05 a 12:15 (Bloques 5-6)", email: "sergio.lopezr@usm.cl", oficina: "A-170", ramo: "MAT070" }
+    const defaultProfesoresConsulta = [
+      { nombre: "Alejandra Orellana", horario: "Lunes 12:30 a 13:40 (Bloques 7-8)", email: "alejandra.orellanac@usm.cl", oficina: "A-157", ramo: "MAT070", sede: "San Joaquín" },
+      { nombre: "Alexis Fuentes", horario: "Miércoles 11:05 a 12:15 (Bloques 5-6)", email: "alexis.fuentesp@usm.cl", oficina: "A-169", ramo: "MAT070", sede: "San Joaquín" },
+      { nombre: "Álvaro Macías", horario: "Martes 09:40 a 10:50 (Bloques 3-4)", email: "alvaro.macias@usm.cl", oficina: "A-157", ramo: "MAT070", sede: "San Joaquín" },
+      { nombre: "Angélica Torres", horario: "Miércoles 14:40 a 15:50 (Bloques 9-10)", email: "angelica.torresb@usm.cl", oficina: "A-165", ramo: "MAT070", sede: "San Joaquín" },
+      { nombre: "Benjamín Vera", horario: "Jueves 11:05 a 12:15 (Bloques 5-6)", email: "benjamin.verav@usm.cl", oficina: "A-157", ramo: "MAT070", sede: "San Joaquín" },
+      { nombre: "Carlos Finat", horario: "Solicitar atención por correo", email: "carlos.finat@usm.cl", oficina: "A-157", ramo: "MAT070", sede: "San Joaquín" },
+      { nombre: "Claudio Henríquez", horario: "Lunes 11:05 a 12:15 (Bloques 5-6)", email: "claudio.henriquezt@usm.cl", oficina: "A-157", ramo: "MAT070", sede: "San Joaquín" },
+      { nombre: "Cristian Hernández", horario: "Martes 09:40 a 10:50 (Bloques 3-4)", email: "cristian.hernandezpe@usm.cl", oficina: "A-157", ramo: "MAT070", sede: "San Joaquín" },
+      { nombre: "Daniel Vidal", horario: "Viernes 09:40 a 10:50 (Bloques 3-4)", email: "daniel.vidalf@usm.cl", oficina: "A-157", ramo: "MAT070", sede: "San Joaquín" },
+      { nombre: "Eduardo Hirsh", horario: "Viernes 09:40 a 10:50 (Bloques 3-4)", email: "eduardo.hirsh@usm.cl", oficina: "A-157", ramo: "MAT070", sede: "San Joaquín" },
+      { nombre: "Enrique Otárola", horario: "Martes 14:40 a 15:50 (Bloques 9-10)", email: "enrique.otarola@usm.cl", oficina: "A-148", ramo: "MAT070", sede: "San Joaquín" },
+      { nombre: "Erwin Hernández", horario: "L-M-Mi-J 08:15 a 08:50 (Bloque 1)", email: "erwin.hernandez@usm.cl", oficina: "F-551", ramo: "MAT070", sede: "San Joaquín" },
+      { nombre: "Estefanía Bravo", horario: "Martes 09:40 a 10:50 (Bloques 3-4)", email: "estefania.bravo@usm.cl", oficina: "A-163", ramo: "MAT070", sede: "San Joaquín" },
+      { nombre: "Felipe Asbún", horario: "Martes 16:05 a 17:15 (Bloques 11-12)", email: "felipe.asbun@usm.cl", oficina: "A-157", ramo: "MAT070", sede: "San Joaquín" },
+      { nombre: "Felipe Rivera", horario: "Martes 11:40 a 12:15 (Bloque 6)", email: "felipe.riverame@usm.cl", oficina: "A-157", ramo: "MAT070", sede: "San Joaquín" },
+      { nombre: "Fernanda Cares", horario: "Viernes 09:40 a 10:50 (Bloques 3-4)", email: "fernanda.cares@usm.cl", oficina: "A-157", ramo: "MAT070", sede: "San Joaquín" },
+      { nombre: "Fernanda Torres", horario: "Viernes 14:40 a 15:50 (Bloques 9-10)", email: "fernanda.torrest@usm.cl", oficina: "A-157", ramo: "MAT070", sede: "San Joaquín" },
+      { nombre: "Gonzalo Contador", horario: "Solicitar por correo (practicasj.icmat@usm.cl)", email: "gonzalo.contador@usm.cl", oficina: "A-159", ramo: "MAT070", sede: "San Joaquín" },
+      { nombre: "Gredy Salmerón", horario: "Martes 11:05 a 12:15 (Bloques 5-6)", email: "gredy.salmeron@usm.cl", oficina: "A-166", ramo: "MAT070", sede: "San Joaquín" },
+      { nombre: "Igsyl Domínguez", horario: "Lunes 11:05 a 12:15 (Bloques 5-6)", email: "igsyl.dominguez@usm.cl", oficina: "A-164", ramo: "MAT070", sede: "San Joaquín" },
+      { nombre: "Isabel Flores", horario: "Lunes 12:30 a 13:05 (Bloque 7)", email: "isabel.flores@usm.cl", oficina: "A-150", ramo: "MAT070", sede: "San Joaquín" },
+      { nombre: "Isabel Martínez", horario: "Martes 11:05 a 12:15 (Bloques 5-6)", email: "isabel.martineza@usm.cl", oficina: "A-157", ramo: "MAT070", sede: "San Joaquín" },
+      { nombre: "Johan Van Der Molen", horario: "Miércoles 17:00 a 18:00", email: "johan.vandermolen@usm.cl", oficina: "A-159", ramo: "MAT070", sede: "San Joaquín" },
+      { nombre: "José Rosales", horario: "Lunes 16:05 a 17:15 (Bloques 11-12)", email: "jose.rosales.s@usach.cl", oficina: "A-157", ramo: "MAT070", sede: "San Joaquín" },
+      { nombre: "José Yáñez", horario: "Miércoles y Viernes 14:40 a 15:50", email: "jose.yaneze@usm.cl", oficina: "A-160", ramo: "MAT070", sede: "San Joaquín" },
+      { nombre: "Juan Bahamondes", horario: "Martes y Jueves 14:40 a 15:50", email: "juan.bahamondes@usm.cl", oficina: "A-152", ramo: "MAT070", sede: "San Joaquín" },
+      { nombre: "Juan Muñoz", horario: "Viernes 11:05 a 12:15 (Bloques 5-6)", email: "juan.munoz@usm.cl", oficina: "A-152", ramo: "MAT070", sede: "San Joaquín" },
+      { nombre: "Leonel Guerrero", horario: "Miércoles 11:05 a 12:15 (Bloques 5-6)", email: "leonel.guerrero@usm.cl", oficina: "A-154", ramo: "MAT070", sede: "San Joaquín" },
+      { nombre: "Leonelo Iturriaga", horario: "Martes 16:05 a 17:15 (Bloque 11-12)", email: "leonelo.iturriaga@usm.cl", oficina: "A-151", ramo: "MAT070", sede: "San Joaquín" },
+      { nombre: "Luis Briceño", horario: "Martes y Jueves 14:40 a 15:50", email: "luis.briceno@usm.cl", oficina: "A-147", ramo: "MAT070", sede: "San Joaquín" },
+      { nombre: "Nicolé Geyssel", horario: "Jueves 09:40 a 10:50 (Bloques 3-4)", email: "nicole.geyssel@usm.cl", oficina: "A-162", ramo: "MAT070", sede: "San Joaquín" },
+      { nombre: "Pablo González", horario: "Viernes 08:15 a 09:25 (Bloques 1-2)", email: "pablo.gonzalezl@usm.cl", oficina: "A-157", ramo: "MAT070", sede: "San Joaquín" },
+      { nombre: "Patricio Quiroz", horario: "Martes 09:40 a 10:50 (Bloques 3-4)", email: "patricio.quiroz@usm.cl", oficina: "A-075", ramo: "MAT070", sede: "San Joaquín" },
+      { nombre: "Roberto Ruggiero", horario: "Jueves 09:40 a 10:50 (Bloques 3-4)", email: "roberto.ruggiero@usm.cl", oficina: "A-157", ramo: "MAT070", sede: "San Joaquín" },
+      { nombre: "Rodrigo Lecaros", horario: "Lunes 09:40 a 12:15 (Bloques 3-6)", email: "rodrigo.lecaros@usm.cl", oficina: "A-063", ramo: "MAT070", sede: "San Joaquín" },
+      { nombre: "Sergio López", horario: "Miércoles 11:05 a 12:15 (Bloques 5-6)", email: "sergio.lopezr@usm.cl", oficina: "A-170", ramo: "MAT070", sede: "San Joaquín" }
     ];
 
     const monthNames = [
@@ -1670,9 +1696,334 @@
       "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
     ];
 
+    const CATALOG_CACHE_KEY = 'rumbo_catalog_cache_v1';
+    const CATALOG_CACHE_TTL_MS = 12 * 60 * 60 * 1000;
+    const CONSULTATIONS_CACHE_KEY = 'rumbo_consultations_cache_v1';
+    const CONSULTATIONS_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+
     let firestoreEmpty = false;
+    let catalogUnsub = null;
+    let catalogSemestersUnsub = null;
+    let consultationsUnsub = null;
+    let catalogFetchInFlight = null;
+    let consultationsFetchInFlight = null;
+    let consultationsHydrated = false;
+    let adminCatalogSemester = null;
+    let adminCourseEditorCtx = null;
+    let lastFetchedUserSnap = null;
     let adminBuilderGroups = [];
     let toastTimer = null;
+
+    function normalizeSearchText(str) {
+      return String(str || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function readLocalPublicCache(key, ttlMs) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object' || !Number.isFinite(Number(parsed.fetchedAt))) return null;
+        if (Date.now() - Number(parsed.fetchedAt) > ttlMs) return null;
+        return parsed.data || null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function writeLocalPublicCache(key, data) {
+      try {
+        localStorage.setItem(key, JSON.stringify({ fetchedAt: Date.now(), data }));
+      } catch (e) {}
+    }
+
+    // ============ HELPERS DE VERSIONADO Y PERIODO SEMESTRAL ============
+
+    function normalizePeriodKey(raw) {
+      const s = String(raw || '').trim().toUpperCase();
+      if (!s) return '';
+      const m = s.match(/^(20\d{2})[\s\-_\/]*(1|2|V)$/);
+      if (m) return `${m[1]}-${m[2]}`;
+      return s.replace(/[^A-Z0-9_-]/g, '');
+    }
+
+    function inferSemesterPeriod(semKey, semName = '') {
+      const source = `${semKey || ''} ${semName || ''}`.toLowerCase();
+      const keyMatch = String(semKey || '').match(/^(20\d{2})[-_\s]*(1|2|v|verano)\b/i);
+      if (keyMatch) {
+        const year = Number(keyMatch[1]);
+        const rawT = keyMatch[2].toUpperCase();
+        const term = rawT.startsWith('V') ? 'V' : rawT;
+        return { year, term, periodKey: `${year}-${term}` };
+      }
+
+      const yearMatch = source.match(/\b(20\d{2})\b/);
+      const year = yearMatch ? Number(yearMatch[1]) : null;
+      let term = '';
+      if (/\b(?:verano|estival|curso\s+de\s+verano)\b/i.test(source)) {
+        term = 'V';
+      } else if (/\b(?:1\s*[°ºo]?\s*(?:sem|s)?|primer(?:o)?\s+semestre|s1|i\s+semestre)\b/i.test(source) || /(?:^|[\s\-_\/])1(?:$|[\s\-_\/])/.test(String(semName || '').replace(/20\d{2}/g, ''))) {
+        term = '1';
+      } else if (/\b(?:2\s*[°ºo]?\s*(?:sem|s)?|segundo\s+semestre|s2|ii\s+semestre)\b/i.test(source) || /(?:^|[\s\-_\/])2(?:$|[\s\-_\/])/.test(String(semName || '').replace(/20\d{2}/g, ''))) {
+        term = '2';
+      }
+
+      if (year && term) return { year, term, periodKey: `${year}-${term}` };
+      if (year) return { year, term: '1', periodKey: `${year}-1` };
+      return { year: null, term: '', periodKey: String(semKey || DEFAULT_SEMESTER_KEY) };
+    }
+
+    function comparePeriodKeys(a, b) {
+      const parse = (k) => {
+        const m = String(k || '').match(/^(20\d{2})-(V|1|2)$/i);
+        if (!m) return null;
+        const order = { V: 0, '1': 1, '2': 2 };
+        return Number(m[1]) * 10 + (order[m[2].toUpperCase()] ?? 1);
+      };
+      const pa = parse(a);
+      const pb = parse(b);
+      if (pa !== null && pb !== null) return pa - pb;
+      if (pa !== null) return 1;
+      if (pb !== null) return -1;
+      return String(a || '').localeCompare(String(b || ''));
+    }
+
+    function getSemesterPeriodKey(semKey = state.currentSemester) {
+      if (!semKey) return DEFAULT_SEMESTER_KEY;
+      const sem = state.semesters?.[semKey];
+      if (sem) {
+        if (sem.periodKey && /^20\d{2}-(1|2|V)$/i.test(sem.periodKey)) {
+          return normalizePeriodKey(sem.periodKey);
+        }
+        const inferred = inferSemesterPeriod(semKey, sem.name);
+        if (inferred.periodKey) return normalizePeriodKey(inferred.periodKey);
+      }
+      return normalizePeriodKey(semKey) || String(semKey);
+    }
+
+    function getActiveSemesterYear(semKey = state.currentSemester) {
+      const sem = state.semesters?.[semKey];
+      if (sem && Number.isFinite(Number(sem.year)) && Number(sem.year) >= 2020) {
+        return Number(sem.year);
+      }
+      const inferred = inferSemesterPeriod(semKey, sem?.name || '');
+      if (inferred.year) return inferred.year;
+      if (Number.isFinite(Number(state.calYear)) && Number(state.calYear) >= 2020) {
+        return Number(state.calYear);
+      }
+      return new Date().getFullYear();
+    }
+
+    function getLatestSemesterPeriodKey() {
+      const keys = Object.keys(state.semesters || {});
+      if (keys.length === 0) return DEFAULT_SEMESTER_KEY;
+      let latest = null;
+      keys.forEach(sk => {
+        const pk = getSemesterPeriodKey(sk);
+        if (!/^20\d{2}-(1|2|V)$/i.test(pk)) return;
+        if (!latest || comparePeriodKeys(pk, latest) > 0) latest = pk;
+      });
+      return latest || getSemesterPeriodKey(state.currentSemester);
+    }
+
+    function isSemesterClosedOrPast(semKey = state.currentSemester) {
+      const sem = state.semesters?.[semKey];
+      if (!sem) return false;
+      if (sem.closed === true) return true;
+      const thisPk = getSemesterPeriodKey(semKey);
+      const latestPk = getLatestSemesterPeriodKey();
+      if (/^20\d{2}-(1|2|V)$/i.test(thisPk) && /^20\d{2}-(1|2|V)$/i.test(latestPk)) {
+        return comparePeriodKeys(thisPk, latestPk) < 0;
+      }
+      return false;
+    }
+
+    function normalizeCatalogCourseEntry(raw, fallbackDocId = '', sourceScope = 'base', semesterVersion = 1) {
+      if (!raw || typeof raw !== 'object') return null;
+      const id = String(raw.id || fallbackDocId || '').toUpperCase().trim();
+      if (!id) return null;
+      const courseKey = String(raw.courseKey || raw.docId || fallbackDocId || id).trim();
+      const previousIds = Array.isArray(raw.previousIds)
+        ? Array.from(new Set(raw.previousIds.map(x => String(x || '').toUpperCase().trim()).filter(x => x && x !== id)))
+        : [];
+      return {
+        docId: String(raw.docId || fallbackDocId || courseKey),
+        courseKey,
+        id,
+        previousIds,
+        name: String(raw.name || id).trim(),
+        sct: Number(raw.sct) || 6,
+        bg: raw.bg || 'bg-mat071',
+        hex: safeHex(raw.hex, '#2563EB'),
+        evalGroups: Array.isArray(raw.evalGroups) && raw.evalGroups.length > 0 ? raw.evalGroups : null,
+        approvalRules: normalizeApprovalRules(raw.approvalRules),
+        defaultDates: raw.defaultDates && typeof raw.defaultDates === 'object' ? raw.defaultDates : null,
+        catalogScope: sourceScope,
+        catalogVersion: Number(raw.version || semesterVersion) || 1
+      };
+    }
+
+    function normalizeApprovalRules(raw) {
+      if (!raw || typeof raw !== 'object') return null;
+      const toOptNum = (v) => {
+        if (v === '' || v === null || v === undefined) return null;
+        const n = Number(v);
+        if (!Number.isFinite(n) || n < 0 || n > 100) return null;
+        return Number(n.toFixed(2));
+      };
+      const rawFinal = toOptNum(raw.minFinalGrade);
+      const minFinalGrade = rawFinal !== null ? rawFinal : 55;
+      const minCertamenAvg = toOptNum(raw.minCertamenAvg);
+      const minLabAvg = toOptNum(raw.minLabAvg);
+      const exemptionGrade = toOptNum(raw.exemptionGrade);
+
+      const hasExtra = (minCertamenAvg !== null) || (minLabAvg !== null) || (exemptionGrade !== null) || (Math.abs(minFinalGrade - 55) > 1e-6);
+      if (!hasExtra) return null;
+      return {
+        minFinalGrade,
+        minCertamenAvg,
+        minLabAvg,
+        exemptionGrade
+      };
+    }
+
+    function getCourseApprovalRules(courseId, semKey = state.currentSemester) {
+      const semCourse = state.semesters[semKey]?.courses?.find(c => c.id === courseId);
+      const catCourse = state.catalog.find(c => c.id === courseId);
+      const normalized = normalizeApprovalRules(semCourse?.approvalRules || catCourse?.approvalRules);
+      return normalized || {
+        minFinalGrade: 55.0,
+        minCertamenAvg: null,
+        minLabAvg: null,
+        exemptionGrade: null
+      };
+    }
+
+    function getReadableBadgeTextColor(hex) {
+      if (!/^#[0-9A-Fa-f]{6}$/.test(String(hex || ''))) return '#FFFFFF';
+      const r = parseInt(hex.slice(1, 3), 16) / 255;
+      const g = parseInt(hex.slice(3, 5), 16) / 255;
+      const b = parseInt(hex.slice(5, 7), 16) / 255;
+      const toLin = (c) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+      const lum = 0.2126 * toLin(r) + 0.7152 * toLin(g) + 0.0722 * toLin(b);
+      return lum > 0.52 ? '#111827' : '#FFFFFF';
+    }
+
+    function getCourseDepartmentPrefix(courseId) {
+      const m = String(courseId || '').toUpperCase().trim().match(/^[A-Z]+/);
+      return m ? m[0] : 'OTRO';
+    }
+
+    function getCatalogForSemesterFrom(sourceState, semKeyOrPeriod) {
+      const baseList = Array.isArray(sourceState?.catalogBase) && sourceState.catalogBase.length > 0
+        ? sourceState.catalogBase
+        : initialCatalogData;
+
+      const isKnownSem = Boolean(sourceState?.semesters?.[semKeyOrPeriod]);
+      let periodKey = '';
+      if (isKnownSem) {
+        const sem = sourceState.semesters[semKeyOrPeriod];
+        periodKey = normalizePeriodKey(sem.periodKey || inferSemesterPeriod(semKeyOrPeriod, sem.name).periodKey);
+      } else {
+        periodKey = normalizePeriodKey(semKeyOrPeriod);
+      }
+
+      const byCourseKey = new Map();
+      baseList.forEach(raw => {
+        const entry = normalizeCatalogCourseEntry(raw, raw.docId || raw.courseKey || raw.id, 'base', raw.catalogVersion || 1);
+        if (entry) byCourseKey.set(entry.courseKey, entry);
+      });
+
+      const semSnap = periodKey ? sourceState?.catalogBySemester?.[periodKey] : null;
+      if (semSnap && semSnap.courses) {
+        const semVer = Number(semSnap.version) || 1;
+        const semCoursesArr = Array.isArray(semSnap.courses)
+          ? semSnap.courses
+          : Object.entries(semSnap.courses).map(([k, v]) => ({ ...v, courseKey: v?.courseKey || k }));
+
+        semCoursesArr.forEach(raw => {
+          if (!raw) return;
+          if (raw.deleted === true) {
+            const delKey = String(raw.courseKey || raw.id || '').trim();
+            if (delKey) byCourseKey.delete(delKey);
+            return;
+          }
+          const entry = normalizeCatalogCourseEntry(raw, raw.courseKey || raw.docId || raw.id, 'semester', semVer);
+          if (!entry) return;
+          // Si ya existía en base por sigla o courseKey, sobrescribir en este periodo sin duplicar
+          let existingKey = byCourseKey.has(entry.courseKey) ? entry.courseKey : null;
+          if (!existingKey) {
+            for (const [k, existing] of byCourseKey.entries()) {
+              if (existing.id === entry.id || entry.previousIds.includes(existing.id)) {
+                existingKey = k;
+                break;
+              }
+            }
+          }
+          if (existingKey && existingKey !== entry.courseKey) {
+            const prev = byCourseKey.get(existingKey);
+            entry.previousIds = Array.from(new Set([...entry.previousIds, prev.id].filter(x => x && x !== entry.id)));
+            byCourseKey.delete(existingKey);
+          }
+          byCourseKey.set(entry.courseKey, entry);
+        });
+      }
+
+      // Deduplicar por sigla final manteniendo preferencia al override semestral
+      const byId = new Map();
+      byCourseKey.forEach(entry => {
+        const prev = byId.get(entry.id);
+        if (!prev || (prev.catalogScope === 'base' && entry.catalogScope === 'semester')) {
+          byId.set(entry.id, entry);
+        }
+      });
+
+      return Array.from(byId.values()).sort((a, b) => a.id.localeCompare(b.id));
+    }
+
+    function getCatalogForSemester(semKeyOrPeriod = state.currentSemester) {
+      return getCatalogForSemesterFrom(state, semKeyOrPeriod);
+    }
+
+    function getCourseDisplayName(courseOrId, semKey = state.currentSemester) {
+      if (courseOrId && typeof courseOrId === 'object') {
+        return String(courseOrId.name || courseOrId.id || '').trim();
+      }
+      const id = String(courseOrId || '').toUpperCase().trim();
+      if (!id) return '';
+      const semCourse = state.semesters?.[semKey]?.courses?.find(c => c.id === id);
+      if (semCourse?.name) return semCourse.name;
+      const semCatCourse = getCatalogForSemester(semKey).find(c => c.id === id);
+      if (semCatCourse?.name) return semCatCourse.name;
+      const baseCourse = (state.catalogBase || []).find(c => c.id === id);
+      if (baseCourse?.name) return baseCourse.name;
+      return id;
+    }
+
+    function getConsultationsList() {
+      return Array.isArray(state.consultations) && state.consultations.length > 0
+        ? state.consultations
+        : defaultProfesoresConsulta;
+    }
+
+    function getAllKnownPeriods() {
+      const set = new Set(['2026-2', '2027-1', '2027-2']);
+      Object.keys(state.catalogBySemester || {}).forEach(pk => {
+        const norm = normalizePeriodKey(pk);
+        if (norm) set.add(norm);
+      });
+      Object.keys(state.semesters || {}).forEach(sk => {
+        const pk = getSemesterPeriodKey(sk);
+        if (pk && /^20\d{2}-(1|2|V)$/i.test(pk)) set.add(pk);
+      });
+      return Array.from(set).sort(comparePeriodKeys);
+    }
+
+    function getLatestKnownCatalogPeriod() {
+      const periods = getAllKnownPeriods().filter(pk => /^20\d{2}-(1|2|V)$/i.test(pk));
+      if (periods.length === 0) return DEFAULT_SEMESTER_KEY;
+      return periods[periods.length - 1];
+    }
 
     function escapeHtml(value) {
       return String(value ?? '')
@@ -1718,7 +2069,15 @@
         ...state,
         ...parsed,
         semesters: parsed.semesters && Object.keys(parsed.semesters).length > 0 ? parsed.semesters : state.semesters,
-        customEvents: Array.isArray(parsed.customEvents) ? parsed.customEvents : []
+        customEvents: Array.isArray(parsed.customEvents) ? parsed.customEvents : [],
+        selectedProfSede: parsed.selectedProfSede || 'ALL',
+        catalogBySemester: (parsed.catalogBySemester && typeof parsed.catalogBySemester === 'object') ? parsed.catalogBySemester : {},
+        catalogBase: Array.isArray(parsed.catalogBase) && parsed.catalogBase.length > 0
+          ? parsed.catalogBase
+          : (Array.isArray(state.catalogBase) && state.catalogBase.length > 0
+            ? state.catalogBase
+            : (Array.isArray(parsed.catalog) && parsed.catalog.length > 0 ? parsed.catalog : JSON.parse(JSON.stringify(initialCatalogData)))),
+        consultations: Array.isArray(state.consultations) ? state.consultations : []
       };
 
       if (!next.semesters[next.currentSemester]) {
@@ -1746,15 +2105,24 @@
       semKeys.forEach(sk => {
         if (!next.grades[sk]) next.grades[sk] = {};
         if (!next.dates[sk]) next.dates[sk] = {};
+
+        const sem = next.semesters[sk] || {};
+        const period = inferSemesterPeriod(sk, sem.name || '');
+        sem.periodKey = normalizePeriodKey(sem.periodKey || period.periodKey || sk);
+        if (sem.year === undefined || sem.year === null) {
+          sem.year = period.year || null;
+        }
+        sem.closed = Boolean(sem.closed);
+
+        // Asegurar identificador interno estable (courseKey) sin forzar nombres hardcodeados
+        sem.courses = (sem.courses || []).map(c => ({
+          ...c,
+          courseKey: c.courseKey || c.docId || c.id
+        }));
+        next.semesters[sk] = sem;
       });
 
-      // Unificar nombre oficial FIS111 en semestres y catálogo local
-      semKeys.forEach(sk => {
-        next.semesters[sk].courses = (next.semesters[sk].courses || []).map(c =>
-          c.id === 'FIS111' ? { ...c, name: 'Física General Mecánica' } : c
-        );
-      });
-
+      next.catalog = getCatalogForSemesterFrom(next, next.currentSemester);
       return next;
     }
 
@@ -1895,89 +2263,409 @@
       const parts = [];
       if (course && /^#[0-9A-Fa-f]{6}$/.test(course.hex || '')) {
         parts.push(`background-color: ${course.hex}`);
+        parts.push(`color: ${getReadableBadgeTextColor(course.hex)}`);
       }
       if (extraCss) parts.push(extraCss);
       return parts.length > 0 ? `style="${parts.join('; ')}"` : '';
     }
 
-    function syncCatalogToSemesters(catalogList) {
-      const byId = new Map(catalogList.map(c => [c.id, c]));
+    function migrateCourseIdInSemester(semKey, oldId, newId) {
+      if (!oldId || !newId || oldId === newId) return false;
+      if (!state.grades[semKey]) state.grades[semKey] = {};
+      if (!state.dates[semKey]) state.dates[semKey] = {};
+
+      if (state.grades[semKey][oldId]) {
+        state.grades[semKey][newId] = {
+          ...state.grades[semKey][oldId],
+          ...(state.grades[semKey][newId] || {})
+        };
+        delete state.grades[semKey][oldId];
+      }
+      if (state.dates[semKey][oldId]) {
+        state.dates[semKey][newId] = {
+          ...state.dates[semKey][oldId],
+          ...(state.dates[semKey][newId] || {})
+        };
+        delete state.dates[semKey][oldId];
+      }
+      if (Array.isArray(state.customEvents)) {
+        state.customEvents = state.customEvents.map(ev => {
+          if (ev && ev.courseId === oldId && (!ev.semesterKey || ev.semesterKey === semKey)) {
+            return { ...ev, courseId: newId };
+          }
+          return ev;
+        });
+      }
+      if (state.currentSemester === semKey && state.activeTab === oldId) {
+        state.activeTab = newId;
+      }
+      return true;
+    }
+
+    function syncCatalogToSemesters(fallbackCatalogList = null) {
+      let structuralChange = false;
       Object.keys(state.semesters).forEach(semKey => {
-        state.semesters[semKey].courses = state.semesters[semKey].courses.map(c => {
+        const sem = state.semesters[semKey];
+        if (!sem || !Array.isArray(sem.courses)) return;
+
+        const semCatalog = (Array.isArray(fallbackCatalogList) && fallbackCatalogList.length > 0 && semKey === state.currentSemester)
+          ? fallbackCatalogList
+          : getCatalogForSemester(semKey);
+        const isProtected = isSemesterClosedOrPast(semKey);
+
+        const byCourseKey = new Map();
+        const byId = new Map();
+        const byPrevId = new Map();
+        semCatalog.forEach(item => {
+          if (item.courseKey) byCourseKey.set(item.courseKey, item);
+          if (item.docId) byCourseKey.set(item.docId, item);
+          if (item.id) byId.set(item.id, item);
+          if (Array.isArray(item.previousIds)) {
+            item.previousIds.forEach(pid => byPrevId.set(String(pid).toUpperCase().trim(), item));
+          }
+        });
+
+        sem.courses = sem.courses.map(c => {
           if (c.isPersonalCourse) return c;
-          const fresh = byId.get(c.id);
+          const cKey = c.courseKey || c.docId || '';
+          const fresh = (cKey && byCourseKey.get(cKey)) || byId.get(c.id) || byPrevId.get(c.id);
           if (!fresh) return c;
+
+          const renamed = fresh.id && c.id && fresh.id !== c.id;
+          if (renamed) {
+            migrateCourseIdInSemester(semKey, c.id, fresh.id);
+            structuralChange = true;
+          }
+          if (fresh.name !== c.name || fresh.sct !== c.sct || safeHex(fresh.hex, c.hex) !== c.hex) {
+            structuralChange = true;
+          }
+
+          // Proteger ponderaciones personalizadas y semestres cerrados/pasados
+          const keepLocalEvalGroups = isProtected || c.customWeights === true || c.lockedEvalGroups === true;
+          const nextEvalGroups = keepLocalEvalGroups
+            ? c.evalGroups
+            : (Array.isArray(fresh.evalGroups) && fresh.evalGroups.length > 0 ? fresh.evalGroups : c.evalGroups);
+          const nextApprovalRules = keepLocalEvalGroups
+            ? (c.approvalRules || null)
+            : (normalizeApprovalRules(fresh.approvalRules) || null);
+
+          if (!keepLocalEvalGroups && JSON.stringify(nextEvalGroups || null) !== JSON.stringify(c.evalGroups || null)) {
+            structuralChange = true;
+          }
+          if (!keepLocalEvalGroups && JSON.stringify(nextApprovalRules || null) !== JSON.stringify(c.approvalRules || null)) {
+            structuralChange = true;
+          }
+
           return {
             ...c,
-            name: fresh.id === 'FIS111' ? 'Física General Mecánica' : fresh.name,
+            courseKey: fresh.courseKey || c.courseKey || c.docId || fresh.id,
+            id: fresh.id,
+            name: fresh.name || c.name || fresh.id,
             sct: fresh.sct,
             hex: safeHex(fresh.hex, c.hex),
             bg: fresh.bg || c.bg,
-            evalGroups: fresh.evalGroups || c.evalGroups
+            catalogSemester: keepLocalEvalGroups ? (c.catalogSemester || getSemesterPeriodKey(semKey)) : getSemesterPeriodKey(semKey),
+            catalogVersion: keepLocalEvalGroups ? (c.catalogVersion || 1) : (fresh.catalogVersion || c.catalogVersion || 1),
+            evalGroups: nextEvalGroups,
+            ...(nextApprovalRules ? { approvalRules: nextApprovalRules } : {})
           };
         });
       });
+      return structuralChange;
     }
 
-    // SINCRONIZACIÓN DE SOLO LECTURA CON CLOUD FIRESTORE (escribe solo el Admin autenticado)
-    function initFirestoreCatalog() {
-      if (!window.fs) {
-        setTimeout(initFirestoreCatalog, 300);
-        return;
+    function refreshUiAfterCatalogUpdate(changedStructure = false) {
+      state.catalog = getCatalogForSemester(state.currentSemester);
+      const syncChanged = syncCatalogToSemesters();
+      const needsFullRerender = changedStructure || syncChanged;
+
+      saveLocalCacheOnly();
+      renderSemesterSelect();
+      renderSidebar();
+
+      if (document.getElementById('catalogListContainer')) {
+        filterCatalog(document.getElementById('catalogSearchInput')?.value || '');
       }
 
-      const { collection, onSnapshot } = window.fs;
-      const catalogRef = collection(window.db, 'catalog');
-
-      onSnapshot(
-        catalogRef,
-        (snapshot) => {
-          const mapById = new Map();
-          snapshot.forEach((d) => {
-            const data = d.data();
-            if (!data || !data.id) return;
-            const id = String(data.id).toUpperCase().trim();
-            const normalized = {
-              docId: d.id,
-              id,
-              name: id === 'FIS111' ? 'Física General Mecánica' : String(data.name || id),
-              sct: Number(data.sct) || 6,
-              bg: data.bg || 'bg-mat071',
-              hex: safeHex(data.hex, '#2563EB'),
-              evalGroups: Array.isArray(data.evalGroups) && data.evalGroups.length > 0 ? data.evalGroups : null
-            };
-            // Deduplicar por sigla manteniendo el registro más reciente/preferente
-            mapById.set(id, normalized);
-          });
-
-          if (mapById.size > 0) {
-            firestoreEmpty = false;
-            state.catalog = Array.from(mapById.values()).sort((a, b) => a.id.localeCompare(b.id));
-            syncCatalogToSemesters(state.catalog);
-          } else {
-            firestoreEmpty = true;
-            state.catalog = JSON.parse(JSON.stringify(initialCatalogData));
-          }
-
-          saveLocalCacheOnly();
-          renderSidebar();
-          if (state.activeTab === 'admin') {
-            renderAdminPanel(document.getElementById('main-content'));
-          } else if (state.activeTab === 'dashboard') {
-            renderDashboard(document.getElementById('main-content'));
-          }
-        },
-        (error) => {
-          console.error('Error al escuchar catálogo de Firestore:', error);
-        }
+      const activeEl = document.activeElement;
+      const isTypingInCourse = activeEl && (
+        activeEl.classList?.contains('input-grade') ||
+        activeEl.classList?.contains('input-date') ||
+        activeEl.id === 'globalGradeInput'
       );
+
+      if (state.activeTab === 'admin') {
+        if (!document.getElementById('modalOverlay')?.classList.contains('open')) {
+          renderAdminPanel(document.getElementById('main-content'));
+        }
+      } else if (state.activeTab === 'dashboard' || state.activeTab === 'profs' || state.activeTab === 'library' || state.activeTab === 'calendar') {
+        rerenderCurrentView();
+      } else if (isTypingInCourse && !needsFullRerender) {
+        refreshCourseCalculations(state.activeTab);
+      } else {
+        rerenderCurrentView();
+      }
+    }
+
+    function parseCatalogBaseSnapshot(snapshot) {
+      const mapByKey = new Map();
+      snapshot.forEach((d) => {
+        const data = d.data();
+        if (!data || (!data.id && !d.id)) return;
+        const entry = normalizeCatalogCourseEntry(data, d.id, 'base', data.version || 1);
+        if (!entry) return;
+        mapByKey.set(entry.courseKey, entry);
+      });
+      if (mapByKey.size > 0) {
+        firestoreEmpty = false;
+        return Array.from(mapByKey.values()).sort((a, b) => a.id.localeCompare(b.id));
+      }
+      firestoreEmpty = true;
+      return JSON.parse(JSON.stringify(initialCatalogData));
+    }
+
+    function parseCatalogSemestersSnapshot(snapshot) {
+      const nextMap = {};
+      snapshot.forEach((d) => {
+        const data = d.data();
+        if (!data) return;
+        const periodKey = normalizePeriodKey(data.semesterId || d.id);
+        if (!periodKey) return;
+        nextMap[periodKey] = {
+          semesterId: periodKey,
+          version: Number(data.version) || 1,
+          updatedAt: data.updatedAt || null,
+          courses: data.courses || {}
+        };
+      });
+      return nextMap;
+    }
+
+    function parseConsultationsSnapshot(snapshot) {
+      const list = [];
+      snapshot.forEach((d) => {
+        const data = d.data();
+        if (!data || !data.nombre) return;
+        list.push({
+          docId: d.id,
+          nombre: String(data.nombre).trim(),
+          email: String(data.email || '').trim(),
+          horario: String(data.horario || 'Solicitar atención por correo').trim(),
+          oficina: String(data.oficina || '').trim(),
+          ramo: String(data.ramo || '').toUpperCase().trim(),
+          sede: String(data.sede || 'San Joaquín').trim()
+        });
+      });
+      list.sort((a, b) => a.nombre.localeCompare(b.nombre));
+      return list;
+    }
+
+    function detachPublicListeners() {
+      if (typeof catalogUnsub === 'function') {
+        try { catalogUnsub(); } catch (e) {}
+      }
+      catalogUnsub = null;
+      if (typeof catalogSemestersUnsub === 'function') {
+        try { catalogSemestersUnsub(); } catch (e) {}
+      }
+      catalogSemestersUnsub = null;
+      if (typeof consultationsUnsub === 'function') {
+        try { consultationsUnsub(); } catch (e) {}
+      }
+      consultationsUnsub = null;
+    }
+
+    function startAdminCatalogListeners() {
+      if (!window.fs || !window.db) return;
+      const { collection, onSnapshot } = window.fs;
+
+      if (!catalogUnsub) {
+        catalogUnsub = onSnapshot(
+          collection(window.db, 'catalog'),
+          (snapshot) => {
+            state.catalogBase = parseCatalogBaseSnapshot(snapshot);
+            writeLocalPublicCache(CATALOG_CACHE_KEY, {
+              catalogBase: state.catalogBase,
+              catalogBySemester: state.catalogBySemester || {}
+            });
+            refreshUiAfterCatalogUpdate(true);
+          },
+          (error) => {
+            console.error('Error al escuchar catálogo de Firestore:', error);
+          }
+        );
+      }
+
+      if (!catalogSemestersUnsub) {
+        catalogSemestersUnsub = onSnapshot(
+          collection(window.db, 'catalogSemesters'),
+          (snapshot) => {
+            state.catalogBySemester = parseCatalogSemestersSnapshot(snapshot);
+            writeLocalPublicCache(CATALOG_CACHE_KEY, {
+              catalogBase: state.catalogBase,
+              catalogBySemester: state.catalogBySemester || {}
+            });
+            refreshUiAfterCatalogUpdate(true);
+          },
+          (error) => {
+            console.warn('Error al escuchar catalogSemesters en Firestore:', error);
+          }
+        );
+      }
+    }
+
+    async function ensureCatalogLoaded(force = false) {
+      if (!window.fs || !window.db) {
+        setTimeout(() => ensureCatalogLoaded(force), 300);
+        return false;
+      }
+
+      if (window.isAdminUser(window.currentAdminUser)) {
+        startAdminCatalogListeners();
+        return true;
+      }
+
+      if (!force) {
+        const cached = readLocalPublicCache(CATALOG_CACHE_KEY, CATALOG_CACHE_TTL_MS);
+        if (cached && Array.isArray(cached.catalogBase) && cached.catalogBase.length > 0) {
+          state.catalogBase = cached.catalogBase;
+          if (cached.catalogBySemester && typeof cached.catalogBySemester === 'object') {
+            state.catalogBySemester = cached.catalogBySemester;
+          }
+          refreshUiAfterCatalogUpdate(false);
+          return true;
+        }
+      }
+
+      if (catalogFetchInFlight) return catalogFetchInFlight;
+
+      const { collection, getDocs } = window.fs;
+      catalogFetchInFlight = Promise.all([
+        getDocs(collection(window.db, 'catalog')),
+        getDocs(collection(window.db, 'catalogSemesters'))
+      ])
+        .then(([catSnap, semSnap]) => {
+          state.catalogBase = parseCatalogBaseSnapshot(catSnap);
+          state.catalogBySemester = parseCatalogSemestersSnapshot(semSnap);
+          writeLocalPublicCache(CATALOG_CACHE_KEY, {
+            catalogBase: state.catalogBase,
+            catalogBySemester: state.catalogBySemester
+          });
+          refreshUiAfterCatalogUpdate(true);
+          return true;
+        })
+        .catch((error) => {
+          console.error('Error al cargar catálogo de Firestore:', error);
+          return false;
+        })
+        .finally(() => {
+          catalogFetchInFlight = null;
+        });
+
+      return catalogFetchInFlight;
+    }
+
+    async function refreshCatalogFromCloud() {
+      const ok = await ensureCatalogLoaded(true);
+      showToast(ok ? 'Catálogo actualizado desde la nube' : 'No se pudo actualizar el catálogo', !ok);
+    }
+
+    async function ensureConsultationsLoaded(force = false) {
+      if (!window.fs || !window.db) return false;
+
+      if (window.isAdminUser(window.currentAdminUser)) {
+        if (!consultationsUnsub) {
+          const { collection, onSnapshot } = window.fs;
+          consultationsUnsub = onSnapshot(
+            collection(window.db, 'consultations'),
+            (snapshot) => {
+              state.consultations = parseConsultationsSnapshot(snapshot);
+              consultationsHydrated = true;
+              writeLocalPublicCache(CONSULTATIONS_CACHE_KEY, state.consultations);
+              if (state.activeTab === 'profs' || (state.activeTab === 'admin' && !document.getElementById('modalOverlay')?.classList.contains('open'))) {
+                rerenderCurrentView();
+              }
+            },
+            (error) => {
+              console.warn('Error al escuchar horarios de consulta en Firestore:', error);
+            }
+          );
+        }
+        return true;
+      }
+
+      if (!force && consultationsHydrated) return true;
+
+      if (!force) {
+        const cached = readLocalPublicCache(CONSULTATIONS_CACHE_KEY, CONSULTATIONS_CACHE_TTL_MS);
+        if (Array.isArray(cached)) {
+          const prevJson = JSON.stringify(state.consultations || []);
+          state.consultations = cached;
+          consultationsHydrated = true;
+          if (state.activeTab === 'profs' && JSON.stringify(cached) !== prevJson) {
+            renderProfs(document.getElementById('main-content'));
+          }
+          return true;
+        }
+      }
+
+      if (consultationsFetchInFlight) return consultationsFetchInFlight;
+
+      const { collection, getDocs } = window.fs;
+      consultationsFetchInFlight = getDocs(collection(window.db, 'consultations'))
+        .then((snapshot) => {
+          const list = parseConsultationsSnapshot(snapshot);
+          const prevJson = JSON.stringify(state.consultations || []);
+          state.consultations = list;
+          consultationsHydrated = true;
+          writeLocalPublicCache(CONSULTATIONS_CACHE_KEY, list);
+          if (state.activeTab === 'profs' && JSON.stringify(list) !== prevJson) {
+            renderProfs(document.getElementById('main-content'));
+          }
+          return true;
+        })
+        .catch((error) => {
+          console.warn('Error al cargar horarios de consulta en Firestore:', error);
+          return false;
+        })
+        .finally(() => {
+          consultationsFetchInFlight = null;
+        });
+
+      return consultationsFetchInFlight;
+    }
+
+    // SINCRONIZACIÓN DE SOLO LECTURA CON CLOUD FIRESTORE (caché + TTL para estudiantes; tiempo real para Admin)
+    function initFirestoreCatalog() {
+      ensureCatalogLoaded(false);
+    }
+
+    function updateAdminHeaderButtonVisibility(user = window.currentAdminUser) {
+      const btn = document.getElementById('adminHeaderBtn');
+      if (!btn) return;
+      const isAdm = window.isAdminUser(user);
+      if (isAdm) {
+        btn.style.display = '';
+        btn.textContent = '⚙️ Admin (Activo)';
+      } else if (window.currentUser && !window.guestMode) {
+        // Ocultar acceso admin para estudiantes autenticados no-admin
+        btn.style.display = 'none';
+      } else {
+        btn.style.display = '';
+        btn.textContent = '⚙️ Administrador';
+      }
     }
 
     window.onAdminAuthChange = function (user) {
       const isAdm = window.isAdminUser(user);
-      const btn = document.getElementById('adminHeaderBtn');
-      if (btn) {
-        btn.textContent = isAdm ? '⚙️ Admin (Activo)' : '⚙️ Administrador';
+      updateAdminHeaderButtonVisibility(user);
+      if (isAdm) {
+        startAdminCatalogListeners();
+        if (state.activeTab === 'admin' || state.activeTab === 'profs') {
+          ensureConsultationsLoaded(false);
+        }
+      } else {
+        detachPublicListeners();
       }
       if (state.activeTab === 'admin') {
         if (!isAdm) {
@@ -1997,7 +2685,18 @@
 
     function changeSemester(val) {
       if (!state.semesters[val]) return;
+      const prevYear = getActiveSemesterYear(state.currentSemester);
       state.currentSemester = val;
+      const nextPeriod = inferSemesterPeriod(val, state.semesters[val]?.name || '');
+      const nextYear = Number(state.semesters[val]?.year) || nextPeriod.year;
+      if (nextYear && nextYear !== prevYear) {
+        state.calYear = nextYear;
+        if (nextPeriod.term === '1') state.calMonth = 2;
+        else if (nextPeriod.term === '2') state.calMonth = 7;
+        else if (nextPeriod.term === 'V') state.calMonth = 0;
+      }
+      state.catalog = getCatalogForSemester(val);
+      syncCatalogToSemesters();
       renderSidebar();
       navigate('dashboard');
     }
@@ -2303,34 +3002,52 @@
     function calculateCourseGrade(courseId, semKey = state.currentSemester) {
       const evalGroups = getCourseGroupedEvals(courseId, semKey);
       const grades = getSemGrades(semKey)[courseId] || {};
+      const rules = getCourseApprovalRules(courseId, semKey);
+      const passThreshold = Number.isFinite(rules.minFinalGrade) ? rules.minFinalGrade : 55.0;
+      const hasCertRule = rules.minCertamenAvg !== null && Number.isFinite(rules.minCertamenAvg);
+      const hasLabRule = rules.minLabAvg !== null && Number.isFinite(rules.minLabAvg);
+      const hasExemptionRule = rules.exemptionGrade !== null && Number.isFinite(rules.exemptionGrade);
 
       let totalPossibleWeight = 0;
       let totalWeightEvaluated = 0;
       let rawAccumulated = 0;
       let totalEvaluationsCount = 0;
       let gradedEvaluationsCount = 0;
+      let totalCertamenCount = 0;
+      let totalLabCount = 0;
       const gradedCertamens = [];
+      const gradedLabs = [];
 
       evalGroups.forEach(group => {
         group.items.forEach(item => {
           totalEvaluationsCount++;
           const wFrac = Math.max(0, Number(item.weightPercent) || 0) / 100;
           totalPossibleWeight += wFrac;
+
+          const itemNameText = `${item.name || ''} ${item.shortName || ''}`;
+          const isExcludedKind = /\b(control|ctrl|quiz|tarea|laboratorio|lab|taller|proyecto|pre[- ]?certamen|post[- ]?certamen|uva)\b/i.test(itemNameText);
+          const isCertamen = !isExcludedKind && (
+            /^c\d+(_\d+)?$/i.test(item.id || '') ||
+            /\bcert[aá]men\b/i.test(item.name || '') ||
+            /\bcert[aá]menes\b/i.test(group.groupName || '')
+          );
+          const isLab = /^c?l\d+(_\d+)?$/i.test(item.id || '') ||
+            /\b(laboratorio|lab|control(?:es)?\s+de\s+laboratorio|ctrl\s*lab)\b/i.test(`${itemNameText} ${group.groupName || ''}`);
+
+          if (isCertamen) totalCertamenCount++;
+          if (isLab) totalLabCount++;
+
           const numVal = parseValidGrade(grades[item.id]);
           if (numVal !== null) {
             rawAccumulated += numVal * wFrac;
             totalWeightEvaluated += wFrac;
             gradedEvaluationsCount++;
 
-            const itemNameText = `${item.name || ''} ${item.shortName || ''}`;
-            const isExcludedKind = /\b(control|ctrl|quiz|tarea|laboratorio|lab|taller|proyecto|pre[- ]?certamen|post[- ]?certamen|uva)\b/i.test(itemNameText);
-            const isCertamen = !isExcludedKind && (
-              /^c\d+(_\d+)?$/i.test(item.id || '') ||
-              /\bcert[aá]men\b/i.test(item.name || '') ||
-              /\bcert[aá]menes\b/i.test(group.groupName || '')
-            );
             if (isCertamen) {
               gradedCertamens.push({ item, val: numVal, wFrac });
+            }
+            if (isLab) {
+              gradedLabs.push({ item, val: numVal, wFrac });
             }
           }
         });
@@ -2369,17 +3086,59 @@
       // Cierra residuales de redondeo (< 0.05%) o ramos con todas las evaluaciones ingresadas
       const weightRemaining = (isComplete || rawWeightRemaining < 5e-4) ? 0 : rawWeightRemaining;
       const finalGrade = gradedEvaluationsCount > 0 ? effectiveScore : 0;
-      const isPassed = finalGrade >= 55.0 - PASS_EPS;
+      const finalPassed = finalGrade >= passThreshold - PASS_EPS;
       const maxPossibleWithRemaining = effectiveScore + weightRemaining * 100;
       const maxGlobalGain = gradedCertamens.length > 0
         ? Math.max(0, ...gradedCertamens.map(c => (100 - c.val) * c.wFrac))
         : 0;
 
+      // Evaluar reglas adicionales opcionales por ramo
+      let certAvg = null;
+      let certPassed = true;
+      let certFailed = false;
+      if (hasCertRule) {
+        if (gradedCertamens.length > 0) {
+          const effCerts = gradedCertamens.map(c => (globalReplaced && globalReplaced.id === c.item.id) ? { ...c, val: globalVal } : c);
+          const certW = effCerts.reduce((s, c) => s + c.wFrac, 0);
+          certAvg = certW > 0
+            ? effCerts.reduce((s, c) => s + c.val * c.wFrac, 0) / certW
+            : effCerts.reduce((s, c) => s + c.val, 0) / effCerts.length;
+          certPassed = certAvg >= rules.minCertamenAvg - PASS_EPS;
+          if ((totalCertamenCount > 0 && gradedCertamens.length >= totalCertamenCount) && !certPassed) {
+            certFailed = true;
+          }
+        } else {
+          certPassed = false;
+        }
+      }
+
+      let labAvg = null;
+      let labPassed = true;
+      let labFailed = false;
+      if (hasLabRule) {
+        if (gradedLabs.length > 0) {
+          const labW = gradedLabs.reduce((s, l) => s + l.wFrac, 0);
+          labAvg = labW > 0
+            ? gradedLabs.reduce((s, l) => s + l.val * l.wFrac, 0) / labW
+            : gradedLabs.reduce((s, l) => s + l.val, 0) / gradedLabs.length;
+          labPassed = labAvg >= rules.minLabAvg - PASS_EPS;
+          if ((totalLabCount > 0 && gradedLabs.length >= totalLabCount) && !labPassed) {
+            labFailed = true;
+          }
+        } else {
+          labPassed = false;
+        }
+      }
+
+      const anyMandatoryFailed = (hasCertRule && certFailed) || (hasLabRule && labFailed);
+      const allMandatoryPassed = finalPassed && (!hasCertRule || certPassed) && (!hasLabRule || labPassed);
+      const isPassed = (hasCertRule || hasLabRule) ? allMandatoryPassed : finalPassed;
+
       let requiredScore = 0;
-      if (isPassed) {
+      if (finalPassed) {
         requiredScore = 0;
       } else if (weightRemaining > 0) {
-        requiredScore = Math.max(0, (55.0 - effectiveScore) / weightRemaining);
+        requiredScore = Math.max(0, (passThreshold - effectiveScore) / weightRemaining);
       } else {
         requiredScore = Infinity;
       }
@@ -2387,20 +3146,63 @@
       let statusText = 'Ramo en curso ⏳';
       let statusClass = 'status-inprogress';
 
-      if (isPassed) {
+      if (anyMandatoryFailed) {
+        statusText = 'Reprobado (regla del ramo) ✕';
+        statusClass = 'status-failed';
+      } else if (isPassed) {
         statusText = 'Aprobado ✓';
         statusClass = 'status-approved';
       } else if (isComplete) {
         statusText = 'Reprobado ✕';
         statusClass = 'status-failed';
-      } else if (gradedEvaluationsCount > 0 && maxPossibleWithRemaining < 55.0 - PASS_EPS) {
-        if (globalVal !== null || gradedCertamens.length === 0 || (maxPossibleWithRemaining + maxGlobalGain < 55.0 - PASS_EPS)) {
+      } else if (gradedEvaluationsCount > 0 && maxPossibleWithRemaining < passThreshold - PASS_EPS) {
+        if (globalVal !== null || gradedCertamens.length === 0 || (maxPossibleWithRemaining + maxGlobalGain < passThreshold - PASS_EPS)) {
           statusText = 'Reprobado ✕';
           statusClass = 'status-failed';
         } else {
           statusText = 'En riesgo (requiere Global) ⚠️';
           statusClass = 'status-risk';
         }
+      } else if ((hasCertRule || hasLabRule) && finalPassed && !allMandatoryPassed) {
+        statusText = 'Ramo en curso (regla pendiente) ⏳';
+        statusClass = 'status-inprogress';
+      }
+
+      const conditions = [
+        {
+          text: `Nota acumulada final ≥ ${passThreshold.toFixed(1)}`,
+          passed: finalPassed,
+          failed: !finalPassed && (isComplete || (gradedEvaluationsCount > 0 && maxPossibleWithRemaining < passThreshold - PASS_EPS && (globalVal !== null || gradedCertamens.length === 0 || (maxPossibleWithRemaining + maxGlobalGain < passThreshold - PASS_EPS)))),
+          label: finalPassed
+            ? 'Cumplida ✓'
+            : ((statusClass === 'status-failed' && !anyMandatoryFailed) ? 'No alcanzada' : (gradedEvaluationsCount === 0 ? 'Sin notas' : 'En curso ⏳'))
+        }
+      ];
+
+      if (hasCertRule) {
+        conditions.push({
+          text: `Promedio de certámenes ≥ ${rules.minCertamenAvg.toFixed(1)}${certAvg !== null ? ` (actual: ${certAvg.toFixed(1)})` : ''}`,
+          passed: certPassed,
+          failed: certFailed,
+          label: certPassed ? 'Cumplida ✓' : (certFailed ? 'No alcanzada' : (gradedCertamens.length === 0 ? 'Sin notas' : 'En curso ⏳'))
+        });
+      }
+      if (hasLabRule) {
+        conditions.push({
+          text: `Laboratorio independiente ≥ ${rules.minLabAvg.toFixed(1)}${labAvg !== null ? ` (actual: ${labAvg.toFixed(1)})` : ''}`,
+          passed: labPassed,
+          failed: labFailed,
+          label: labPassed ? 'Cumplida ✓' : (labFailed ? 'No alcanzada' : (gradedLabs.length === 0 ? 'Sin notas' : 'En curso ⏳'))
+        });
+      }
+      if (hasExemptionRule) {
+        const exempted = gradedEvaluationsCount > 0 && finalGrade >= rules.exemptionGrade - PASS_EPS;
+        conditions.push({
+          text: `Eximición opcional ≥ ${rules.exemptionGrade.toFixed(1)}`,
+          passed: exempted,
+          failed: false,
+          label: exempted ? 'Eximido ✓' : (gradedEvaluationsCount === 0 ? 'Sin notas' : 'Informativa')
+        });
       }
 
       const allItems = evalGroups.flatMap(g => g.items);
@@ -2421,18 +3223,11 @@
         reqName,
         globalVal,
         globalReplaced,
+        passThreshold,
+        approvalRules: rules,
         statusText,
         statusClass,
-        conditions: [
-          {
-            text: 'Nota acumulada final ≥ 55.0',
-            passed: isPassed,
-            failed: statusClass === 'status-failed',
-            label: isPassed
-              ? 'Cumplida ✓'
-              : (statusClass === 'status-failed' ? 'No alcanzada' : (gradedEvaluationsCount === 0 ? 'Sin notas' : 'En curso ⏳'))
-          }
-        ]
+        conditions
       };
     }
 
@@ -2461,7 +3256,7 @@
               <span class="course-badge ${escapeHtml(c.bg || 'bg-mat071')}" ${getCourseBadgeStyle(c, 'font-size: 0.8rem')}>${escapeHtml(c.id)}</span>
               <h3 style="margin-top: 0.4rem; font-size: 1.2rem;">${escapeHtml(c.name)}</h3>
               <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.2rem;">
-                Puntaje actual acumulado: ${calc.hasGrades ? formatGradeDisplay(calc.currentScore, calc.isPassed) : '0.0'} / 100.0
+                Puntaje actual acumulado: ${calc.hasGrades ? `${formatGradeDisplay(calc.currentScore, calc.isPassed)} / 100.0` : '—'}
                 ${calc.globalReplaced ? ` · Global reemplaza ${escapeHtml(calc.globalReplaced.shortName)}` : ''}
               </p>
             </div>
@@ -2552,21 +3347,25 @@
       const evalGroups = getCourseGroupedEvals(courseId);
       const globalGradeVal = getSemGrades()[courseId]?.['global'] ?? '';
 
+      const heroHex = safeHex(course.hex, '#1B4332');
+      const heroTextColor = getReadableBadgeTextColor(heroHex);
+      const heroBadgeBg = heroTextColor === '#111827' ? 'rgba(17,24,39,0.12)' : 'rgba(255,255,255,0.2)';
+
       container.innerHTML = `
-        <div class="card hero-card" style="background-color: ${safeHex(course.hex, '#1B4332')}">
+        <div class="card hero-card" style="background-color: ${heroHex}; color: ${heroTextColor};">
           <div class="hero-header">
             <div>
-              <span class="course-badge" style="background: rgba(255,255,255,0.2);">${escapeHtml(course.id)} · ${course.sct} SCT</span>
+              <span class="course-badge" style="background: ${heroBadgeBg}; color: ${heroTextColor};">${escapeHtml(course.id)} · ${course.sct} SCT</span>
               <h1 class="hero-title" style="margin-top: 0.5rem;">${escapeHtml(course.name)}</h1>
             </div>
             <button type="button" class="rules-btn" onclick="openRulesModal('${escapeHtml(courseId)}')">📖 Ver reglas</button>
           </div>
           <div class="hero-score-box">
-            <div class="hero-score" id="courseHeroScore">${calc.hasGrades ? formatGradeDisplay(calc.finalGrade, calc.isPassed) : '0.0'}</div>
+            <div class="hero-score" id="courseHeroScore">${calc.hasGrades ? formatGradeDisplay(calc.finalGrade, calc.isPassed) : '—'}</div>
             <div class="hero-max">/ 100.0</div>
           </div>
           <div id="courseHeroAccumulated">
-            Puntaje acumulado actual: <strong>${calc.hasGrades ? formatGradeDisplay(calc.currentScore, calc.isPassed) : '0.0'} pts</strong>
+            Puntaje acumulado actual: <strong>${calc.hasGrades ? `${formatGradeDisplay(calc.currentScore, calc.isPassed)} pts` : '—'}</strong>
             ${calc.globalReplaced ? ` · <em>Global (${calc.globalReplaced.newVal}) reemplaza ${escapeHtml(calc.globalReplaced.shortName)} (${calc.globalReplaced.oldVal})</em>` : ''}
           </div>
         </div>
@@ -2630,9 +3429,9 @@
       const condCard = document.getElementById('courseConditionCard');
       const globalTag = document.getElementById('globalStatusTag');
 
-      if (heroScore) heroScore.textContent = calc.hasGrades ? formatGradeDisplay(calc.finalGrade, calc.isPassed) : '0.0';
+      if (heroScore) heroScore.textContent = calc.hasGrades ? formatGradeDisplay(calc.finalGrade, calc.isPassed) : '—';
       if (heroAcc) {
-        heroAcc.innerHTML = `Puntaje acumulado actual: <strong>${calc.hasGrades ? formatGradeDisplay(calc.currentScore, calc.isPassed) : '0.0'} pts</strong>${calc.globalReplaced ? ` · <em>Global (${calc.globalReplaced.newVal}) reemplaza ${escapeHtml(calc.globalReplaced.shortName)} (${calc.globalReplaced.oldVal})</em>` : ''}`;
+        heroAcc.innerHTML = `Puntaje acumulado actual: <strong>${calc.hasGrades ? `${formatGradeDisplay(calc.currentScore, calc.isPassed)} pts` : '—'}</strong>${calc.globalReplaced ? ` · <em>Global (${calc.globalReplaced.newVal}) reemplaza ${escapeHtml(calc.globalReplaced.shortName)} (${calc.globalReplaced.oldVal})</em>` : ''}`;
       }
       if (reqCard) reqCard.innerHTML = buildRequiredCardHtml(calc);
       if (condCard) condCard.innerHTML = buildConditionsCardHtml(calc);
@@ -2740,6 +3539,7 @@
           ` : `<input type="hidden" id="simTargetType" value="${escapeHtml(defaultSource)}">`}
         </div>
         <div id="simulatorRowsContainer"></div>
+        <div class="simulator-sub" style="margin-top:0.75rem; margin-bottom:0;">Nota: las demás evaluaciones pendientes no seleccionadas se asumen en 0 para este cálculo.</div>
       `;
 
       renderSimulatorRows(courseId);
@@ -2911,8 +3711,8 @@
     // ============ CALENDARIO ============
 
     function renderCalendar(container) {
-      const year = state.calYear || 2026;
-      const month = state.calMonth !== undefined ? state.calMonth : 9;
+      const year = state.calYear || getActiveSemesterYear();
+      const month = (state.calMonth !== undefined && state.calMonth !== null) ? state.calMonth : new Date().getMonth();
 
       container.innerHTML = `
         <div class="card">
@@ -2925,6 +3725,7 @@
             </div>
             <div class="cal-nav-actions">
               <button type="button" class="cal-nav-btn" onclick="changeCalMonth(-1)">◀ Anterior</button>
+              <button type="button" class="cal-nav-btn" onclick="goToCalToday()">Hoy</button>
               <button type="button" class="cal-nav-btn" onclick="changeCalMonth(1)">Siguiente ▶</button>
               <button type="button" class="btn-primary" onclick="openAddEventModal()">+ Añadir Evento</button>
             </div>
@@ -2946,22 +3747,30 @@
       `;
     }
 
+    function goToCalToday() {
+      const now = new Date();
+      state.calYear = now.getFullYear();
+      state.calMonth = now.getMonth();
+      saveState();
+      renderCalendar(document.getElementById('main-content'));
+    }
+
     function changeCalMonth(delta) {
-      state.calMonth = (state.calMonth !== undefined ? state.calMonth : 9) + delta;
+      state.calMonth = ((state.calMonth !== undefined && state.calMonth !== null) ? state.calMonth : new Date().getMonth()) + delta;
       if (state.calMonth < 0) {
         state.calMonth = 11;
-        state.calYear = (state.calYear || 2026) - 1;
+        state.calYear = (state.calYear || getActiveSemesterYear()) - 1;
       } else if (state.calMonth > 11) {
         state.calMonth = 0;
-        state.calYear = (state.calYear || 2026) + 1;
+        state.calYear = (state.calYear || getActiveSemesterYear()) + 1;
       }
       saveState();
       renderCalendar(document.getElementById('main-content'));
     }
 
     function renderCalCells() {
-      const year = state.calYear || 2026;
-      const month = state.calMonth !== undefined ? state.calMonth : 9;
+      const year = state.calYear || getActiveSemesterYear();
+      const month = (state.calMonth !== undefined && state.calMonth !== null) ? state.calMonth : new Date().getMonth();
       const firstDay = new Date(year, month, 1);
       const startDayOfWeek = (firstDay.getDay() + 6) % 7;
       const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -3095,7 +3904,7 @@
       const modal = document.getElementById('modalOverlay');
       const body = document.getElementById('modalBody');
       const courses = state.semesters[state.currentSemester]?.courses || [];
-      const initialDate = defaultDate || `${state.calYear || 2026}-${String((state.calMonth ?? 9) + 1).padStart(2, '0')}-15`;
+      const initialDate = defaultDate || `${state.calYear || getActiveSemesterYear()}-${String(((state.calMonth !== undefined && state.calMonth !== null) ? state.calMonth : new Date().getMonth()) + 1).padStart(2, '0')}-15`;
 
       body.innerHTML = `
         <h2 style="margin-bottom: 1.25rem;">Añadir Evento o Tarea Personal</h2>
@@ -3144,32 +3953,75 @@
       showToast('Evento guardado');
     }
 
-    // ============ HORARIOS DE CONSULTA ============
+    // ============ HORARIOS DE CONSULTA (MULTI-SEDE) ============
 
     function renderProfs(container) {
+      const allProfs = getConsultationsList();
       const activeFilter = state.selectedProfFilter || 'ALL';
-      const countFor = (cat) => cat === 'ALL' ? profesoresConsulta.length : profesoresConsulta.filter(p => p.ramo === cat).length;
+      const activeSede = state.selectedProfSede || 'ALL';
+      const isAdm = window.isAdminUser(window.currentAdminUser);
+
+      const sedesPresent = Array.from(new Set([
+        ...USM_SEDES,
+        ...allProfs.map(p => p.sede || 'San Joaquín').filter(Boolean)
+      ]));
+      const countForSede = (sede) => sede === 'ALL'
+        ? allProfs.length
+        : allProfs.filter(p => (p.sede || 'San Joaquín') === sede).length;
+
+      const bySede = activeSede === 'ALL'
+        ? allProfs
+        : allProfs.filter(p => (p.sede || 'San Joaquín') === activeSede);
+
+      const courseIds = Array.from(new Set([
+        ...bySede.map(p => p.ramo).filter(Boolean),
+        ...state.catalog.map(c => c.id)
+      ])).sort((a, b) => a.localeCompare(b));
+
+      const countFor = (cat) => cat === 'ALL' ? bySede.length : bySede.filter(p => p.ramo === cat).length;
 
       container.innerHTML = `
         <div class="card">
-          <h2 style="margin-bottom: 0.3rem; font-weight: 800;">👨‍🏫 Horarios de Consulta</h2>
-          <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.2rem;">Atención de Alumnos · Actualmente solo hay profesores registrados para <strong>MAT070</strong> (${countFor('MAT070')})</p>
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.75rem; flex-wrap:wrap; margin-bottom:0.8rem;">
+            <div>
+              <h2 style="margin-bottom: 0.3rem; font-weight: 800;">👨‍🏫 Horarios de Consulta</h2>
+              <p style="color: var(--text-muted); font-size: 0.9rem;">Atención de Alumnos · Multi-sede (${allProfs.length} registros${state.consultations.length > 0 ? ' sincronizados desde Firestore' : ' base locales'})</p>
+            </div>
+            ${isAdm ? `<button type="button" class="btn-secondary" style="font-size:0.82rem; padding:0.45rem 0.85rem;" onclick="openDocumentImporterModal('admin', null, 'consultations')">📄 Importar horarios</button>` : ''}
+          </div>
+
+          <div class="filter-pills" style="margin-bottom:0.65rem;">
+            <button type="button" class="filter-pill ${activeSede === 'ALL' ? 'active' : ''}" onclick="filterProfsBySede('ALL')">Todas las sedes (${countForSede('ALL')})</button>
+            ${sedesPresent.map(sede => {
+              const cnt = countForSede(sede);
+              if (cnt === 0 && activeSede !== sede) return '';
+              return `<button type="button" class="filter-pill ${activeSede === sede ? 'active' : ''}" onclick="filterProfsBySede('${escapeHtml(sede)}')">📍 ${escapeHtml(sede)} (${cnt})</button>`;
+            }).join('')}
+          </div>
 
           <div class="filter-pills">
             <button type="button" class="filter-pill ${activeFilter === 'ALL' ? 'active' : ''}" onclick="filterProfsByCategory('ALL')">Todos (${countFor('ALL')})</button>
-            <button type="button" class="filter-pill ${activeFilter === 'MAT070' ? 'active' : ''}" onclick="filterProfsByCategory('MAT070')">MAT070 (${countFor('MAT070')})</button>
-            <button type="button" class="filter-pill ${activeFilter === 'MAT061' ? 'active' : ''}" onclick="filterProfsByCategory('MAT061')">MAT061 (${countFor('MAT061')})</button>
-            <button type="button" class="filter-pill ${activeFilter === 'MAT071' ? 'active' : ''}" onclick="filterProfsByCategory('MAT071')">MAT071 (${countFor('MAT071')})</button>
-            <button type="button" class="filter-pill ${activeFilter === 'FIS111' ? 'active' : ''}" onclick="filterProfsByCategory('FIS111')">Física (${countFor('FIS111')})</button>
-            <button type="button" class="filter-pill ${activeFilter === 'INF129' ? 'active' : ''}" onclick="filterProfsByCategory('INF129')">Programación (${countFor('INF129')})</button>
+            ${courseIds.map(cid => {
+              const cnt = countFor(cid);
+              if (cnt === 0 && activeFilter !== cid) return '';
+              return `<button type="button" class="filter-pill ${activeFilter === cid ? 'active' : ''}" onclick="filterProfsByCategory('${escapeHtml(cid)}')">${escapeHtml(cid)} (${cnt})</button>`;
+            }).join('')}
           </div>
 
-          <input type="text" class="search-bar" id="profSearchBar" placeholder="Buscar por nombre de profesor, sigla u oficina (ej. A-157)..." oninput="filterProfsList()">
+          <input type="text" class="search-bar" id="profSearchBar" placeholder="Buscar por nombre, sigla, sede, oficina, día, bloque/horario o correo..." oninput="filterProfsList()">
           <div id="profs-list">
             ${renderProfsList(getFilteredProfs())}
           </div>
         </div>
       `;
+
+      // Cargar horarios de consulta bajo demanda (sin consumir lecturas al iniciar la app)
+      ensureConsultationsLoaded(false);
+    }
+
+    function filterProfsBySede(sede) {
+      state.selectedProfSede = sede || 'ALL';
+      renderProfs(document.getElementById('main-content'));
     }
 
     function filterProfsByCategory(cat) {
@@ -3179,15 +4031,21 @@
 
     function getFilteredProfs() {
       const cat = state.selectedProfFilter || 'ALL';
-      const search = (document.getElementById('profSearchBar')?.value || '').trim().toLowerCase();
+      const sede = state.selectedProfSede || 'ALL';
+      const search = normalizeSearchText((document.getElementById('profSearchBar')?.value || '').trim());
 
-      return profesoresConsulta.filter(p => {
+      return getConsultationsList().filter(p => {
+        const pSede = p.sede || 'San Joaquín';
+        const matchesSede = (sede === 'ALL') || (pSede === sede);
         const matchesCategory = (cat === 'ALL') || (p.ramo === cat);
         const matchesSearch = !search ||
-          p.nombre.toLowerCase().includes(search) ||
-          p.oficina.toLowerCase().includes(search) ||
-          p.ramo.toLowerCase().includes(search);
-        return matchesCategory && matchesSearch;
+          normalizeSearchText(p.nombre).includes(search) ||
+          normalizeSearchText(p.oficina).includes(search) ||
+          normalizeSearchText(p.ramo).includes(search) ||
+          normalizeSearchText(pSede).includes(search) ||
+          normalizeSearchText(p.email).includes(search) ||
+          normalizeSearchText(p.horario).includes(search);
+        return matchesSede && matchesCategory && matchesSearch;
       });
     }
 
@@ -3199,8 +4057,13 @@
     function renderProfsList(list) {
       if (list.length === 0) {
         const activeCat = state.selectedProfFilter || 'ALL';
-        const msg = activeCat !== 'ALL' && !profesoresConsulta.some(p => p.ramo === activeCat)
-          ? `Aún no hay profesores registrados para ${escapeHtml(activeCat)}. Por ahora solo están cargados los profesores de MAT070.`
+        const activeSede = state.selectedProfSede || 'ALL';
+        const scopeDesc = [
+          activeCat !== 'ALL' ? activeCat : '',
+          activeSede !== 'ALL' ? `sede ${activeSede}` : ''
+        ].filter(Boolean).join(' en ');
+        const msg = scopeDesc
+          ? `Aún no hay horarios de consulta registrados para ${escapeHtml(scopeDesc)}.`
           : 'No se encontraron horarios para los criterios seleccionados.';
         return `<p style="color:var(--text-muted); text-align:center; padding:1.5rem;">${msg}</p>`;
       }
@@ -3208,14 +4071,16 @@
       return list.map(p => {
         const catCourse = state.catalog.find(c => c.id === p.ramo);
         const badgeStyle = getCourseBadgeStyle(catCourse, 'font-size:0.68rem');
+        const sedeLabel = p.sede || 'San Joaquín';
         return `
           <div class="prof-card">
             <div>
               <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
                 <span class="prof-name">${escapeHtml(p.nombre)}</span>
-                <span class="course-badge bg-mat070" ${badgeStyle}>${escapeHtml(p.ramo)}</span>
+                ${p.ramo ? `<span class="course-badge bg-mat070" ${badgeStyle}>${escapeHtml(p.ramo)}</span>` : ''}
+                <span class="course-badge" style="background:var(--surface-muted); color:var(--text-secondary); font-size:0.66rem;">📍 ${escapeHtml(sedeLabel)}</span>
               </div>
-              <div class="prof-meta" style="margin-top:0.3rem;">📧 ${escapeHtml(p.email)} | 🏢 Oficina: <strong>${escapeHtml(p.oficina)}</strong></div>
+              <div class="prof-meta" style="margin-top:0.3rem;">${p.email ? `📧 ${escapeHtml(p.email)} | ` : ''}🏢 Oficina: <strong>${escapeHtml(p.oficina || 'Por confirmar')}</strong></div>
               <div style="font-size: 0.85rem; margin-top: 0.3rem; font-weight:600;">⏰ ${escapeHtml(p.horario)}</div>
             </div>
           </div>
@@ -3225,24 +4090,45 @@
 
     // ============ CATÁLOGO DE ASIGNATURAS ============
 
+    let selectedCatalogDept = 'ALL';
+
     function openCatalogModal() {
       const modal = document.getElementById('modalOverlay');
       const body = document.getElementById('modalBody');
       const isAdm = window.isAdminUser(window.currentAdminUser);
+      selectedCatalogDept = 'ALL';
+      const depts = Array.from(new Set(state.catalog.map(c => getCourseDepartmentPrefix(c.id)))).sort((a, b) => a.localeCompare(b));
 
       body.innerHTML = `
         <h2 style="margin-bottom: 1rem;">Elegir del catálogo de asignaturas</h2>
+        <div class="filter-pills" id="catalogDeptPills" style="margin-bottom:0.65rem;">
+          <button type="button" class="filter-pill active" data-dept="ALL" onclick="filterCatalogByDept('ALL')">Todos (${state.catalog.length})</button>
+          ${depts.map(d => {
+            const cnt = state.catalog.filter(c => getCourseDepartmentPrefix(c.id) === d).length;
+            return `<button type="button" class="filter-pill" data-dept="${escapeHtml(d)}" onclick="filterCatalogByDept('${escapeHtml(d)}')">${escapeHtml(d)} (${cnt})</button>`;
+          }).join('')}
+        </div>
         <input type="text" class="search-bar" id="catalogSearchInput" placeholder="Buscar por sigla o nombre..." oninput="filterCatalog(this.value)">
-        <div id="catalogListContainer" style="overflow-y:auto; max-height: 54vh; padding-right: 0.25rem;">
+        <div id="catalogListContainer" style="overflow-y:auto; max-height: 50vh; padding-right: 0.25rem;">
           ${renderCatalogItems(state.catalog)}
         </div>
-        <div style="margin-top:1.25rem; display:flex; justify-content:${isAdm ? 'space-between' : 'flex-end'}; gap:0.65rem; flex-wrap:wrap; flex-shrink:0;">
-          ${isAdm ? `<button type="button" class="btn-primary" onclick="openDocumentImporterModal('admin')">📄 Importar desde documentos</button>` : ''}
+        <div style="margin-top:1.25rem; display:flex; justify-content:space-between; gap:0.65rem; flex-wrap:wrap; flex-shrink:0;">
+          <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+            ${isAdm ? `<button type="button" class="btn-primary" onclick="openDocumentImporterModal('admin', '${escapeHtml(getSemesterPeriodKey(state.currentSemester))}', 'course')">📄 Importar desde documentos</button>` : ''}
+            <button type="button" class="btn-secondary" onclick="refreshCatalogFromCloud()">🔄 Actualizar catálogo</button>
+          </div>
           <button type="button" class="btn-secondary" onclick="closeModal()">Cerrar</button>
         </div>
       `;
       modal.classList.add('open');
       setTimeout(() => document.getElementById('catalogSearchInput')?.focus(), 50);
+    }
+
+    function filterCatalogByDept(dept) {
+      selectedCatalogDept = dept || 'ALL';
+      const pills = document.querySelectorAll('#catalogDeptPills .filter-pill');
+      pills.forEach(p => p.classList.toggle('active', p.getAttribute('data-dept') === selectedCatalogDept));
+      filterCatalog(document.getElementById('catalogSearchInput')?.value || '');
     }
 
     function renderCatalogItems(list) {
@@ -3269,24 +4155,53 @@
     }
 
     function filterCatalog(query) {
-      const q = String(query || '').trim().toLowerCase();
-      const filtered = state.catalog.filter(c =>
-        c.id.toLowerCase().includes(q) || c.name.toLowerCase().includes(q)
-      );
+      const q = normalizeSearchText(String(query || '').trim());
+      const dept = selectedCatalogDept || 'ALL';
+      const filtered = state.catalog.filter(c => {
+        const matchesDept = dept === 'ALL' || getCourseDepartmentPrefix(c.id) === dept;
+        const matchesQuery = !q || normalizeSearchText(c.id).includes(q) || normalizeSearchText(c.name).includes(q);
+        return matchesDept && matchesQuery;
+      });
       const el = document.getElementById('catalogListContainer');
       if (el) el.innerHTML = renderCatalogItems(filtered);
     }
 
     function addCourseToCurrent(courseId) {
-      const item = state.catalog.find(c => c.id === courseId);
+      const periodKey = getSemesterPeriodKey(state.currentSemester);
+      const semCatalog = getCatalogForSemester(state.currentSemester);
+      const item = semCatalog.find(c => c.id === courseId) || state.catalog.find(c => c.id === courseId);
       if (!item) return;
 
       const currentList = state.semesters[state.currentSemester].courses;
-      if (currentList.some(c => c.id === item.id)) return;
+      if (currentList.some(c => c.id === item.id || (item.courseKey && c.courseKey === item.courseKey))) return;
 
-      currentList.push(JSON.parse(JSON.stringify(item)));
-      if (defaultDates[item.id] && !getSemDates()[item.id]) {
-        getSemDates()[item.id] = { ...defaultDates[item.id] };
+      const courseSnapshot = JSON.parse(JSON.stringify(item));
+      courseSnapshot.courseKey = item.courseKey || item.docId || item.id;
+      courseSnapshot.catalogSemester = periodKey;
+      courseSnapshot.catalogVersion = item.catalogVersion || 1;
+      if (!Array.isArray(courseSnapshot.evalGroups) || courseSnapshot.evalGroups.length === 0) {
+        courseSnapshot.evalGroups = JSON.parse(JSON.stringify(getDefaultGroupedEvals(item.id)));
+      }
+      currentList.push(courseSnapshot);
+
+      const semDates = getSemDates();
+      if (!semDates[item.id]) {
+        const semYear = getActiveSemesterYear(state.currentSemester);
+        if (item.defaultDates && typeof item.defaultDates === 'object') {
+          const validDates = {};
+          Object.entries(item.defaultDates).forEach(([evId, dStr]) => {
+            if (typeof dStr === 'string' && (!semYear || dStr.startsWith(`${semYear}-`))) {
+              validDates[evId] = dStr;
+            }
+          });
+          semDates[item.id] = validDates;
+        } else if (periodKey === '2026-2' && semYear === 2026 && defaultDates[item.id]) {
+          // Solo aplicar fechas seed de 2026 en el periodo 2026-2
+          semDates[item.id] = { ...defaultDates[item.id] };
+        } else {
+          // Semestres 2027 u otros periodos: nunca inyectar fechas de 2026
+          semDates[item.id] = {};
+        }
       }
 
       saveState();
@@ -3309,22 +4224,33 @@
             ${Object.keys(state.semesters).map(semKey => {
               const sem = state.semesters[semKey];
               const isActive = semKey === state.currentSemester;
+              const isClosedExplicit = sem.closed === true;
+              const isProtected = isSemesterClosedOrPast(semKey);
+              const periodKey = getSemesterPeriodKey(semKey);
               return `
                 <div class="card" style="background:var(--surface-subtle); border-color: ${isActive ? 'var(--usm-green)' : 'var(--border-color)'};">
                   <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap;">
                     <div>
-                      <h3>${escapeHtml(sem.name)}</h3>
+                      <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+                        <h3>${escapeHtml(sem.name)}</h3>
+                        <span class="course-badge" style="background:var(--surface-muted); color:var(--text-secondary); font-size:0.68rem;">${escapeHtml(periodKey)}</span>
+                        ${isClosedExplicit
+                          ? '<span class="course-badge" style="background:#FEE2E2; color:#991B1B; font-size:0.68rem;">🔒 Cerrado</span>'
+                          : (isProtected ? '<span class="course-badge" style="background:#FEF3C7; color:#92400E; font-size:0.68rem;">📁 Pasado (protegido)</span>' : '')}
+                      </div>
                       ${isActive ? '<span style="font-size:0.75rem; font-weight:700; color:var(--usm-green-text);">Semestre activo</span>' : ''}
+                      ${isProtected ? '<div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.2rem;">Ponderaciones protegidas ante sincronizaciones del catálogo global.</div>' : ''}
                     </div>
                     <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
                       ${!isActive ? `<button type="button" class="btn-primary" style="font-size:0.8rem; padding:0.4rem 0.8rem;" onclick="changeSemester('${escapeHtml(semKey)}')">Activar</button>` : ''}
+                      <button type="button" class="btn-secondary" style="font-size:0.8rem; padding:0.4rem 0.8rem;" onclick="toggleSemesterClosed('${escapeHtml(semKey)}')">${isClosedExplicit ? '🔓 Reabrir' : '🔒 Cerrar'}</button>
                       <button type="button" class="btn-danger" style="font-size:0.8rem; padding:0.4rem 0.8rem;" onclick="confirmDeleteSemester('${escapeHtml(semKey)}')">🗑️ Borrar Semestre</button>
                     </div>
                   </div>
                   <div style="margin-top:1rem;">
                     ${sem.courses.length > 0 ? sem.courses.map(c => `
                       <div style="display:flex; justify-content:space-between; align-items:center; padding:0.55rem 0; border-bottom:1px solid var(--border-color); gap:0.5rem;">
-                        <span><strong>${escapeHtml(c.id)}</strong> - ${escapeHtml(c.name)} (${c.sct} SCT)</span>
+                        <span><strong>${escapeHtml(c.id)}</strong> - ${escapeHtml(c.name)} (${c.sct} SCT)${c.customWeights ? ' · <em style="font-size:0.75rem; color:var(--text-muted);">Ponderación personalizada</em>' : ''}</span>
                         <button type="button" title="Quitar ramo del semestre" aria-label="Quitar ramo" style="background:none; border:none; cursor:pointer; font-size:1rem;" onclick="removeCourseFromSem('${escapeHtml(semKey)}', '${escapeHtml(c.id)}')">🗑️</button>
                       </div>
                     `).join('') : '<p style="color:var(--text-muted); font-size:0.85rem;">Sin asignaturas en este semestre.</p>'}
@@ -3335,6 +4261,15 @@
           </div>
         </div>
       `;
+    }
+
+    function toggleSemesterClosed(semKey) {
+      const sem = state.semesters[semKey];
+      if (!sem) return;
+      sem.closed = !sem.closed;
+      saveState();
+      renderLibrary(document.getElementById('main-content'));
+      showToast(sem.closed ? `Semestre "${sem.name}" cerrado (ponderaciones bloqueadas)` : `Semestre "${sem.name}" reabierto`);
     }
 
     function openCreateSemesterModal() {
@@ -3373,10 +4308,25 @@
       }
 
       const key = `sem_${Date.now()}`;
-      state.semesters[key] = { name, courses: [] };
+      const period = inferSemesterPeriod(key, name);
+      state.semesters[key] = {
+        name,
+        periodKey: normalizePeriodKey(period.periodKey || key),
+        year: period.year || null,
+        closed: false,
+        courses: []
+      };
       state.grades[key] = {};
       state.dates[key] = {};
       state.currentSemester = key;
+
+      if (period.year) {
+        state.calYear = period.year;
+        if (period.term === '1') state.calMonth = 2;
+        else if (period.term === '2') state.calMonth = 7;
+        else if (period.term === 'V') state.calMonth = 0;
+      }
+      state.catalog = getCatalogForSemester(key);
 
       saveState();
       closeModal();
@@ -3424,6 +4374,70 @@
 
     // ============ PANEL ADMINISTRADOR + CONSTRUCTOR DE EVALUACIONES ============
 
+    function getAdminCatalogPeriod() {
+      const known = getAllKnownPeriods();
+      if (!adminCatalogSemester || !normalizePeriodKey(adminCatalogSemester)) {
+        adminCatalogSemester = getSemesterPeriodKey(state.currentSemester) || DEFAULT_SEMESTER_KEY;
+      }
+      if (!known.includes(adminCatalogSemester)) {
+        adminCatalogSemester = normalizePeriodKey(adminCatalogSemester);
+      }
+      return adminCatalogSemester;
+    }
+
+    function changeAdminCatalogPeriod(periodKey) {
+      adminCatalogSemester = normalizePeriodKey(periodKey) || DEFAULT_SEMESTER_KEY;
+      renderAdminPanel(document.getElementById('main-content'));
+    }
+
+    function openAddAdminPeriodModal() {
+      const modal = document.getElementById('modalOverlay');
+      const body = document.getElementById('modalBody');
+      body.innerHTML = `
+        <h2 style="margin-bottom:0.75rem;">Nuevo Periodo de Catálogo</h2>
+        <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:1rem;">Crea una versión independiente del catálogo para un semestre específico (ej. <code>2027-1</code>, <code>2027-2</code> o <code>2027-V</code>).</p>
+        <div class="form-group">
+          <label class="form-label" for="newAdminPeriodInput">Código de periodo</label>
+          <input type="text" class="form-input" id="newAdminPeriodInput" placeholder="2027-1">
+        </div>
+        <div id="newAdminPeriodErr" class="alert-box alert-error" style="display:none;">Usa formato AAAA-1, AAAA-2 o AAAA-V (ej: 2027-1).</div>
+        <div style="display:flex; justify-content:flex-end; gap:0.65rem;">
+          <button type="button" class="btn-secondary" onclick="closeModal()">Cancelar</button>
+          <button type="button" class="btn-primary" onclick="confirmAddAdminPeriod()">Seleccionar periodo</button>
+        </div>
+      `;
+      modal.classList.add('open');
+      setTimeout(() => document.getElementById('newAdminPeriodInput')?.focus(), 50);
+    }
+
+    function confirmAddAdminPeriod() {
+      const raw = normalizePeriodKey(document.getElementById('newAdminPeriodInput')?.value || '');
+      const err = document.getElementById('newAdminPeriodErr');
+      if (!/^20\d{2}-(1|2|V)$/i.test(raw)) {
+        if (err) err.style.display = 'block';
+        return;
+      }
+      adminCatalogSemester = raw;
+      if (!state.catalogBySemester[raw]) {
+        state.catalogBySemester[raw] = { semesterId: raw, version: 1, updatedAt: null, courses: {} };
+      }
+      closeModal();
+      renderAdminPanel(document.getElementById('main-content'));
+      showToast(`Editando catálogo del periodo ${raw}`);
+    }
+
+    async function sendAdminVerificationEmail() {
+      const user = window.currentAdminUser;
+      if (!user || !window.fbAuth?.sendEmailVerification) return;
+      try {
+        await window.fbAuth.sendEmailVerification(user);
+        showToast('Correo de verificación enviado. Revisa tu bandeja y vuelve a iniciar sesión.');
+      } catch (err) {
+        console.error('Error al enviar verificación:', err);
+        showToast('No se pudo enviar el correo de verificación.', true);
+      }
+    }
+
     function renderAdminPanel(container) {
       if (!window.isAdminUser(window.currentAdminUser)) {
         if (window.currentUser && !window.guestMode) {
@@ -3435,16 +4449,30 @@
       }
 
       const adminEmail = window.currentAdminUser.email || 'Administrador';
+      const emailVerified = window.currentAdminUser.emailVerified === true;
+      const targetPeriod = getAdminCatalogPeriod();
+      const knownPeriods = Array.from(new Set([...getAllKnownPeriods(), targetPeriod])).sort(comparePeriodKeys);
+      const periodCatalog = getCatalogForSemester(targetPeriod);
+      const semMeta = state.catalogBySemester?.[targetPeriod];
+      const consultationsCount = getConsultationsList().length;
+      ensureConsultationsLoaded(false);
 
       container.innerHTML = `
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; flex-wrap:wrap; margin-bottom:1.25rem;">
             <div>
               <h2 style="font-weight:800; margin-bottom:0.35rem;">⚙️ Panel de Administración Rumbo</h2>
-              <p style="color:var(--text-muted); font-size:0.9rem;">Conectado como <strong>${escapeHtml(adminEmail)}</strong> · Cambios sincronizados en Cloud Firestore.</p>
+              <p style="color:var(--text-muted); font-size:0.9rem;">Conectado como <strong>${escapeHtml(adminEmail)}</strong>${emailVerified ? ' · Correo verificado ✓' : ''} · Cambios sincronizados en Cloud Firestore.</p>
             </div>
             <button type="button" class="btn-secondary" onclick="logoutAdmin()">Cerrar sesión</button>
           </div>
+
+          ${!emailVerified ? `
+            <div class="alert-box alert-error" style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap;">
+              <span>⚠️ Tu correo administrador aún no está verificado. Las reglas de seguridad (<code>firestore.rules</code>) requieren <code>email_verified == true</code> para guardar cambios en Firestore.</span>
+              <button type="button" class="btn-secondary" style="padding:0.4rem 0.85rem; font-size:0.8rem;" onclick="sendAdminVerificationEmail()">Reenviar verificación</button>
+            </div>
+          ` : ''}
 
           ${firestoreEmpty ? `
             <div class="alert-box alert-warn" style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap;">
@@ -3453,31 +4481,49 @@
             </div>
           ` : ''}
 
-          <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-bottom:1.5rem;">
-            <button type="button" class="btn-primary" onclick="openCourseEditorModal(null)">+ Crear Ramo Globalmente</button>
-            <button type="button" class="btn-secondary" onclick="openDocumentImporterModal('admin')">📄 Importar desde documentos</button>
+          <div style="background:var(--surface-subtle); border:1px solid var(--border-color); border-radius:12px; padding:0.9rem 1rem; margin-bottom:1.25rem; display:flex; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap;">
+            <div>
+              <div style="font-weight:800; font-size:0.92rem;">Periodo de Catálogo Versionado</div>
+              <div style="font-size:0.78rem; color:var(--text-muted);">Los cambios solo afectan al periodo seleccionado y no sobrescriben semestres pasados o cerrados.${semMeta?.version ? ` · Versión v${semMeta.version}` : ''}</div>
+            </div>
+            <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+              <select class="form-select" style="width:auto; min-width:130px; padding:0.45rem 0.75rem;" onchange="changeAdminCatalogPeriod(this.value)">
+                ${knownPeriods.map(pk => `<option value="${escapeHtml(pk)}" ${pk === targetPeriod ? 'selected' : ''}>${escapeHtml(pk)}</option>`).join('')}
+              </select>
+              <button type="button" class="btn-secondary" style="padding:0.45rem 0.75rem; font-size:0.8rem;" onclick="openAddAdminPeriodModal()">+ Periodo</button>
+            </div>
           </div>
 
-          <h3 style="font-weight:800; margin-bottom:1rem;">Catálogo Global de Ramos (${state.catalog.length})</h3>
+          <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-bottom:1.5rem;">
+            <button type="button" class="btn-primary" onclick="openCourseEditorModal(null, '${escapeHtml(targetPeriod)}')">+ Crear Ramo (${escapeHtml(targetPeriod)})</button>
+            <button type="button" class="btn-secondary" onclick="openDocumentImporterModal('admin', '${escapeHtml(targetPeriod)}', 'course')">📄 Importar programa / sílabo</button>
+            <button type="button" class="btn-secondary" onclick="openDocumentImporterModal('admin', '${escapeHtml(targetPeriod)}', 'consultations')">👨‍🏫 Importar horarios multi-sede (${consultationsCount})</button>
+          </div>
+
+          <h3 style="font-weight:800; margin-bottom:1rem;">Catálogo · ${escapeHtml(targetPeriod)} (${periodCatalog.length} ramos)</h3>
           <div id="adminCatalogList">
-            ${state.catalog.map((c, idx) => {
+            ${periodCatalog.map((c, idx) => {
               const evalSummary = (c.evalGroups && c.evalGroups.length > 0)
                 ? c.evalGroups.map(g => g.groupName).join(' · ')
                 : 'Evaluaciones predeterminadas / 75%-25%';
+              const isScoped = c.catalogScope === 'semester';
               return `
                 <div class="prof-card">
                   <div>
                     <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
                       <span class="course-badge ${escapeHtml(c.bg || 'bg-mat071')}" ${getCourseBadgeStyle(c)}>${escapeHtml(c.id)}</span>
                       <span style="font-weight:700;">${escapeHtml(c.name)}</span>
+                      <span class="course-badge" style="font-size:0.65rem; background:${isScoped ? '#D1FAE5' : 'var(--surface-muted)'}; color:${isScoped ? '#065F46' : 'var(--text-secondary)'};">
+                        ${isScoped ? `Semestral ${escapeHtml(targetPeriod)} v${c.catalogVersion || 1}` : 'Base global'}
+                      </span>
                     </div>
                     <div class="prof-meta" style="margin-top:0.35rem;">
-                      ${c.sct} SCT · Color: <span style="display:inline-block; width:11px; height:11px; background:${safeHex(c.hex)}; border-radius:3px; vertical-align:middle;"></span> · ${escapeHtml(evalSummary)}
+                      ${c.sct} SCT · ID interno: <code>${escapeHtml(c.courseKey || c.id)}</code> · Color: <span style="display:inline-block; width:11px; height:11px; background:${safeHex(c.hex)}; border-radius:3px; vertical-align:middle;"></span> · ${escapeHtml(evalSummary)}
                     </div>
                   </div>
                   <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-                    <button type="button" class="btn-secondary" style="padding:0.45rem 0.85rem; font-size:0.82rem;" onclick="openCourseEditorModal(${idx})">✏️ Editar</button>
-                    <button type="button" class="btn-danger" onclick="confirmDeleteCatalogCourse(${idx})">Eliminar</button>
+                    <button type="button" class="btn-secondary" style="padding:0.45rem 0.85rem; font-size:0.82rem;" onclick="openCourseEditorModal(${idx}, '${escapeHtml(targetPeriod)}')">✏️ Editar</button>
+                    <button type="button" class="btn-danger" onclick="confirmDeleteCatalogCourse(${idx}, '${escapeHtml(targetPeriod)}')">Eliminar</button>
                   </div>
                 </div>
               `;
@@ -3497,19 +4543,35 @@
         for (const course of initialCatalogData) {
           await setDoc(doc(window.db, 'catalog', course.id), {
             ...course,
+            courseKey: course.courseKey || course.id,
+            previousIds: [],
             evalGroups: getDefaultGroupedEvals(course.id)
           });
         }
         showToast('Catálogo base subido a Firestore');
       } catch (error) {
         console.error('Error al inicializar catálogo:', error);
-        showToast('Error al subir catálogo (verifica reglas de Firestore)', true);
+        showToast('Error al subir catálogo (verifica email_verified y reglas de Firestore)', true);
       }
     }
 
-    function openCourseEditorModal(catalogIdx) {
-      const existing = catalogIdx !== null && catalogIdx !== undefined ? state.catalog[catalogIdx] : null;
+    function openCourseEditorModal(catalogIdx, targetPeriod = null) {
+      const period = normalizePeriodKey(targetPeriod || getAdminCatalogPeriod());
+      const periodCatalog = getCatalogForSemester(period);
+      const existing = catalogIdx !== null && catalogIdx !== undefined ? periodCatalog[catalogIdx] : null;
       const isEdit = Boolean(existing);
+
+      adminCourseEditorCtx = {
+        isEdit,
+        targetPeriod: period,
+        existingDocId: existing ? (existing.docId || existing.courseKey || existing.id) : null,
+        existingCourseKey: existing ? (existing.courseKey || existing.docId || existing.id) : null,
+        oldSigla: existing ? existing.id : null,
+        previousIds: existing && Array.isArray(existing.previousIds) ? [...existing.previousIds] : [],
+        approvalRules: existing?.approvalRules ? JSON.parse(JSON.stringify(existing.approvalRules)) : null,
+        defaultDates: existing?.defaultDates ? JSON.parse(JSON.stringify(existing.defaultDates)) : null,
+        bg: existing?.bg || 'bg-mat071'
+      };
 
       adminBuilderGroups = existing?.evalGroups
         ? JSON.parse(JSON.stringify(existing.evalGroups))
@@ -3535,11 +4597,12 @@
       const body = document.getElementById('modalBody');
 
       body.innerHTML = `
-        <h2 style="margin-bottom:1.1rem;">${isEdit ? `Editar Ramo ${escapeHtml(existing.id)}` : 'Crear Nuevo Ramo en el Catálogo Global'}</h2>
+        <h2 style="margin-bottom:0.4rem;">${isEdit ? `Editar Ramo ${escapeHtml(existing.id)} (${escapeHtml(period)})` : `Crear Nuevo Ramo (${escapeHtml(period)})`}</h2>
+        ${isEdit ? `<p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:0.9rem;">ID interno: <code>${escapeHtml(adminCourseEditorCtx.existingCourseKey)}</code> · Puedes editar sigla o nombre sin perder notas ni evaluaciones asociadas.</p>` : `<p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:0.9rem;">Se guardará versionado en el periodo <strong>${escapeHtml(period)}</strong>.</p>`}
         <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
           <div class="form-group" style="flex:1; min-width:130px;">
             <label class="form-label" for="newCourseSigla">Sigla Ramo</label>
-            <input type="text" class="form-input" id="newCourseSigla" value="${escapeHtml(existing?.id || '')}" placeholder="FIS120" ${isEdit ? 'readonly style="background:var(--surface-muted); color:var(--text-muted);"' : ''}>
+            <input type="text" class="form-input" id="newCourseSigla" value="${escapeHtml(existing?.id || '')}" placeholder="FIS120" style="text-transform:uppercase;">
           </div>
           <div class="form-group" style="flex:2; min-width:200px;">
             <label class="form-label" for="newCourseName">Nombre de la Asignatura</label>
@@ -3570,11 +4633,34 @@
         </div>
 
         <div id="adminEvalBuilderList" style="max-height: 34vh; overflow-y: auto; padding-right: 0.25rem;"></div>
+
+        <details style="margin-top:0.75rem; background:var(--surface-subtle); border:1px solid var(--border-color); border-radius:10px; padding:0.65rem 0.85rem;">
+          <summary style="cursor:pointer; font-size:0.84rem; font-weight:700; color:var(--usm-green-text);">Reglas de aprobación opcionales (por defecto ≥ 55.0)</summary>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.6rem; margin-top:0.65rem;">
+            <div class="form-group" style="margin:0;">
+              <label class="form-label" for="ruleMinFinal">Nota final mínima</label>
+              <input type="number" class="form-input" id="ruleMinFinal" min="0" max="100" step="0.1" value="${existing?.approvalRules?.minFinalGrade ?? 55}">
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label class="form-label" for="ruleMinCertamen">Prom. mín. certámenes (opcional)</label>
+              <input type="number" class="form-input" id="ruleMinCertamen" min="0" max="100" step="0.1" placeholder="Sin requisito" value="${existing?.approvalRules?.minCertamenAvg ?? ''}">
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label class="form-label" for="ruleMinLab">Lab. independiente mín. (opcional)</label>
+              <input type="number" class="form-input" id="ruleMinLab" min="0" max="100" step="0.1" placeholder="Sin requisito" value="${existing?.approvalRules?.minLabAvg ?? ''}">
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label class="form-label" for="ruleExemption">Nota eximición (opcional)</label>
+              <input type="number" class="form-input" id="ruleExemption" min="0" max="100" step="0.1" placeholder="Informativa" value="${existing?.approvalRules?.exemptionGrade ?? ''}">
+            </div>
+          </div>
+        </details>
+
         <div id="courseFormError" class="alert-box alert-error" style="display:none; margin-top:0.75rem;"></div>
 
         <div style="display:flex; justify-content:flex-end; gap:0.75rem; margin-top:1.25rem;">
           <button type="button" class="btn-secondary" onclick="closeModal()">Cancelar</button>
-          <button type="button" class="btn-primary" id="saveCourseBtn" onclick="saveCourseToFirestore(${isEdit ? `'${escapeHtml(existing.docId || existing.id)}'` : 'null'}, ${isEdit})">Guardar en la Nube</button>
+          <button type="button" class="btn-primary" id="saveCourseBtn" onclick="saveCourseToFirestore()">Guardar en la Nube</button>
         </div>
       `;
 
@@ -3683,7 +4769,21 @@
       renderAdminBuilderGroups();
     }
 
-    async function saveCourseToFirestore(existingDocId, isEdit) {
+    async function saveCourseToFirestore(existingDocId = null, isEditFlag = null) {
+      const ctx = adminCourseEditorCtx || {
+        isEdit: Boolean(isEditFlag),
+        targetPeriod: getAdminCatalogPeriod(),
+        existingDocId,
+        existingCourseKey: existingDocId,
+        oldSigla: null,
+        previousIds: [],
+        defaultDates: null,
+        bg: 'bg-mat071'
+      };
+      const isEdit = Boolean(ctx.isEdit);
+      const targetPeriod = normalizePeriodKey(ctx.targetPeriod || getAdminCatalogPeriod());
+      const periodCatalog = getCatalogForSemester(targetPeriod);
+
       const sigla = (document.getElementById('newCourseSigla')?.value || '').toUpperCase().trim();
       const name = (document.getElementById('newCourseName')?.value || '').trim();
       const sct = parseInt(document.getElementById('newCourseSct')?.value, 10) || 6;
@@ -3705,8 +4805,10 @@
         return;
       }
 
-      if (!isEdit && state.catalog.some(c => c.id === sigla)) {
-        errBox.textContent = `Ya existe un ramo con la sigla ${sigla} en el catálogo.`;
+      const courseKey = ctx.existingCourseKey || ctx.existingDocId || sigla;
+      const conflict = periodCatalog.find(c => c.id === sigla && c.courseKey !== courseKey);
+      if (conflict) {
+        errBox.textContent = `Ya existe otro ramo (${conflict.name}) con la sigla ${sigla} en el periodo ${targetPeriod}.`;
         errBox.style.display = 'block';
         return;
       }
@@ -3762,21 +4864,96 @@
 
       try {
         const { doc, setDoc } = window.fs;
-        const targetDocId = existingDocId || sigla;
-        await setDoc(doc(window.db, 'catalog', targetDocId), {
-          id: sigla,
-          name,
-          sct,
-          bg: 'bg-mat071',
-          hex,
-          evalGroups: cleanedGroups
+        const previousIds = Array.from(new Set([
+          ...(Array.isArray(ctx.previousIds) ? ctx.previousIds : []),
+          ...(isEdit && ctx.oldSigla && ctx.oldSigla !== sigla ? [ctx.oldSigla] : [])
+        ].map(x => String(x || '').toUpperCase().trim()).filter(x => x && x !== sigla)));
+
+        const prevSemDoc = state.catalogBySemester?.[targetPeriod] || { semesterId: targetPeriod, version: 0, courses: {} };
+        const nextSemVersion = (Number(prevSemDoc.version) || 0) + 1;
+        const nowIso = new Date().toISOString();
+
+        const approvalRules = normalizeApprovalRules({
+          minFinalGrade: document.getElementById('ruleMinFinal')?.value,
+          minCertamenAvg: document.getElementById('ruleMinCertamen')?.value,
+          minLabAvg: document.getElementById('ruleMinLab')?.value,
+          exemptionGrade: document.getElementById('ruleExemption')?.value
         });
 
+        const coursePayload = {
+          courseKey,
+          docId: ctx.existingDocId || courseKey,
+          id: sigla,
+          previousIds,
+          name,
+          sct,
+          bg: ctx.bg || 'bg-mat071',
+          hex,
+          evalGroups: cleanedGroups,
+          ...(approvalRules ? { approvalRules } : { approvalRules: null }),
+          version: nextSemVersion,
+          updatedAt: nowIso
+        };
+        if (ctx.defaultDates && typeof ctx.defaultDates === 'object') {
+          coursePayload.defaultDates = ctx.defaultDates;
+        }
+
+        // 1) Guardar versión aislada por semestre en /catalogSemesters/{targetPeriod}
+        const nextCoursesMap = {
+          ...(prevSemDoc.courses && !Array.isArray(prevSemDoc.courses) ? prevSemDoc.courses : {})
+        };
+        nextCoursesMap[courseKey] = coursePayload;
+        await setDoc(doc(window.db, 'catalogSemesters', targetPeriod), {
+          semesterId: targetPeriod,
+          version: nextSemVersion,
+          updatedAt: nowIso,
+          courses: nextCoursesMap
+        }, { merge: true });
+
+        // 2) Actualizar también el catálogo base SOLO si es un ramo nuevo o si el periodo es el más reciente
+        const isLatestPeriod = targetPeriod === getLatestKnownCatalogPeriod();
+        const existsInBase = (state.catalogBase || []).some(c => c.courseKey === courseKey || c.id === ctx.oldSigla || c.id === sigla);
+        if (!existsInBase || isLatestPeriod) {
+          const targetDocId = ctx.existingDocId || courseKey;
+          await setDoc(doc(window.db, 'catalog', targetDocId), {
+            courseKey,
+            id: sigla,
+            previousIds,
+            name,
+            sct,
+            bg: ctx.bg || 'bg-mat071',
+            hex,
+            evalGroups: cleanedGroups,
+            ...(approvalRules ? { approvalRules } : { approvalRules: null }),
+            version: nextSemVersion,
+            updatedAt: nowIso
+          }, { merge: true });
+        }
+
+        // Actualización optimista inmediata en memoria para mantener integridad de notas si cambió la sigla
+        state.catalogBySemester[targetPeriod] = {
+          semesterId: targetPeriod,
+          version: nextSemVersion,
+          updatedAt: nowIso,
+          courses: nextCoursesMap
+        };
+        if (isEdit && ctx.oldSigla && ctx.oldSigla !== sigla) {
+          Object.keys(state.semesters).forEach(sk => {
+            if (!isSemesterClosedOrPast(sk) || getSemesterPeriodKey(sk) === targetPeriod) {
+              migrateCourseIdInSemester(sk, ctx.oldSigla, sigla);
+            }
+          });
+        }
+        refreshUiAfterCatalogUpdate(true);
+
         closeModal();
-        showToast(isEdit ? `Ramo ${sigla} actualizado` : `Ramo ${sigla} publicado globalmente`);
+        showToast(isEdit ? `Ramo ${sigla} actualizado en ${targetPeriod}` : `Ramo ${sigla} publicado en ${targetPeriod}`);
       } catch (error) {
         console.error('Error al guardar en Firestore:', error);
-        errBox.textContent = 'Error al guardar en Firestore. Verifica tu sesión y las reglas de seguridad.';
+        const hint = window.currentAdminUser?.emailVerified === false
+          ? ' Tu correo aún no está verificado (email_verified).'
+          : '';
+        errBox.textContent = `Error al guardar en Firestore. Verifica tu sesión y las reglas de seguridad.${hint}`;
         errBox.style.display = 'block';
       } finally {
         btn.disabled = false;
@@ -3784,27 +4961,52 @@
       }
     }
 
-    function confirmDeleteCatalogCourse(idx) {
-      const item = state.catalog[idx];
+    function confirmDeleteCatalogCourse(idx, targetPeriod = null) {
+      const period = normalizePeriodKey(targetPeriod || getAdminCatalogPeriod());
+      const periodCatalog = getCatalogForSemester(period);
+      const item = periodCatalog[idx];
       if (!item) return;
 
       openConfirmModal(
-        'Eliminar Ramo Global',
-        `¿Seguro que deseas eliminar ${item.id} (${item.name}) del catálogo global?`,
+        'Eliminar Ramo del Catálogo',
+        `¿Seguro que deseas eliminar ${item.id} (${item.name}) del catálogo de ${period}? (Las notas ya registradas por los estudiantes no se borrarán.)`,
         async () => {
           if (!window.isAdminUser(window.currentAdminUser)) {
-            showToast('Solo el administrador autorizado puede eliminar ramos globales', true);
+            showToast('Solo el administrador autorizado puede eliminar ramos', true);
             return;
           }
           try {
-            if (item.docId && window.fs) {
-              const { doc, deleteDoc } = window.fs;
+            if (!window.fs) return;
+            const { doc, setDoc, deleteDoc } = window.fs;
+            const prevSemDoc = state.catalogBySemester?.[period];
+            const nextCoursesMap = {
+              ...(prevSemDoc?.courses && !Array.isArray(prevSemDoc.courses) ? prevSemDoc.courses : {})
+            };
+            const nowIso = new Date().toISOString();
+            const nextVer = (Number(prevSemDoc?.version) || 0) + 1;
+            const cKey = item.courseKey || item.docId || item.id;
+
+            // Marcar como eliminado solo en este periodo para no alterar semestres pasados/cerrados
+            nextCoursesMap[cKey] = {
+              courseKey: cKey,
+              id: item.id,
+              deleted: true,
+              updatedAt: nowIso
+            };
+            await setDoc(doc(window.db, 'catalogSemesters', period), {
+              semesterId: period,
+              version: nextVer,
+              updatedAt: nowIso,
+              courses: nextCoursesMap
+            }, { merge: true });
+
+            if (item.catalogScope === 'base' && item.docId && period === getLatestKnownCatalogPeriod()) {
               await deleteDoc(doc(window.db, 'catalog', item.docId));
-              showToast(`${item.id} eliminado del catálogo global`);
             }
+            showToast(`${item.id} quitado de ${period}`);
           } catch (error) {
             console.error('Error al eliminar en Firestore:', error);
-            showToast('Error al eliminar en Firestore (verifica tus permisos)', true);
+            showToast('Error al eliminar en Firestore (verifica email_verified y permisos)', true);
           }
         }
       );
@@ -3839,12 +5041,16 @@
       const modal = document.getElementById('modalOverlay');
       const body = document.getElementById('modalBody');
       const groups = getCourseGroupedEvals(courseId);
+      const rules = getCourseApprovalRules(courseId);
 
       body.innerHTML = `
         <h2 style="margin-bottom: 1rem;">Reglas de Evaluación · ${escapeHtml(courseId)}</h2>
         <p style="margin-bottom: 1rem; line-height: 1.6;">
           <strong>Nota de Presentación (NP):</strong> Calculada a partir de las ponderaciones del programa.<br>
-          <strong>Aprobación:</strong> Nota final acumulada ≥ 55.0.<br>
+          <strong>Aprobación:</strong> Nota final acumulada ≥ ${Number(rules.minFinalGrade ?? 55).toFixed(1)}.<br>
+          ${rules.minCertamenAvg !== null ? `<strong>Promedio mínimo certámenes:</strong> ≥ ${rules.minCertamenAvg.toFixed(1)}.<br>` : ''}
+          ${rules.minLabAvg !== null ? `<strong>Laboratorio independiente:</strong> ≥ ${rules.minLabAvg.toFixed(1)}.<br>` : ''}
+          ${rules.exemptionGrade !== null ? `<strong>Eximición referencial:</strong> ≥ ${rules.exemptionGrade.toFixed(1)}.<br>` : ''}
           <strong>Certamen Global:</strong> Opcional. Reemplaza el certamen ya rendido con peor nota si esta mejora tu nota final.
         </p>
         <div style="background:var(--surface-subtle); border:1px solid var(--border-color); border-radius:10px; padding:0.9rem; margin-bottom:1.2rem;">
@@ -3900,8 +5106,12 @@
     let lastTypedAuthPass = '';
     let cloudSyncTimer = null;
     let importerMode = 'personal';
+    let importerDocKind = 'course';
+    let importerTargetSemester = null;
+    let importerTargetSede = 'San Joaquín';
     let importerFiles = [];
     let importerParsedData = null;
+    let importerParsedConsultations = [];
 
     window.isAdminUser = function (user) {
       if (!user || !user.email) return false;
@@ -4039,10 +5249,19 @@
       window.cloudConflictPending = false;
       pendingRemoteSnapshot = null;
       hasPendingCloudSync = false;
-      const currentCatalog = state.catalog;
+      const currentCatalogBase = state.catalogBase;
+      const currentCatalogBySem = state.catalogBySemester;
+      const currentConsultations = state.consultations;
       const prevTab = state.activeTab;
-      state = migrateStateIfNeeded({ ...decrypted, catalog: currentCatalog });
-      syncCatalogToSemesters(state.catalog);
+      lastFetchedUserSnap = { uid: user.uid, exists: true, data };
+      state = migrateStateIfNeeded({
+        ...decrypted,
+        catalogBase: currentCatalogBase,
+        catalogBySemester: { ...(decrypted.catalogBySemester || {}), ...(currentCatalogBySem || {}) },
+        consultations: currentConsultations
+      });
+      state.catalog = getCatalogForSemester(state.currentSemester);
+      syncCatalogToSemesters();
       state.activeTab = (prevTab === 'admin' && !window.isAdminUser(user)) ? 'dashboard' : (prevTab || 'dashboard');
       saveUserStateCache(user.uid, state);
       renderSemesterSelect();
@@ -4152,6 +5371,8 @@
         calYear: state.calYear,
         calMonth: state.calMonth,
         selectedProfFilter: state.selectedProfFilter,
+        selectedProfSede: state.selectedProfSede || 'ALL',
+        catalogBySemester: state.catalogBySemester || {},
         semesters: state.semesters,
         grades: state.grades,
         dates: state.dates,
@@ -4160,26 +5381,30 @@
     }
 
     function buildFreshDefaultUserState() {
+      const realSem = getCurrentRealSemesterInfo();
+      const semCatalog = getCatalogForSemester(realSem.periodKey);
       return {
         activeTab: 'dashboard',
-        currentSemester: DEFAULT_SEMESTER_KEY,
-        calYear: 2026,
-        calMonth: 9,
+        currentSemester: realSem.periodKey,
+        calYear: realSem.year,
+        calMonth: realSem.month,
         selectedProfFilter: 'ALL',
+        selectedProfSede: 'ALL',
         semesters: {
-          '2026-2': {
-            name: '2026 - 2° Semestre',
-            courses: [
-              { id: 'MAT070', name: 'Introducción al Cálculo', sct: 6, bg: 'bg-mat070', hex: '#1B4332' },
-              { id: 'MAT061', name: 'Álgebra Lineal', sct: 6, bg: 'bg-mat061', hex: '#6B46C1' },
-              { id: 'FIS111', name: 'Física General Mecánica', sct: 6, bg: 'bg-fis111', hex: '#059669' },
-              { id: 'INF129', name: 'Introducción a la Programación', sct: 7, bg: 'bg-inf129', hex: '#D97706' }
-            ]
+          [realSem.periodKey]: {
+            name: realSem.name,
+            periodKey: realSem.periodKey,
+            year: realSem.year,
+            closed: false,
+            courses: []
           }
         },
-        catalog: JSON.parse(JSON.stringify(state.catalog || initialCatalogData)),
-        grades: { '2026-2': {} },
-        dates: { '2026-2': JSON.parse(JSON.stringify(defaultDates)) },
+        catalogBase: JSON.parse(JSON.stringify(state.catalogBase || initialCatalogData)),
+        catalogBySemester: JSON.parse(JSON.stringify(state.catalogBySemester || {})),
+        catalog: JSON.parse(JSON.stringify(semCatalog || initialCatalogData)),
+        consultations: Array.isArray(state.consultations) ? state.consultations : [],
+        grades: { [realSem.periodKey]: {} },
+        dates: { [realSem.periodKey]: {} },
         customEvents: []
       };
     }
@@ -4290,7 +5515,8 @@
       if (errBox) errBox.style.display = 'none';
       const uErr = document.getElementById('unlockErrorBox');
       if (uErr) uErr.style.display = 'none';
-      await window.onUserAuthChange(window.currentUser);
+      lastFetchedUserSnap = null;
+      await window.onUserAuthChange(window.currentUser, true);
     }
 
     document.addEventListener('visibilitychange', () => {
@@ -4347,6 +5573,7 @@
         loadRememberedEmail();
       }
       updateAccountHeaderButton();
+      updateAdminHeaderButtonVisibility();
     }
 
     // ============ INTRO DE ENTRADA OPCIÓN 2 (DIAL + ESTELA LÍQUIDA) ============
@@ -4400,13 +5627,14 @@
       playRumboIntro(true);
     };
 
-    window.onUserAuthChange = async function (user) {
+    window.onUserAuthChange = async function (user, forceFetch = false) {
       if (pendingAdminAuthCheck && user && !window.isAdminUser(user)) {
         return;
       }
       window.currentUser = user;
       if (!user) {
         stopUserCloudListener();
+        lastFetchedUserSnap = null;
         window.userCryptoKey = null;
         window.userEncSaltB64 = null;
         window.userCloudReady = false;
@@ -4423,14 +5651,25 @@
 
       window.guestMode = false;
       if (!window.fs) {
-        setTimeout(() => window.onUserAuthChange(user), 250);
+        setTimeout(() => window.onUserAuthChange(user, forceFetch), 250);
         return;
       }
 
       try {
-        const { doc, getDoc } = window.fs;
-        const userRef = doc(window.db, 'users', user.uid);
-        const snap = await getDoc(userRef);
+        let snapExists = false;
+        let snapData = null;
+        // Reutilizar snapshot en memoria cuando coincide el uid (evita getDoc duplicado al desbloquear bóveda)
+        if (!forceFetch && lastFetchedUserSnap && lastFetchedUserSnap.uid === user.uid) {
+          snapExists = lastFetchedUserSnap.exists;
+          snapData = lastFetchedUserSnap.data;
+        } else {
+          const { doc, getDoc } = window.fs;
+          const userRef = doc(window.db, 'users', user.uid);
+          const snap = await getDoc(userRef);
+          snapExists = snap.exists();
+          snapData = snapExists ? snap.data() : null;
+          lastFetchedUserSnap = { uid: user.uid, exists: snapExists, data: snapData };
+        }
 
         if (!isCryptoAvailable()) {
           const cached = loadUserStateCache(user.uid);
@@ -4444,8 +5683,8 @@
           return;
         }
 
-        if (snap.exists() && snap.data()?.encrypted) {
-          const data = snap.data();
+        if (snapExists && snapData?.encrypted) {
+          const data = snapData;
           window.userEncSaltB64 = data.salt;
           const saltBytes = new Uint8Array(b64ToBuf(data.salt));
           let key = null;
@@ -4471,9 +5710,17 @@
             window.cloudConflictPending = false;
             pendingRemoteSnapshot = null;
             hasPendingCloudSync = false;
-            const currentCatalog = state.catalog;
-            state = migrateStateIfNeeded({ ...decrypted, catalog: currentCatalog });
-            syncCatalogToSemesters(state.catalog);
+            const currentCatalogBase = state.catalogBase;
+            const currentCatalogBySem = state.catalogBySemester;
+            const currentConsultations = state.consultations;
+            state = migrateStateIfNeeded({
+              ...decrypted,
+              catalogBase: currentCatalogBase,
+              catalogBySemester: { ...(decrypted.catalogBySemester || {}), ...(currentCatalogBySem || {}) },
+              consultations: currentConsultations
+            });
+            state.catalog = getCatalogForSemester(state.currentSemester);
+            syncCatalogToSemesters();
             window.userCloudReady = true;
             saveUserStateCache(user.uid, state);
             const authErr = document.getElementById('authErrorBox');
@@ -4803,6 +6050,7 @@
         window.userCloudVersion = 0;
         window.cloudConflictPending = false;
         pendingRemoteSnapshot = null;
+        lastFetchedUserSnap = null;
         hasPendingCloudSync = false;
         cloudSyncInFlight = false;
         syncQueuedAfterFlight = false;
@@ -4824,6 +6072,182 @@
         updateAuthGateUI(false);
       } catch (e) {
         showToast('Error al cerrar sesión', true);
+      }
+    }
+
+    function exportUserBackupJson() {
+      const payload = {
+        app: 'rumbo-usm',
+        backupVersion: 1,
+        exportedAt: new Date().toISOString(),
+        data: buildSerializableUserState()
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const stamp = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `rumbo-usm-backup-${stamp}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Respaldo JSON exportado');
+    }
+
+    function validateImportedBackupData(raw) {
+      if (!raw || typeof raw !== 'object') return null;
+      const data = (raw.data && typeof raw.data === 'object') ? raw.data : raw;
+      if (!data.semesters || typeof data.semesters !== 'object' || Object.keys(data.semesters).length === 0) {
+        return null;
+      }
+      if (data.grades !== undefined && (typeof data.grades !== 'object' || data.grades === null)) return null;
+      if (data.dates !== undefined && (typeof data.dates !== 'object' || data.dates === null)) return null;
+      if (data.customEvents !== undefined && !Array.isArray(data.customEvents)) return null;
+      return data;
+    }
+
+    function importUserBackupData(raw) {
+      const data = validateImportedBackupData(raw);
+      if (!data) {
+        showToast('El archivo JSON no tiene un formato válido de Rumbo USM.', true);
+        return false;
+      }
+      const currentCatalogBase = state.catalogBase;
+      const currentCatalogBySem = state.catalogBySemester;
+      const currentConsultations = state.consultations;
+      state = migrateStateIfNeeded({
+        ...data,
+        catalogBase: currentCatalogBase,
+        catalogBySemester: { ...(data.catalogBySemester || {}), ...(currentCatalogBySem || {}) },
+        consultations: currentConsultations
+      });
+      state.catalog = getCatalogForSemester(state.currentSemester);
+      syncCatalogToSemesters();
+      saveState();
+      if (window.currentUser && window.userCloudReady && !window.guestMode) {
+        scheduleCloudUserSync(true);
+      }
+      renderSemesterSelect();
+      renderSidebar();
+      rerenderCurrentView();
+      showToast('Respaldo JSON importado correctamente');
+      return true;
+    }
+
+    function handleImportBackupFile(inputEl) {
+      const file = inputEl?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ''));
+          if (!validateImportedBackupData(parsed)) {
+            showToast('El archivo seleccionado no es un respaldo válido de Rumbo USM.', true);
+            return;
+          }
+          openConfirmModal(
+            'Importar respaldo JSON',
+            'Esto reemplazará tus semestres, notas, fechas y eventos actuales con el contenido del respaldo. ¿Deseas continuar?',
+            () => { importUserBackupData(parsed); }
+          );
+        } catch (err) {
+          showToast('No se pudo leer el archivo JSON. Verifica que no esté corrupto.', true);
+        } finally {
+          inputEl.value = '';
+        }
+      };
+      reader.onerror = () => {
+        showToast('Error al leer el archivo de respaldo.', true);
+        inputEl.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    async function submitChangePasswordAndReencrypt() {
+      const user = window.currentUser;
+      const errBox = document.getElementById('chgPassError');
+      const btn = document.getElementById('chgPassSubmitBtn');
+      if (errBox) errBox.style.display = 'none';
+
+      const currentPass = document.getElementById('chgPassCurrent')?.value || '';
+      const newPass = document.getElementById('chgPassNew')?.value || '';
+      const confirmPass = document.getElementById('chgPassConfirm')?.value || '';
+
+      const fail = (msg) => {
+        if (errBox) {
+          errBox.textContent = msg;
+          errBox.style.display = 'block';
+        }
+        return false;
+      };
+
+      if (!user || !user.email || window.guestMode) return fail('Debes iniciar sesión en la nube para cambiar la contraseña.');
+      if (!isCryptoAvailable() || !window.fbAuth?.updatePassword || !window.fbAuth?.reauthenticateWithCredential || !window.fbAuth?.EmailAuthProvider) {
+        return fail('El cambio de contraseña con recifrado requiere HTTPS/localhost y Firebase Auth activo.');
+      }
+      if (!currentPass || !newPass || !confirmPass) return fail('Completa la contraseña actual, la nueva y su confirmación.');
+      if (newPass.length < 8) return fail('La nueva contraseña debe tener al menos 8 caracteres.');
+      if (newPass !== confirmPass) return fail('Las nuevas contraseñas no coinciden.');
+      if (newPass === currentPass) return fail('La nueva contraseña debe ser diferente a la actual.');
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Recifrando...';
+      }
+
+      const prevKey = window.userCryptoKey;
+      const prevSalt = window.userEncSaltB64;
+      let reencryptedUploaded = false;
+
+      try {
+        // 1) Reautenticar con contraseña actual
+        const cred = window.fbAuth.EmailAuthProvider.credential(user.email, currentPass);
+        await window.fbAuth.reauthenticateWithCredential(user, cred);
+
+        // 2) Derivar nueva clave AES-GCM-256 con nuevo salt aleatorio y subir bóveda recifrada
+        const newSaltBytes = window.crypto.getRandomValues(new Uint8Array(16));
+        const newSaltB64 = bufToB64(newSaltBytes.buffer);
+        const newKey = await deriveUserCryptoKey(newPass, newSaltBytes);
+
+        window.userCryptoKey = newKey;
+        window.userEncSaltB64 = newSaltB64;
+        const okUpload = await syncUserStateToCloud(true);
+        if (!okUpload) {
+          window.userCryptoKey = prevKey;
+          window.userEncSaltB64 = prevSalt;
+          return fail('No se pudo subir la bóveda recifrada. No se cambió tu contraseña.');
+        }
+        reencryptedUploaded = true;
+
+        // 3) Actualizar contraseña en Firebase Auth (si falla, revertir bóveda en nube)
+        await window.fbAuth.updatePassword(user, newPass);
+        await cacheDerivedKeyLocally(user.uid, newKey);
+        closeModal();
+        showToast('Contraseña actualizada y bóveda recifrada correctamente');
+        return true;
+      } catch (err) {
+        console.error('Error al cambiar contraseña y recifrar bóveda:', err);
+        window.userCryptoKey = prevKey;
+        window.userEncSaltB64 = prevSalt;
+        if (reencryptedUploaded && prevKey && prevSalt) {
+          try { await syncUserStateToCloud(true); } catch (revertErr) { console.error('Error revirtiendo bóveda:', revertErr); }
+        }
+        const code = err?.code || '';
+        let msg = 'No se pudo cambiar la contraseña. Verifica tu contraseña actual e intenta nuevamente.';
+        if (code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
+          msg = 'La contraseña actual es incorrecta.';
+        } else if (code === 'auth/weak-password') {
+          msg = 'La nueva contraseña es demasiado débil para Firebase Auth.';
+        } else if (code === 'auth/requires-recent-login') {
+          msg = 'Vuelve a iniciar sesión e inténtalo nuevamente.';
+        }
+        return fail(msg);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Actualizar contraseña y recifrar';
+        }
       }
     }
 
@@ -4852,6 +6276,28 @@
             </div>
           </div>
         ` : ''}
+
+        <details style="margin-top:0.85rem; background:var(--surface-subtle); border:1px solid var(--border-color); border-radius:10px; padding:0.65rem 0.85rem;">
+          <summary style="cursor:pointer; font-size:0.84rem; font-weight:700; color:var(--usm-green-text);">💾 Respaldo local (Exportar / Importar JSON)</summary>
+          <p style="font-size:0.78rem; color:var(--text-muted); margin:0.45rem 0 0.65rem;">Descarga una copia descifrada de tus semestres, notas y fechas o restaura un respaldo anterior.</p>
+          <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+            <button type="button" class="btn-secondary" style="font-size:0.8rem; padding:0.4rem 0.8rem;" onclick="exportUserBackupJson()">⬇️ Exportar respaldo JSON</button>
+            <button type="button" class="btn-secondary" style="font-size:0.8rem; padding:0.4rem 0.8rem;" onclick="document.getElementById('importBackupInput')?.click()">⬆️ Importar respaldo JSON</button>
+            <input type="file" id="importBackupInput" accept=".json,application/json" style="display:none;" onchange="handleImportBackupFile(this)">
+          </div>
+        </details>
+
+        <details style="margin-top:0.65rem; background:var(--surface-subtle); border:1px solid var(--border-color); border-radius:10px; padding:0.65rem 0.85rem;">
+          <summary style="cursor:pointer; font-size:0.84rem; font-weight:700; color:var(--usm-green-text);">🔑 Cambiar contraseña y recifrar bóveda E2E</summary>
+          <div style="margin-top:0.6rem; display:grid; gap:0.5rem;">
+            <input type="password" class="form-input" id="chgPassCurrent" placeholder="Contraseña actual" autocomplete="current-password">
+            <input type="password" class="form-input" id="chgPassNew" placeholder="Nueva contraseña (mín. 8 caracteres)" autocomplete="new-password">
+            <input type="password" class="form-input" id="chgPassConfirm" placeholder="Confirmar nueva contraseña" autocomplete="new-password">
+            <div id="chgPassError" class="alert-box alert-error" style="display:none; margin:0;"></div>
+            <button type="button" class="btn-primary" id="chgPassSubmitBtn" style="font-size:0.82rem; padding:0.5rem 0.85rem;" onclick="submitChangePasswordAndReencrypt()">Actualizar contraseña y recifrar</button>
+          </div>
+        </details>
+
         <div style="display:flex; justify-content:flex-end; gap:0.65rem; flex-wrap:wrap; margin-top:1rem;">
           <button type="button" class="btn-secondary" onclick="closeModal()">Cerrar</button>
           <button type="button" class="btn-primary" onclick="manualCloudSyncFromModal()">Sincronizar ahora</button>
@@ -4861,28 +6307,66 @@
       modal.classList.add('open');
     }
 
-    // ============ IMPORTADOR AUTOMÁTICO DE RAMOS DESDE DOCUMENTOS (SOLO ADMIN) ============
+    // ============ IMPORTADOR AUTOMÁTICO DE RAMOS Y HORARIOS (SOLO ADMIN) ============
 
-    function openDocumentImporterModal(mode = 'admin') {
+    function buildConsultationDocId(c) {
+      const slug = (v) => String(v || '').toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60) || 'sin_dato';
+      const sedeSlug = slug(c.sede || 'San Joaquín');
+      const ramoSlug = slug(c.ramo || 'GENERAL').toUpperCase();
+      const identitySlug = slug(c.email || c.nombre);
+      return `${sedeSlug}__${ramoSlug}__${identitySlug}`;
+    }
+
+    function openDocumentImporterModal(mode = 'admin', targetPeriod = null, docKind = 'course') {
       if (!window.isAdminUser(window.currentAdminUser)) {
         showToast('Solo el administrador puede importar o crear ramos desde documentos.', true);
         return;
       }
       importerMode = mode;
+      importerDocKind = docKind === 'consultations' ? 'consultations' : 'course';
+      importerTargetSemester = normalizePeriodKey(targetPeriod || getAdminCatalogPeriod() || getSemesterPeriodKey(state.currentSemester)) || DEFAULT_SEMESTER_KEY;
+      importerTargetSede = state.selectedProfSede && state.selectedProfSede !== 'ALL' ? state.selectedProfSede : 'San Joaquín';
       importerFiles = [];
       importerParsedData = null;
+      importerParsedConsultations = [];
 
+      const knownPeriods = Array.from(new Set([...getAllKnownPeriods(), importerTargetSemester])).sort(comparePeriodKeys);
       const modal = document.getElementById('modalOverlay');
       const body = document.getElementById('modalBody');
       const savedKey = sessionStorage.getItem('rumbo_gemini_key') || '';
+      const isConsult = importerDocKind === 'consultations';
 
       body.innerHTML = `
-        <h2 style="margin-bottom:0.35rem;">📄 Crear Ramo desde Documentos</h2>
-        <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:1rem;">
-          Sube el <strong>Programa de Asignatura</strong>, cronograma o pauta (<code>.pdf</code>, <code>.docx</code>, <code>.txt</code>, <code>.md</code>, <code>.csv</code>). Leeré certámenes, controles, tareas, laboratorios (incluyendo control de laboratorio), ponderaciones, fechas y notas si aparecen. Al finalizar te preguntaré el <strong>nombre del ramo</strong>.
+        <h2 style="margin-bottom:0.35rem;">📄 Asistente de Importación Documental (Admin)</h2>
+        <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:0.9rem;">
+          Sube programas, cronogramas o listados de horarios de consulta (<code>.pdf</code>, <code>.docx</code>, <code>.txt</code>, <code>.md</code>, <code>.csv</code>).
         </p>
 
         <div id="importerStep1">
+          <div style="display:grid; grid-template-columns: 1.3fr 0.85fr 0.95fr; gap:0.6rem; margin-bottom:0.85rem;">
+            <div class="form-group" style="margin:0;">
+              <label class="form-label" for="impDocKindSelect">Tipo de importación</label>
+              <select class="form-select" id="impDocKindSelect" onchange="importerDocKind = this.value; document.getElementById('impExtraLabel').textContent = this.value === 'consultations' ? 'Texto adicional opcional (listado de profesores/horarios)' : 'Texto adicional opcional (tabla o texto del programa)';">
+                <option value="course" ${!isConsult ? 'selected' : ''}>📘 Programa / Ramo</option>
+                <option value="consultations" ${isConsult ? 'selected' : ''}>👨‍🏫 Horarios de Consulta</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label class="form-label" for="impTargetSemSelect">Periodo destino</label>
+              <select class="form-select" id="impTargetSemSelect" onchange="importerTargetSemester = this.value;">
+                ${knownPeriods.map(pk => `<option value="${escapeHtml(pk)}" ${pk === importerTargetSemester ? 'selected' : ''}>${escapeHtml(pk)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label class="form-label" for="impTargetSedeSelect">Sede por defecto</label>
+              <select class="form-select" id="impTargetSedeSelect" onchange="importerTargetSede = this.value;">
+                ${USM_SEDES.map(s => `<option value="${escapeHtml(s)}" ${s === importerTargetSede ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
           <div class="doc-dropzone" id="docDropzone" onclick="document.getElementById('docFileInput').click()">
             <div style="font-size:1.9rem; margin-bottom:0.35rem;">📥</div>
             <div style="font-weight:700; color:var(--usm-green-text);">Haz clic o arrastra tus archivos aquí</div>
@@ -4892,8 +6376,8 @@
           <div class="doc-file-chips" id="docFileChips"></div>
 
           <div class="form-group" style="margin-top:0.9rem;">
-            <label class="form-label" for="docExtraText">Texto adicional opcional (si quieres pegar una tabla o texto directo)</label>
-            <textarea class="form-input" id="docExtraText" rows="3" placeholder="Ej: Certamen 1: 25% (22/09/2026)&#10;Control de laboratorio 1: 10% (16/10/2026)..."></textarea>
+            <label class="form-label" id="impExtraLabel" for="docExtraText">${isConsult ? 'Texto adicional opcional (listado de profesores/horarios)' : 'Texto adicional opcional (tabla o texto del programa)'}</label>
+            <textarea class="form-input" id="docExtraText" rows="3" placeholder="${isConsult ? 'Ej: Ana Pérez | ana.perez@usm.cl | Oficina A-157 | Martes 10:00 a 11:30' : 'Ej: Certamen 1: 25% (22/09/2027)&#10;Control de laboratorio 1: 10% (16/10/2027)...'}"></textarea>
           </div>
 
           <details style="margin-bottom:1rem; background:var(--surface-subtle); border:1px solid var(--border-color); border-radius:12px; padding:0.65rem 0.85rem;">
@@ -4910,7 +6394,7 @@
 
           <div style="display:flex; justify-content:flex-end; gap:0.65rem; flex-wrap:wrap;">
             <button type="button" class="btn-secondary" onclick="closeModal()">Cancelar</button>
-            <button type="button" class="btn-primary" id="importerAnalyzeBtn" onclick="runDocumentImporter()">Leer y detectar evaluaciones</button>
+            <button type="button" class="btn-primary" id="importerAnalyzeBtn" onclick="runDocumentImporter()">Analizar documentos</button>
           </div>
         </div>
 
@@ -5033,22 +6517,125 @@
       });
     }
 
-    function normalizeSpanishDate(str, defaultYear = 2026) {
-      if (!str) return '';
-      const iso = str.match(/(\d{4})-(\d{2})-(\d{2})/);
-      if (iso) {
-        const mm = Number(iso[2]);
-        const dd = Number(iso[3]);
-        if (mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+    function isValidCalendarDate(year, month, day) {
+      const y = Number(year);
+      const m = Number(month);
+      const d = Number(day);
+      if (!Number.isInteger(y) || !Number.isInteger(m) || !Number.isInteger(d)) return false;
+      if (y < 2020 || y > 2035 || m < 1 || m > 12 || d < 1 || d > 31) return false;
+      const dt = new Date(y, m - 1, d);
+      return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+    }
+
+    function detectSyllabusYear(fullText, fallbackYear = null) {
+      const text = String(fullText || '');
+      const semHeader = text.match(/(?:semestre|periodo|per[ií]odo|a[ñn]o|calendario|cronograma|programa)[^\n]{0,30}\b(202[5-9]|203\d)\b/i);
+      if (semHeader) return Number(semHeader[1]);
+      const isoYear = text.match(/\b(202[5-9]|203\d)-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])\b/);
+      if (isoYear) return Number(isoYear[1]);
+      const slashYear = text.match(/\b\d{1,2}\/\d{1,2}\/(202[5-9]|203\d)\b/);
+      if (slashYear) return Number(slashYear[1]);
+      const anyPeriod = text.match(/\b(202[5-9]|203\d)[-\/](?:1|2|V)\b/i);
+      if (anyPeriod) return Number(anyPeriod[1]);
+      return fallbackYear || getActiveSemesterYear();
+    }
+
+    function detectSedeFromText(text, fallbackSede = 'San Joaquín') {
+      const raw = String(text || '');
+      if (/\bcasa\s+central\b|\bvalpara[ií]so\b/i.test(raw)) return 'Casa Central';
+      if (/\bsan\s+joaqu[ií]n\b/i.test(raw)) return 'San Joaquín';
+      if (/\bvitacura\b/i.test(raw)) return 'Vitacura';
+      if (/\bvi[ñn]a\s+del\s+mar\b|\bjmc\b/i.test(raw)) return 'Viña del Mar';
+      if (/\bconcepci[oó]n\b|\bjpr\b/i.test(raw)) return 'Concepción';
+      return fallbackSede || 'San Joaquín';
+    }
+
+    const SYLLABUS_IGNORED_PREFIXES = new Set([
+      'SALA', 'AULA', 'PISO', 'PAG', 'ITEM', 'TEMA', 'HORA', 'MIN', 'SEG', 'PDF', 'DOC',
+      'TIPO', 'VER', 'MOD', 'CAP', 'PAR', 'LAB', 'EDIF', 'BLQ', 'OF', 'AUD', 'TALL',
+      'SEDE', 'USM', 'UTFSM', 'SCT', 'SEM', 'ANO', 'TEL', 'EXT', 'COD', 'NUM', 'FIG',
+      'TAB', 'SEC', 'UNI', 'DIA', 'MES', 'BOX', 'ZOOM', 'MEET', 'MAIL', 'HTTP', 'WWW'
+    ]);
+
+    function extractRoomFromLine(line, detectedSigla = '') {
+      const raw = String(line || '').trim();
+      if (!raw) return '';
+      const normSigla = String(detectedSigla || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+      // 1) Con palabra clave explícita (ej. "Oficina: A-157", "Sala B-201", "Lab F-302", "Online")
+      const explicit = raw.match(/\b(?:oficina|of\.?|sala|despacho|box|edif(?:icio)?\.?|lab(?:oratorio)?)\s*[:#]?\s*(online|zoom|teams|remoto|[A-HJ-NP-Z]{1,2}\s*[-]?\s*\d{2,3}[A-Z]?)\b/i);
+      if (explicit) {
+        const token = explicit[1].trim();
+        if (/^(?:online|zoom|teams|remoto)$/i.test(token)) return token.charAt(0).toUpperCase() + token.slice(1).toLowerCase();
+        const compact = token.replace(/\s+/g, '').toUpperCase();
+        if (normSigla && compact.replace(/-/g, '') === normSigla) return '';
+        const formatted = compact.replace(/^([A-Z]{1,2})(\d)/, '$1-$2');
+        return formatted;
       }
 
-      const num = str.match(/\b(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?\b/);
-      if (num) {
-        const dd = num[1].padStart(2, '0');
-        const mm = num[2].padStart(2, '0');
-        const yy = num[3] ? (num[3].length === 2 ? `20${num[3]}` : num[3]) : String(defaultYear);
-        if (Number(mm) >= 1 && Number(mm) <= 12 && Number(dd) >= 1 && Number(dd) <= 31) {
-          return `${yy}-${mm}-${dd}`;
+      // 2) Sin palabra clave: solo formato estricto de oficina USM (1 letra de edificio + guion + 3 dígitos)
+      const strictMatch = raw.match(/\b([A-HJ-NP-Z])-(\d{3}[A-Z]?)\b/);
+      if (strictMatch) {
+        const candidate = `${strictMatch[1]}-${strictMatch[2]}`.toUpperCase();
+        const compact = candidate.replace(/-/g, '');
+        if (normSigla && compact === normSigla) return '';
+        return candidate;
+      }
+
+      return '';
+    }
+
+    function normalizeSpanishDate(str, defaultYear = null) {
+      if (!str) return '';
+      const fallbackYear = Number(defaultYear) || getActiveSemesterYear();
+
+      // Enmascarar patrones no-fecha para evitar falsos positivos (bloques 3-4, escala 1-10, oficinas A-157, 2026-2, horas)
+      const cleaned = String(str)
+        .replace(/\b(?:bloques?|blq\.?|m[oó]dulos?|semanas?|sem\.?|cap[ií]tulos?|cap\.?|unidades?|p[aá]gs?\.?|paralelos?|par\.?|salas?|aulas?|oficinas?|of\.?|pisos?|edif(?:icios?)?\.?|secci[oó]n(?:es)?)\s*:?\s*[A-Z]?\s*\d{1,3}\s*[-–—]\s*\d{1,3}[A-Z]?\b/gi, ' ')
+        .replace(/\b\d{1,2}:\d{2}\s*(?:a|-|–|hasta)\s*\d{1,2}:\d{2}\b/gi, ' ')
+        .replace(/\b(?:escala|puntaje|nota|rango)\s*(?:de\s*)?\d{1,3}\s*[-–—a]\s*\d{1,3}\b/gi, ' ')
+        .replace(/\b20\d{2}[-–](?:1|2|V)\b/gi, ' ')
+        .replace(/\b[A-Z]{1,4}[-–]\d{1,3}[A-Z]?\b/g, ' ')
+        .replace(/\b(?:peso|ponderaci[oó]n|equivale|vale|nota|puntaje|escala|fracci[oó]n)\s*[:=]?\s*\d{1,2}\/\d{1,2}\b/gi, ' ');
+
+      const iso = cleaned.match(/\b(\d{4})-(\d{2})-(\d{2})\b/);
+      if (iso && isValidCalendarDate(iso[1], iso[2], iso[3])) {
+        return `${iso[1]}-${iso[2]}-${iso[3]}`;
+      }
+
+      // Fecha numérica completa con año (dd/mm/yyyy o dd-mm-yyyy)
+      const fullNum = cleaned.match(/\b(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})\b/);
+      if (fullNum) {
+        const dd = Number(fullNum[1]);
+        const mm = Number(fullNum[2]);
+        const yy = Number(fullNum[3].length === 2 ? `20${fullNum[3]}` : fullNum[3]);
+        if (isValidCalendarDate(yy, mm, dd)) {
+          return `${yy}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
+        }
+      }
+
+      // Fecha con barra sin año (dd/mm), evitando fracciones aisladas sin contexto cuando parecen 1/3, 1/4, etc.
+      const slashShort = cleaned.match(/\b(\d{1,2})\/(\d{1,2})\b/);
+      if (slashShort) {
+        const dd = Number(slashShort[1]);
+        const mm = Number(slashShort[2]);
+        const idx = slashShort.index || 0;
+        const before = cleaned.slice(Math.max(0, idx - 22), idx).toLowerCase();
+        const after = cleaned.slice(idx + slashShort[0].length, idx + slashShort[0].length + 12).toLowerCase();
+        const looksLikeFraction = /^(?:\s*(?:del|de la|de los|de las|de)\s+(?:nota|peso|total|promedio|certamen))/.test(after)
+          || /(?:peso|ponderaci[oó]n|equivale|vale|nota|puntaje|escala|parte)\s*$/.test(before);
+        if (!looksLikeFraction && isValidCalendarDate(fallbackYear, mm, dd)) {
+          return `${fallbackYear}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
+        }
+      }
+
+      // Fecha con guion sin año (dd-mm): exigir contexto explícito de fecha para no confundir rangos
+      const dashShort = cleaned.match(/(?:fecha|el|d[ií]a|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|\()\s*[:\-]?\s*(\d{1,2})-(\d{1,2})\b/i);
+      if (dashShort) {
+        const dd = Number(dashShort[1]);
+        const mm = Number(dashShort[2]);
+        if (isValidCalendarDate(fallbackYear, mm, dd)) {
+          return `${fallbackYear}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
         }
       }
 
@@ -5059,29 +6646,117 @@
         sep: '09', sept: '09', set: '09', septiembre: '09', setiembre: '09',
         oct: '10', octubre: '10', nov: '11', noviembre: '11', dic: '12', diciembre: '12'
       };
-      const es = str.toLowerCase().match(/\b(\d{1,2})\s+(?:de\s+)?(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre|ene|feb|mar|abr|may|jun|jul|ago|sept|sep|set|oct|nov|dic)\.?(?:\s+(?:de\s+)?(\d{4}))?\b/i);
+      const es = cleaned.toLowerCase().match(/\b(\d{1,2})\s+(?:de\s+)?(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre|ene|feb|mar|abr|may|jun|jul|ago|sept|sep|set|oct|nov|dic)\.?(?:\s+(?:de\s+)?(\d{4}))?\b/i);
       if (es) {
         const ddNum = Number(es[1]);
-        const mm = months[es[2].toLowerCase()];
-        const yy = es[3] || String(defaultYear);
-        if (mm && ddNum >= 1 && ddNum <= 31) return `${yy}-${mm}-${String(ddNum).padStart(2, '0')}`;
+        const mm = Number(months[es[2].toLowerCase()]);
+        const yy = Number(es[3] || fallbackYear);
+        if (isValidCalendarDate(yy, mm, ddNum)) {
+          return `${yy}-${String(mm).padStart(2, '0')}-${String(ddNum).padStart(2, '0')}`;
+        }
       }
       return '';
     }
 
-    function parseSyllabusTextSmart(fullText) {
+    function detectCourseSigla(text) {
+      const src = String(text || '');
+      for (const sm of src.matchAll(/\b([A-Z]{2,4})[-\s]?(\d{3})\b/g)) {
+        const prefix = sm[1];
+        if (SYLLABUS_IGNORED_PREFIXES.has(prefix)) continue;
+        const start = sm.index || 0;
+        const before = src.slice(Math.max(0, start - 20), start);
+        if (/\b(?:sala|aula|oficina|of\.?|edif(?:icio)?\.?|laboratorio|auditorio|piso|anexo|tel[eé]fono|fono|box)\s*[:#]?\s*$/i.test(before)) {
+          continue;
+        }
+        return `${prefix}${sm[2]}`;
+      }
+      return '';
+    }
+
+    function parseConsultationsFromText(fullText, fallbackRamo = '', fallbackSede = 'San Joaquín') {
+      const lines = String(fullText || '').replace(/\r/g, '\n').split('\n').map(l => l.trim()).filter(Boolean);
+      let currentSede = detectSedeFromText(fullText, fallbackSede || 'San Joaquín');
+      let currentRamo = String(fallbackRamo || detectCourseSigla(fullText) || '').toUpperCase().trim();
+      const mapById = new Map();
+
+      const hasDayOrTime = (s) => /\b(?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|bloque|bloques|solicitar|correo|\d{1,2}:\d{2})\b/i.test(s);
+
+      lines.forEach(line => {
+        if (/^(?:sede|campus)\s*[:\-]/i.test(line)) {
+          currentSede = detectSedeFromText(line, currentSede);
+          return;
+        }
+        const lineSigla = detectCourseSigla(line);
+        if (lineSigla && !line.includes('@') && line.length < 40) {
+          currentRamo = lineSigla;
+        }
+
+        const emailMatch = line.match(/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/);
+        const scheduleLike = hasDayOrTime(line);
+        if (!emailMatch && !scheduleLike) return;
+
+        // Ignorar encabezados típicos de tablas
+        if (/^(?:profesor|docente|nombre)\s*[\|,;\t]/i.test(line)) return;
+
+        const parts = line.split(/[\|\t;]+/).map(p => p.trim()).filter(Boolean);
+        let nombre = '';
+        let email = emailMatch ? emailMatch[0].toLowerCase() : '';
+        let horario = '';
+        let oficina = extractRoomFromLine(line, currentRamo);
+        let ramo = lineSigla || currentRamo;
+        let sede = detectSedeFromText(line, currentSede);
+
+        if (parts.length >= 2) {
+          parts.forEach(part => {
+            if (!email && /[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/.test(part)) {
+              email = part.match(/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/)[0].toLowerCase();
+            } else if (!horario && hasDayOrTime(part)) {
+              horario = part;
+            } else if (!oficina && extractRoomFromLine(part, ramo)) {
+              oficina = extractRoomFromLine(part, ramo);
+            } else if (!nombre && /[A-Za-zÁÉÍÓÚáéíóúÑñ]{2,}\s+[A-Za-zÁÉÍÓÚáéíóúÑñ]{2,}/.test(part) && !/^(?:oficina|sala|sede|campus)/i.test(part)) {
+              nombre = part.replace(/^(?:prof\.?|profesor[a]?|dr\.?|ing\.?)\s+/i, '').trim();
+            }
+          });
+        } else {
+          // Línea no tabular: extraer nombre antes del correo o del horario
+          let head = line;
+          if (emailMatch) head = line.slice(0, emailMatch.index);
+          head = head.replace(/\b(?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|oficina|of\.?|sala|solicitar)\b[\s\S]*$/i, '');
+          head = head.replace(/[,\-–:|]+$/g, '').replace(/^(?:prof\.?|profesor[a]?|dr\.?|ing\.?)\s+/i, '').trim();
+          if (head.length >= 3 && head.length <= 70) nombre = head;
+
+          const schMatch = line.match(/(?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|L-M|solicitar)[^\|;]*/i);
+          if (schMatch) horario = schMatch[0].trim();
+        }
+
+        if (!nombre && email) {
+          nombre = email.split('@')[0].split(/[._\-]+/).map(w => w ? w.charAt(0).toUpperCase() + w.slice(1) : '').join(' ').trim();
+        }
+        if (!nombre) return;
+
+        const record = {
+          nombre,
+          email,
+          horario: horario || 'Solicitar atención por correo',
+          oficina: oficina || '',
+          ramo: ramo || '',
+          sede: sede || 'San Joaquín'
+        };
+        const docId = buildConsultationDocId(record);
+        mapById.set(docId, { ...record, docId });
+      });
+
+      return Array.from(mapById.values());
+    }
+
+    function parseSyllabusTextSmart(fullText, explicitYear = null) {
       const text = String(fullText || '').replace(/\r/g, '\n');
       const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
-      const semYear = Number(state.calYear) || 2026;
+      const semYear = detectSyllabusYear(text, explicitYear || getActiveSemesterYear());
+      const sede = detectSedeFromText(text, importerTargetSede || 'San Joaquín');
 
-      const ignoredPrefixes = new Set(['SALA', 'AULA', 'PISO', 'PAG', 'ITEM', 'TEMA', 'HORA', 'MIN', 'SEG', 'PDF', 'DOC', 'TIPO', 'VER', 'MOD', 'CAP', 'PAR']);
-      let sigla = '';
-      for (const sm of text.matchAll(/\b([A-Z]{2,4})[-\s]?(\d{3})\b/g)) {
-        if (!ignoredPrefixes.has(sm[1])) {
-          sigla = `${sm[1]}${sm[2]}`;
-          break;
-        }
-      }
+      const sigla = detectCourseSigla(text);
       const sctMatch = text.match(/(\d{1,2})\s*(?:cr[eé]ditos\s*)?sct\b/i) || text.match(/\bsct\s*[:=\-]?\s*(\d{1,2})\b/i);
       const sct = sctMatch ? Math.min(20, Math.max(1, Number(sctMatch[1]))) : 6;
 
@@ -5122,6 +6797,7 @@
         const pctMatch = line.match(/(\d{1,3}(?:[.,]\d{1,2})?)\s*%/);
         const pct = pctMatch ? parseFloat(pctMatch[1].replace(',', '.')) : null;
         const date = normalizeSpanishDate(line, semYear);
+        const room = extractRoomFromLine(line, sigla);
 
         // Solo extraer nota explícita de evaluación (evita confundir "puntaje máximo: 100" o "nota de aprobación: 55")
         let grade = null;
@@ -5151,6 +6827,7 @@
                   shortName: `${p.short}${n}`,
                   weightPercent: null,
                   date: '',
+                  room: '',
                   grade: null
                 });
               }
@@ -5172,6 +6849,7 @@
                 shortName: `${p.short}${idxNum}`,
                 weightPercent: (pct !== null && pct > 0 && pct <= 100) ? pct : null,
                 date,
+                room,
                 grade
               });
             } else {
@@ -5179,6 +6857,7 @@
               if (existing) {
                 if (existing.weightPercent === null && pct !== null && pct > 0 && pct <= 100) existing.weightPercent = pct;
                 if (!existing.date && date) existing.date = date;
+                if (!existing.room && room) existing.room = room;
                 if (existing.grade === null && grade !== null) existing.grade = grade;
               }
             }
@@ -5198,6 +6877,7 @@
             shortName: `${p.short}1`,
             weightPercent: b.totalWeight,
             date: '',
+            room: '',
             grade: null
           });
         }
@@ -5224,20 +6904,21 @@
         evalGroups.push({
           groupName: 'Certámenes (75%)',
           items: [
-            { id: 'c1', name: 'Certamen 1 (C1)', shortName: 'C1', weightPercent: 25, date: '', grade: null },
-            { id: 'c2', name: 'Certamen 2 (C2)', shortName: 'C2', weightPercent: 25, date: '', grade: null },
-            { id: 'c3', name: 'Certamen 3 (C3)', shortName: 'C3', weightPercent: 25, date: '', grade: null }
+            { id: 'c1', name: 'Certamen 1 (C1)', shortName: 'C1', weightPercent: 25, date: '', room: '', grade: null },
+            { id: 'c2', name: 'Certamen 2 (C2)', shortName: 'C2', weightPercent: 25, date: '', room: '', grade: null },
+            { id: 'c3', name: 'Certamen 3 (C3)', shortName: 'C3', weightPercent: 25, date: '', room: '', grade: null }
           ]
         });
       }
 
-      return { sigla, sct, evalGroups };
+      return { sigla, sct, year: semYear, sede, evalGroups };
     }
 
-    async function callGeminiSyllabusExtractor(apiKey, modelName, combinedText, imageFiles) {
+    async function callGeminiSyllabusExtractor(apiKey, modelName, combinedText, imageFiles, defaultYear = null) {
+      const targetYear = Number(defaultYear) || getActiveSemesterYear();
       const prompt = `Analiza este programa/cronograma universitario en español y devuelve SOLO JSON válido sin markdown con esta estructura exacta:
-{"sigla":"MAT071","sct":6,"evalGroups":[{"groupName":"Certámenes (75%)","items":[{"id":"c1","name":"Certamen 1 (C1)","shortName":"C1","weightPercent":25,"date":"2026-09-22","grade":null}]}]}
-Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de laboratorio con sus ponderaciones en % (que sumen 100 si aparecen), fechas en YYYY-MM-DD si aparecen (o "") y notas 0-100 si aparecen (o null). No inventes el nombre del ramo.`;
+{"sigla":"MAT071","sct":6,"evalGroups":[{"groupName":"Certámenes (75%)","items":[{"id":"c1","name":"Certamen 1 (C1)","shortName":"C1","weightPercent":25,"date":"${targetYear}-09-22","grade":null}]}]}
+Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de laboratorio con sus ponderaciones en % (que sumen 100 si aparecen), fechas en YYYY-MM-DD si aparecen (o "") y notas 0-100 si aparecen (o null). No inventes fechas de años anteriores ni el nombre del ramo.`;
 
       const parts = [{ text: prompt + '\n\nCONTENIDO:\n' + combinedText.slice(0, 30000) }];
       for (const img of imageFiles) {
@@ -5300,23 +6981,55 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
           statusBox.textContent = 'Las imágenes solo pueden leerse activando el modo IA opcional con tu propia API key de Gemini. Procesando el resto del texto...';
         }
 
+        const targetPeriod = normalizePeriodKey(document.getElementById('impTargetSemSelect')?.value || importerTargetSemester || getAdminCatalogPeriod());
+        const targetSede = document.getElementById('impTargetSedeSelect')?.value || importerTargetSede || 'San Joaquín';
+        const docKind = document.getElementById('impDocKindSelect')?.value || importerDocKind || 'course';
+        importerTargetSemester = targetPeriod;
+        importerTargetSede = targetSede;
+        importerDocKind = docKind;
+        const targetPeriodInfo = inferSemesterPeriod(targetPeriod, targetPeriod);
+        const targetYear = targetPeriodInfo.year || getActiveSemesterYear();
+
+        if (docKind === 'consultations') {
+          if (!combinedText.trim()) {
+            throw new Error('No se encontró texto seleccionable en los archivos de horarios de consulta.');
+          }
+          importerParsedConsultations = parseConsultationsFromText(combinedText, '', targetSede);
+          if (importerParsedConsultations.length === 0) {
+            throw new Error('No se detectaron horarios de consulta válidos. Verifica que incluyan nombre/correo y horario o pega el texto.');
+          }
+          renderImporterConsultationsStep2();
+          return;
+        }
+
         let parsed = null;
         if (apiKey) {
           statusBox.textContent = 'Analizando estructura con Gemini...';
-          parsed = await callGeminiSyllabusExtractor(apiKey, modelName, combinedText, imageFiles);
+          parsed = await callGeminiSyllabusExtractor(apiKey, modelName, combinedText, imageFiles, targetYear);
         } else {
           if (!combinedText.trim()) {
             throw new Error('No se encontró texto seleccionable en los archivos (puede ser un PDF escaneado). Activa el modo IA opcional o pega el texto.');
           }
-          parsed = parseSyllabusTextSmart(combinedText);
+          parsed = parseSyllabusTextSmart(combinedText, targetYear);
         }
 
+        const detectedSigla = String(parsed?.sigla || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+        const existingInTarget = getCatalogForSemester(targetPeriod).find(c => c.id === detectedSigla);
+
         importerParsedData = {
-          sigla: String(parsed?.sigla || '').toUpperCase().replace(/[^A-Z0-9]/g, ''),
-          sct: Number(parsed?.sct) || 6,
-          hex: '#1B4332',
+          sigla: detectedSigla,
+          name: existingInTarget?.name || '',
+          sct: Number(parsed?.sct) || existingInTarget?.sct || 6,
+          hex: safeHex(existingInTarget?.hex, '#1B4332'),
+          year: Number(parsed?.year) || targetYear,
+          sede: parsed?.sede || targetSede,
           evalGroups: Array.isArray(parsed?.evalGroups) ? parsed.evalGroups : []
         };
+
+        // Detectar opcionalmente horarios de consulta embebidos en el programa
+        importerParsedConsultations = combinedText.trim()
+          ? parseConsultationsFromText(combinedText, detectedSigla, importerParsedData.sede)
+          : [];
 
         renderImporterStep2();
       } catch (err) {
@@ -5325,7 +7038,95 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
         statusBox.style.display = 'none';
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Leer y detectar evaluaciones';
+        btn.textContent = 'Analizar documentos';
+      }
+    }
+
+    function renderImporterConsultationsStep2() {
+      document.getElementById('importerStep1').style.display = 'none';
+      const step2 = document.getElementById('importerStep2');
+      step2.style.display = 'block';
+
+      step2.innerHTML = `
+        <div class="doc-name-highlight" style="margin-bottom:0.85rem;">
+          <div style="font-weight:800; color:var(--usm-green-text); font-size:0.95rem;">
+            👨‍🏫 Se detectaron ${importerParsedConsultations.length} horarios de consulta (Multi-sede)
+          </div>
+          <p style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">Revisa o edita antes de guardar en Firestore. Los registros se actualizan sin duplicados usando sede + ramo + correo/nombre.</p>
+        </div>
+        <div style="max-height:42vh; overflow-y:auto; padding-right:0.25rem; margin-bottom:0.85rem;">
+          ${importerParsedConsultations.map((c, idx) => `
+            <div style="background:var(--surface-subtle); border:1px solid var(--border-color); border-radius:10px; padding:0.65rem; margin-bottom:0.55rem; display:grid; grid-template-columns:1fr 1fr; gap:0.45rem;">
+              <input type="text" class="form-input" style="padding:0.35rem 0.5rem; font-size:0.8rem;" value="${escapeHtml(c.nombre)}" placeholder="Nombre" onchange="importerParsedConsultations[${idx}].nombre = this.value">
+              <input type="email" class="form-input" style="padding:0.35rem 0.5rem; font-size:0.8rem;" value="${escapeHtml(c.email)}" placeholder="correo@usm.cl" onchange="importerParsedConsultations[${idx}].email = this.value">
+              <input type="text" class="form-input" style="padding:0.35rem 0.5rem; font-size:0.8rem; text-transform:uppercase;" value="${escapeHtml(c.ramo)}" placeholder="Sigla (ej. MAT070)" onchange="importerParsedConsultations[${idx}].ramo = this.value.toUpperCase().trim()">
+              <select class="form-select" style="padding:0.35rem 0.5rem; font-size:0.8rem;" onchange="importerParsedConsultations[${idx}].sede = this.value">
+                ${USM_SEDES.map(s => `<option value="${escapeHtml(s)}" ${s === c.sede ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('')}
+              </select>
+              <input type="text" class="form-input" style="padding:0.35rem 0.5rem; font-size:0.8rem;" value="${escapeHtml(c.oficina)}" placeholder="Oficina (ej. A-157)" onchange="importerParsedConsultations[${idx}].oficina = this.value">
+              <div style="display:flex; gap:0.35rem;">
+                <input type="text" class="form-input" style="flex:1; padding:0.35rem 0.5rem; font-size:0.8rem;" value="${escapeHtml(c.horario)}" placeholder="Horario" onchange="importerParsedConsultations[${idx}].horario = this.value">
+                <button type="button" class="btn-danger" style="padding:0.3rem 0.5rem;" onclick="importerParsedConsultations.splice(${idx}, 1); renderImporterConsultationsStep2();">×</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        <div id="impConsultError" class="alert-box alert-error" style="display:none;"></div>
+        <div style="display:flex; justify-content:space-between; gap:0.65rem; flex-wrap:wrap;">
+          <button type="button" class="btn-secondary" onclick="document.getElementById('importerStep2').style.display='none'; document.getElementById('importerStep1').style.display='block';">← Volver</button>
+          <button type="button" class="btn-primary" id="impSaveConsultBtn" onclick="finalizeImportedConsultations()">Guardar horarios en Firestore</button>
+        </div>
+      `;
+    }
+
+    async function finalizeImportedConsultations() {
+      if (!window.isAdminUser(window.currentAdminUser) || !window.fs) {
+        showToast('Solo el administrador puede guardar horarios de consulta.', true);
+        return;
+      }
+      const errBox = document.getElementById('impConsultError');
+      const btn = document.getElementById('impSaveConsultBtn');
+      const valid = importerParsedConsultations.filter(c => String(c.nombre || '').trim());
+      if (valid.length === 0) {
+        if (errBox) {
+          errBox.textContent = 'No hay registros válidos para guardar.';
+          errBox.style.display = 'block';
+        }
+        return;
+      }
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Guardando...';
+      }
+      try {
+        const { doc, setDoc } = window.fs;
+        const nowIso = new Date().toISOString();
+        for (const c of valid) {
+          const cleanRecord = {
+            nombre: String(c.nombre || '').trim(),
+            email: String(c.email || '').trim().toLowerCase(),
+            ramo: String(c.ramo || '').toUpperCase().trim(),
+            sede: String(c.sede || importerTargetSede || 'San Joaquín').trim(),
+            oficina: String(c.oficina || '').trim(),
+            horario: String(c.horario || 'Solicitar atención por correo').trim(),
+            updatedAt: nowIso
+          };
+          const docId = buildConsultationDocId(cleanRecord);
+          await setDoc(doc(window.db, 'consultations', docId), cleanRecord, { merge: true });
+        }
+        closeModal();
+        showToast(`${valid.length} horarios de consulta guardados en Firestore`);
+      } catch (err) {
+        console.error('Error guardando horarios de consulta:', err);
+        if (errBox) {
+          errBox.textContent = 'Error al guardar en Firestore. Verifica tu sesión, email_verified y firestore.rules.';
+          errBox.style.display = 'block';
+        }
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Guardar horarios en Firestore';
+        }
       }
     }
 
@@ -5342,10 +7143,16 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
       step2.innerHTML = `
         <div class="doc-name-highlight">
           <div style="font-weight:800; color:var(--usm-green-text); font-size:0.95rem; margin-bottom:0.4rem;">
-            ✅ ¡Listo! Ya leí tus documentos. ¿Qué nombre le quieres dar a este ramo?
+            ✅ ¡Listo! Destino: <strong>${escapeHtml(importerTargetSemester || getAdminCatalogPeriod())}</strong> · Confirma el nombre del ramo:
           </div>
-          <input type="text" class="form-input" id="impCourseName" placeholder="Ej: Física General Electromagnetismo" style="background:var(--surface-elevated); font-weight:600;">
+          <input type="text" class="form-input" id="impCourseName" value="${escapeHtml(importerParsedData.name || '')}" placeholder="Ej: Física General Electromagnetismo" style="background:var(--surface-elevated); font-weight:600;">
         </div>
+        ${importerParsedConsultations.length > 0 ? `
+          <div class="alert-box alert-warn" style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.75rem;">
+            <span style="font-size:0.8rem;">También se detectaron <strong>${importerParsedConsultations.length}</strong> horario(s) de consulta en este documento.</span>
+            <button type="button" class="btn-secondary" style="padding:0.3rem 0.65rem; font-size:0.76rem;" onclick="renderImporterConsultationsStep2()">Ver / Importar horarios</button>
+          </div>
+        ` : ''}
 
         <div style="display:grid; grid-template-columns: 1fr 0.6fr 0.55fr; gap:0.65rem; margin-bottom:0.9rem;">
           <div class="form-group" style="margin:0;">
@@ -5485,15 +7292,31 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
       }));
 
       if (importerMode === 'admin') {
-        openCourseEditorModal(null);
-        // Sobrescribir adminBuilderGroups DESPUÉS de abrir el modal (openCourseEditorModal carga la plantilla por defecto)
+        const targetPeriod = normalizePeriodKey(importerTargetSemester || getAdminCatalogPeriod());
+        const periodCatalog = getCatalogForSemester(targetPeriod);
+        const existingIdx = periodCatalog.findIndex(c => c.id === sigla);
+        const parsedDefaultDates = {};
+        extraMeta.forEach(m => {
+          if (m.date) parsedDefaultDates[m.id] = m.date;
+        });
+
+        // Si el ramo ya existe en el periodo destino, abrir en modo Edición preservando courseKey y notas de usuarios
+        openCourseEditorModal(existingIdx >= 0 ? existingIdx : null, targetPeriod);
+        if (adminCourseEditorCtx && Object.keys(parsedDefaultDates).length > 0) {
+          adminCourseEditorCtx.defaultDates = {
+            ...(adminCourseEditorCtx.defaultDates || {}),
+            ...parsedDefaultDates
+          };
+        }
         adminBuilderGroups = cleanedGroups;
         document.getElementById('newCourseSigla').value = sigla;
         document.getElementById('newCourseName').value = name;
         document.getElementById('newCourseSct').value = sct;
         document.getElementById('newCourseHex').value = hex;
         renderAdminBuilderGroups();
-        showToast('Ramo cargado en el editor global para revisar y publicar');
+        showToast(existingIdx >= 0
+          ? `Ramo ${sigla} cargado en modo edición (${targetPeriod})`
+          : `Ramo ${sigla} cargado en el editor (${targetPeriod}) para revisar y publicar`);
         return;
       }
 
