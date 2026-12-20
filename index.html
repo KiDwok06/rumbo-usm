@@ -1410,7 +1410,7 @@
       </svg>
       <div class="rumbo-intro-wordmark">
         <div class="rumbo-intro-title">rumbo<span>.</span></div>
-        <div class="rumbo-intro-sub">USM · San Joaquín</div>
+        <div class="rumbo-intro-sub" id="introBrandSub">UTFSM · Multi-Sede</div>
       </div>
     </div>
   </div>
@@ -1431,7 +1431,7 @@
           </svg>
         </div>
         <div class="auth-brand-title">rumbo<span>.</span></div>
-        <div class="auth-brand-sub">USM · San Joaquín</div>
+        <div class="auth-brand-sub" id="authBrandSub">UTFSM · Multi-Sede</div>
       </div>
 
       <div class="auth-pills-row">
@@ -1542,7 +1542,7 @@
         </div>
         <div>
           <div class="brand-title">rumbo<span>.</span></div>
-          <div class="brand-sub">USM · San Joaquín</div>
+          <div class="brand-sub" id="headerBrandSub">UTFSM · Multi-Sede</div>
         </div>
       </button>
     </div>
@@ -1551,6 +1551,7 @@
         <span id="themeToggleIcon">🌙</span>
         <span class="theme-label" id="themeToggleLabel">Oscuro</span>
       </button>
+      <select id="userSedeSelect" class="semester-select" aria-label="Seleccionar sede USM" onchange="changeUserSede(this.value)"></select>
       <select id="semesterSelect" class="semester-select" aria-label="Seleccionar semestre" onchange="changeSemester(this.value)"></select>
       <button type="button" class="btn-secondary user-chip-btn" id="accountHeaderBtn" onclick="openAccountModal()">👤 Cuenta</button>
       <button type="button" class="btn-secondary" id="adminHeaderBtn" style="font-size: 0.85rem; padding: 0.5rem 0.9rem;" onclick="openAdminAccess()">⚙️ Administrador</button>
@@ -1594,6 +1595,30 @@
     const DEFAULT_SEMESTER_KEY = '2026-2';
     const REMEMBER_EMAIL_KEY = 'rumbo_remembered_email';
     const USM_SEDES = ['Casa Central', 'San Joaquín', 'Vitacura', 'Viña del Mar', 'Concepción'];
+    const USM_SEDE_OPTIONS = [
+      { value: 'Casa Central', label: 'Casa Central Valparaíso' },
+      { value: 'San Joaquín', label: 'Campus San Joaquín' },
+      { value: 'Vitacura', label: 'Campus Vitacura' },
+      { value: 'Viña del Mar', label: 'Sede Viña del Mar' },
+      { value: 'Concepción', label: 'Sede Concepción' }
+    ];
+
+    function normalizeSedeValue(raw) {
+      const s = String(raw || '').trim();
+      if (!s || s.toUpperCase() === 'ALL') return '';
+      if (/casa\s+central|valpara[ií]so/i.test(s)) return 'Casa Central';
+      if (/san\s+joaqu[ií]n/i.test(s)) return 'San Joaquín';
+      if (/vitacura/i.test(s)) return 'Vitacura';
+      if (/vi[ñn]a\s+del\s+mar|\bjmc\b/i.test(s)) return 'Viña del Mar';
+      if (/concepci[oó]n|\bjpr\b/i.test(s)) return 'Concepción';
+      return USM_SEDES.includes(s) ? s : '';
+    }
+
+    function getSedeFullLabel(sede) {
+      const norm = normalizeSedeValue(sede);
+      const found = USM_SEDE_OPTIONS.find(o => o.value === norm);
+      return found ? found.label : (sede ? String(sede) : 'UTFSM · Multi-Sede');
+    }
 
     function getCurrentRealSemesterInfo(now = new Date()) {
       const year = now.getFullYear();
@@ -1632,6 +1657,7 @@
       currentSemester: INITIAL_REAL_SEM.periodKey,
       calYear: INITIAL_REAL_SEM.year,
       calMonth: INITIAL_REAL_SEM.month,
+      userSede: '',
       selectedProfFilter: 'ALL',
       selectedProfSede: 'ALL',
       semesters: {
@@ -1652,44 +1678,8 @@
       customEvents: []
     };
 
-    const defaultProfesoresConsulta = [
-      { nombre: "Alejandra Orellana", horario: "Lunes 12:30 a 13:40 (Bloques 7-8)", email: "alejandra.orellanac@usm.cl", oficina: "A-157", ramo: "MAT070", sede: "San Joaquín" },
-      { nombre: "Alexis Fuentes", horario: "Miércoles 11:05 a 12:15 (Bloques 5-6)", email: "alexis.fuentesp@usm.cl", oficina: "A-169", ramo: "MAT070", sede: "San Joaquín" },
-      { nombre: "Álvaro Macías", horario: "Martes 09:40 a 10:50 (Bloques 3-4)", email: "alvaro.macias@usm.cl", oficina: "A-157", ramo: "MAT070", sede: "San Joaquín" },
-      { nombre: "Angélica Torres", horario: "Miércoles 14:40 a 15:50 (Bloques 9-10)", email: "angelica.torresb@usm.cl", oficina: "A-165", ramo: "MAT070", sede: "San Joaquín" },
-      { nombre: "Benjamín Vera", horario: "Jueves 11:05 a 12:15 (Bloques 5-6)", email: "benjamin.verav@usm.cl", oficina: "A-157", ramo: "MAT070", sede: "San Joaquín" },
-      { nombre: "Carlos Finat", horario: "Solicitar atención por correo", email: "carlos.finat@usm.cl", oficina: "A-157", ramo: "MAT070", sede: "San Joaquín" },
-      { nombre: "Claudio Henríquez", horario: "Lunes 11:05 a 12:15 (Bloques 5-6)", email: "claudio.henriquezt@usm.cl", oficina: "A-157", ramo: "MAT070", sede: "San Joaquín" },
-      { nombre: "Cristian Hernández", horario: "Martes 09:40 a 10:50 (Bloques 3-4)", email: "cristian.hernandezpe@usm.cl", oficina: "A-157", ramo: "MAT070", sede: "San Joaquín" },
-      { nombre: "Daniel Vidal", horario: "Viernes 09:40 a 10:50 (Bloques 3-4)", email: "daniel.vidalf@usm.cl", oficina: "A-157", ramo: "MAT070", sede: "San Joaquín" },
-      { nombre: "Eduardo Hirsh", horario: "Viernes 09:40 a 10:50 (Bloques 3-4)", email: "eduardo.hirsh@usm.cl", oficina: "A-157", ramo: "MAT070", sede: "San Joaquín" },
-      { nombre: "Enrique Otárola", horario: "Martes 14:40 a 15:50 (Bloques 9-10)", email: "enrique.otarola@usm.cl", oficina: "A-148", ramo: "MAT070", sede: "San Joaquín" },
-      { nombre: "Erwin Hernández", horario: "L-M-Mi-J 08:15 a 08:50 (Bloque 1)", email: "erwin.hernandez@usm.cl", oficina: "F-551", ramo: "MAT070", sede: "San Joaquín" },
-      { nombre: "Estefanía Bravo", horario: "Martes 09:40 a 10:50 (Bloques 3-4)", email: "estefania.bravo@usm.cl", oficina: "A-163", ramo: "MAT070", sede: "San Joaquín" },
-      { nombre: "Felipe Asbún", horario: "Martes 16:05 a 17:15 (Bloques 11-12)", email: "felipe.asbun@usm.cl", oficina: "A-157", ramo: "MAT070", sede: "San Joaquín" },
-      { nombre: "Felipe Rivera", horario: "Martes 11:40 a 12:15 (Bloque 6)", email: "felipe.riverame@usm.cl", oficina: "A-157", ramo: "MAT070", sede: "San Joaquín" },
-      { nombre: "Fernanda Cares", horario: "Viernes 09:40 a 10:50 (Bloques 3-4)", email: "fernanda.cares@usm.cl", oficina: "A-157", ramo: "MAT070", sede: "San Joaquín" },
-      { nombre: "Fernanda Torres", horario: "Viernes 14:40 a 15:50 (Bloques 9-10)", email: "fernanda.torrest@usm.cl", oficina: "A-157", ramo: "MAT070", sede: "San Joaquín" },
-      { nombre: "Gonzalo Contador", horario: "Solicitar por correo (practicasj.icmat@usm.cl)", email: "gonzalo.contador@usm.cl", oficina: "A-159", ramo: "MAT070", sede: "San Joaquín" },
-      { nombre: "Gredy Salmerón", horario: "Martes 11:05 a 12:15 (Bloques 5-6)", email: "gredy.salmeron@usm.cl", oficina: "A-166", ramo: "MAT070", sede: "San Joaquín" },
-      { nombre: "Igsyl Domínguez", horario: "Lunes 11:05 a 12:15 (Bloques 5-6)", email: "igsyl.dominguez@usm.cl", oficina: "A-164", ramo: "MAT070", sede: "San Joaquín" },
-      { nombre: "Isabel Flores", horario: "Lunes 12:30 a 13:05 (Bloque 7)", email: "isabel.flores@usm.cl", oficina: "A-150", ramo: "MAT070", sede: "San Joaquín" },
-      { nombre: "Isabel Martínez", horario: "Martes 11:05 a 12:15 (Bloques 5-6)", email: "isabel.martineza@usm.cl", oficina: "A-157", ramo: "MAT070", sede: "San Joaquín" },
-      { nombre: "Johan Van Der Molen", horario: "Miércoles 17:00 a 18:00", email: "johan.vandermolen@usm.cl", oficina: "A-159", ramo: "MAT070", sede: "San Joaquín" },
-      { nombre: "José Rosales", horario: "Lunes 16:05 a 17:15 (Bloques 11-12)", email: "jose.rosales.s@usach.cl", oficina: "A-157", ramo: "MAT070", sede: "San Joaquín" },
-      { nombre: "José Yáñez", horario: "Miércoles y Viernes 14:40 a 15:50", email: "jose.yaneze@usm.cl", oficina: "A-160", ramo: "MAT070", sede: "San Joaquín" },
-      { nombre: "Juan Bahamondes", horario: "Martes y Jueves 14:40 a 15:50", email: "juan.bahamondes@usm.cl", oficina: "A-152", ramo: "MAT070", sede: "San Joaquín" },
-      { nombre: "Juan Muñoz", horario: "Viernes 11:05 a 12:15 (Bloques 5-6)", email: "juan.munoz@usm.cl", oficina: "A-152", ramo: "MAT070", sede: "San Joaquín" },
-      { nombre: "Leonel Guerrero", horario: "Miércoles 11:05 a 12:15 (Bloques 5-6)", email: "leonel.guerrero@usm.cl", oficina: "A-154", ramo: "MAT070", sede: "San Joaquín" },
-      { nombre: "Leonelo Iturriaga", horario: "Martes 16:05 a 17:15 (Bloque 11-12)", email: "leonelo.iturriaga@usm.cl", oficina: "A-151", ramo: "MAT070", sede: "San Joaquín" },
-      { nombre: "Luis Briceño", horario: "Martes y Jueves 14:40 a 15:50", email: "luis.briceno@usm.cl", oficina: "A-147", ramo: "MAT070", sede: "San Joaquín" },
-      { nombre: "Nicolé Geyssel", horario: "Jueves 09:40 a 10:50 (Bloques 3-4)", email: "nicole.geyssel@usm.cl", oficina: "A-162", ramo: "MAT070", sede: "San Joaquín" },
-      { nombre: "Pablo González", horario: "Viernes 08:15 a 09:25 (Bloques 1-2)", email: "pablo.gonzalezl@usm.cl", oficina: "A-157", ramo: "MAT070", sede: "San Joaquín" },
-      { nombre: "Patricio Quiroz", horario: "Martes 09:40 a 10:50 (Bloques 3-4)", email: "patricio.quiroz@usm.cl", oficina: "A-075", ramo: "MAT070", sede: "San Joaquín" },
-      { nombre: "Roberto Ruggiero", horario: "Jueves 09:40 a 10:50 (Bloques 3-4)", email: "roberto.ruggiero@usm.cl", oficina: "A-157", ramo: "MAT070", sede: "San Joaquín" },
-      { nombre: "Rodrigo Lecaros", horario: "Lunes 09:40 a 12:15 (Bloques 3-6)", email: "rodrigo.lecaros@usm.cl", oficina: "A-063", ramo: "MAT070", sede: "San Joaquín" },
-      { nombre: "Sergio López", horario: "Miércoles 11:05 a 12:15 (Bloques 5-6)", email: "sergio.lopezr@usm.cl", oficina: "A-170", ramo: "MAT070", sede: "San Joaquín" }
-    ];
+    // Sin profesores hardcodeados: /consultations en Firestore es la única fuente de verdad
+    const defaultProfesoresConsulta = [];
 
     const monthNames = [
       "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
@@ -2001,9 +1991,7 @@
     }
 
     function getConsultationsList() {
-      return Array.isArray(state.consultations) && state.consultations.length > 0
-        ? state.consultations
-        : defaultProfesoresConsulta;
+      return Array.isArray(state.consultations) ? state.consultations : [];
     }
 
     function getAllKnownPeriods() {
@@ -2065,12 +2053,17 @@
     }
 
     function migrateStateIfNeeded(parsed) {
+      const normalizedUserSede = normalizeSedeValue(parsed.userSede || '');
+      const hasParsedSemObj = parsed.semesters && typeof parsed.semesters === 'object';
       const next = {
         ...state,
         ...parsed,
-        semesters: parsed.semesters && Object.keys(parsed.semesters).length > 0 ? parsed.semesters : state.semesters,
+        userSede: normalizedUserSede,
+        semesters: hasParsedSemObj ? parsed.semesters : state.semesters,
         customEvents: Array.isArray(parsed.customEvents) ? parsed.customEvents : [],
-        selectedProfSede: parsed.selectedProfSede || 'ALL',
+        selectedProfSede: parsed.selectedProfSede
+          ? (parsed.selectedProfSede === 'ALL' ? (normalizedUserSede || 'ALL') : (normalizeSedeValue(parsed.selectedProfSede) || 'ALL'))
+          : (normalizedUserSede || 'ALL'),
         catalogBySemester: (parsed.catalogBySemester && typeof parsed.catalogBySemester === 'object') ? parsed.catalogBySemester : {},
         catalogBase: Array.isArray(parsed.catalogBase) && parsed.catalogBase.length > 0
           ? parsed.catalogBase
@@ -2080,26 +2073,31 @@
         consultations: Array.isArray(state.consultations) ? state.consultations : []
       };
 
-      if (!next.semesters[next.currentSemester]) {
-        next.currentSemester = Object.keys(next.semesters)[0];
-      }
-
       const semKeys = Object.keys(next.semesters);
+      if (semKeys.length === 0) {
+        next.currentSemester = '';
+      } else if (!next.semesters[next.currentSemester]) {
+        next.currentSemester = semKeys[0];
+      }
 
       // Migrar grades desde formato plano (v6) a formato por semestre (v7)
       const rawGrades = parsed.grades || {};
       if (isSemesterScopedMap(rawGrades, semKeys)) {
         next.grades = rawGrades;
-      } else {
+      } else if (next.currentSemester) {
         next.grades = { [next.currentSemester]: rawGrades };
+      } else {
+        next.grades = {};
       }
 
       // Migrar dates desde formato plano (v6) a formato por semestre (v7)
       const rawDates = parsed.dates || {};
       if (isSemesterScopedMap(rawDates, semKeys)) {
         next.dates = rawDates;
-      } else {
+      } else if (next.currentSemester) {
         next.dates = { [next.currentSemester]: rawDates };
+      } else {
+        next.dates = {};
       }
 
       semKeys.forEach(sk => {
@@ -2250,11 +2248,13 @@
     }
 
     function getSemGrades(semKey = state.currentSemester) {
+      if (!semKey) return {};
       if (!state.grades[semKey]) state.grades[semKey] = {};
       return state.grades[semKey];
     }
 
     function getSemDates(semKey = state.currentSemester) {
+      if (!semKey) return {};
       if (!state.dates[semKey]) state.dates[semKey] = {};
       return state.dates[semKey];
     }
@@ -2453,7 +2453,7 @@
           horario: String(data.horario || 'Solicitar atención por correo').trim(),
           oficina: String(data.oficina || '').trim(),
           ramo: String(data.ramo || '').toUpperCase().trim(),
-          sede: String(data.sede || 'San Joaquín').trim()
+          sede: normalizeSedeValue(data.sede) || String(data.sede || 'Casa Central').trim()
         });
       });
       list.sort((a, b) => a.nombre.localeCompare(b.nombre));
@@ -2676,9 +2676,43 @@
       }
     };
 
+    function renderUserSedeUI() {
+      const currentSede = normalizeSedeValue(state.userSede || '');
+      const sedeSelect = document.getElementById('userSedeSelect');
+      if (sedeSelect) {
+        sedeSelect.innerHTML = [
+          `<option value="" ${!currentSede ? 'selected' : ''}>📍 Multi-Sede</option>`,
+          ...USM_SEDE_OPTIONS.map(opt => `<option value="${escapeHtml(opt.value)}" ${currentSede === opt.value ? 'selected' : ''}>📍 ${escapeHtml(opt.label)}</option>`)
+        ].join('');
+      }
+      const headerSub = document.getElementById('headerBrandSub');
+      if (headerSub) {
+        headerSub.textContent = currentSede ? `USM · ${getSedeFullLabel(currentSede)}` : 'UTFSM · Multi-Sede';
+      }
+    }
+
+    function changeUserSede(val) {
+      const norm = normalizeSedeValue(val);
+      state.userSede = norm;
+      state.selectedProfSede = norm || 'ALL';
+      renderUserSedeUI();
+      saveState();
+      if (state.activeTab === 'profs') {
+        renderProfs(document.getElementById('main-content'));
+      }
+      showToast(norm ? `Sede activa: ${getSedeFullLabel(norm)}` : 'Modo Multi-Sede activado');
+    }
+
     function renderSemesterSelect() {
+      renderUserSedeUI();
       const select = document.getElementById('semesterSelect');
-      select.innerHTML = Object.keys(state.semesters).map(key => `
+      if (!select) return;
+      const semKeys = Object.keys(state.semesters || {});
+      if (semKeys.length === 0) {
+        select.innerHTML = '<option value="">Sin semestres</option>';
+        return;
+      }
+      select.innerHTML = semKeys.map(key => `
         <option value="${escapeHtml(key)}" ${state.currentSemester === key ? 'selected' : ''}>Semestre ${escapeHtml(state.semesters[key].name)}</option>
       `).join('');
     }
@@ -2703,7 +2737,13 @@
 
     function renderSidebar() {
       const container = document.getElementById('sidebar-courses');
+      if (!container) return;
       const courses = state.semesters[state.currentSemester]?.courses || [];
+
+      if (courses.length === 0) {
+        container.innerHTML = '<div style="font-size:0.78rem; color:var(--text-muted); padding:0.35rem 0.5rem;">Sin ramos aún. Usa <strong>+</strong> para agregar.</div>';
+        return;
+      }
 
       container.innerHTML = courses.map(c => `
         <button type="button" class="course-nav-item ${state.activeTab === c.id ? 'active' : ''}" onclick="navigate('${escapeHtml(c.id)}')">
@@ -2715,6 +2755,10 @@
 
     function navigate(tab, opts = {}) {
       const changedTab = state.activeTab !== tab;
+      if (changedTab && tab === 'profs') {
+        // Aplicar la sede elegida por el usuario como filtro inicial al abrir Horarios de Consulta
+        state.selectedProfSede = normalizeSedeValue(state.userSede) || 'ALL';
+      }
       state.activeTab = tab;
       closeSidebar();
 
@@ -3288,7 +3332,15 @@
           <div class="hero-sub">${ppaDetail}</div>
         </div>
         <h3 style="margin-bottom: 1rem; font-weight: 800;">Tus Asignaturas</h3>
-        ${courseCards.length > 0 ? courseCards : '<div class="card" style="text-align:center; color:var(--text-muted);">No tienes asignaturas en este semestre. Haz clic en <strong>+</strong> en la barra lateral para añadir una.</div>'}
+        ${courseCards.length > 0 ? courseCards : `
+          <div class="card" style="text-align:center; color:var(--text-muted);">
+            <p style="margin-bottom:0.85rem;">${sem ? 'No tienes asignaturas seleccionadas en este semestre.' : 'Aún no tienes un semestre creado.'} Agrega tus ramos desde el catálogo o crea tu semestre para comenzar.</p>
+            <div style="display:flex; justify-content:center; gap:0.65rem; flex-wrap:wrap;">
+              <button type="button" class="btn-primary" onclick="openCatalogModal()">+ Agregar ramos del catálogo</button>
+              <button type="button" class="btn-secondary" onclick="openCreateSemesterModal()">📚 Crear nuevo semestre</button>
+            </div>
+          </div>
+        `}
       `;
     }
 
@@ -3953,25 +4005,24 @@
       showToast('Evento guardado');
     }
 
-    // ============ HORARIOS DE CONSULTA (MULTI-SEDE) ============
+    // ============ HORARIOS DE CONSULTA (MULTI-SEDE · SOLO LECTURA PÚBLICA) ============
 
     function renderProfs(container) {
       const allProfs = getConsultationsList();
       const activeFilter = state.selectedProfFilter || 'ALL';
       const activeSede = state.selectedProfSede || 'ALL';
-      const isAdm = window.isAdminUser(window.currentAdminUser);
 
       const sedesPresent = Array.from(new Set([
         ...USM_SEDES,
-        ...allProfs.map(p => p.sede || 'San Joaquín').filter(Boolean)
+        ...allProfs.map(p => normalizeSedeValue(p.sede) || p.sede).filter(Boolean)
       ]));
       const countForSede = (sede) => sede === 'ALL'
         ? allProfs.length
-        : allProfs.filter(p => (p.sede || 'San Joaquín') === sede).length;
+        : allProfs.filter(p => (normalizeSedeValue(p.sede) || p.sede) === sede).length;
 
       const bySede = activeSede === 'ALL'
         ? allProfs
-        : allProfs.filter(p => (p.sede || 'San Joaquín') === activeSede);
+        : allProfs.filter(p => (normalizeSedeValue(p.sede) || p.sede) === activeSede);
 
       const courseIds = Array.from(new Set([
         ...bySede.map(p => p.ramo).filter(Boolean),
@@ -3979,23 +4030,24 @@
       ])).sort((a, b) => a.localeCompare(b));
 
       const countFor = (cat) => cat === 'ALL' ? bySede.length : bySede.filter(p => p.ramo === cat).length;
+      const statusSubtitle = (!consultationsHydrated && consultationsFetchInFlight)
+        ? 'Cargando horarios de consulta...'
+        : `${allProfs.length} ${allProfs.length === 1 ? 'profesor publicado' : 'profesores publicados'}`;
 
       container.innerHTML = `
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.75rem; flex-wrap:wrap; margin-bottom:0.8rem;">
             <div>
               <h2 style="margin-bottom: 0.3rem; font-weight: 800;">👨‍🏫 Horarios de Consulta</h2>
-              <p style="color: var(--text-muted); font-size: 0.9rem;">Atención de Alumnos · Multi-sede (${allProfs.length} registros${state.consultations.length > 0 ? ' sincronizados desde Firestore' : ' base locales'})</p>
+              <p style="color: var(--text-muted); font-size: 0.9rem;">Atención de Alumnos · UTFSM Multi-Sede (${escapeHtml(statusSubtitle)})</p>
             </div>
-            ${isAdm ? `<button type="button" class="btn-secondary" style="font-size:0.82rem; padding:0.45rem 0.85rem;" onclick="openDocumentImporterModal('admin', null, 'consultations')">📄 Importar horarios</button>` : ''}
           </div>
 
           <div class="filter-pills" style="margin-bottom:0.65rem;">
             <button type="button" class="filter-pill ${activeSede === 'ALL' ? 'active' : ''}" onclick="filterProfsBySede('ALL')">Todas las sedes (${countForSede('ALL')})</button>
             ${sedesPresent.map(sede => {
               const cnt = countForSede(sede);
-              if (cnt === 0 && activeSede !== sede) return '';
-              return `<button type="button" class="filter-pill ${activeSede === sede ? 'active' : ''}" onclick="filterProfsBySede('${escapeHtml(sede)}')">📍 ${escapeHtml(sede)} (${cnt})</button>`;
+              return `<button type="button" class="filter-pill ${activeSede === sede ? 'active' : ''}" onclick="filterProfsBySede('${escapeHtml(sede)}')">📍 ${escapeHtml(getSedeFullLabel(sede))} (${cnt})</button>`;
             }).join('')}
           </div>
 
@@ -4035,7 +4087,7 @@
       const search = normalizeSearchText((document.getElementById('profSearchBar')?.value || '').trim());
 
       return getConsultationsList().filter(p => {
-        const pSede = p.sede || 'San Joaquín';
+        const pSede = normalizeSedeValue(p.sede) || p.sede || 'Casa Central';
         const matchesSede = (sede === 'ALL') || (pSede === sede);
         const matchesCategory = (cat === 'ALL') || (p.ramo === cat);
         const matchesSearch = !search ||
@@ -4043,6 +4095,7 @@
           normalizeSearchText(p.oficina).includes(search) ||
           normalizeSearchText(p.ramo).includes(search) ||
           normalizeSearchText(pSede).includes(search) ||
+          normalizeSearchText(getSedeFullLabel(pSede)).includes(search) ||
           normalizeSearchText(p.email).includes(search) ||
           normalizeSearchText(p.horario).includes(search);
         return matchesSede && matchesCategory && matchesSearch;
@@ -4055,15 +4108,22 @@
     }
 
     function renderProfsList(list) {
+      if (!consultationsHydrated && consultationsFetchInFlight && getConsultationsList().length === 0) {
+        return '<p style="color:var(--text-muted); text-align:center; padding:1.5rem;">Cargando horarios de consulta...</p>';
+      }
       if (list.length === 0) {
+        const allProfs = getConsultationsList();
+        if (allProfs.length === 0) {
+          return '<p style="color:var(--text-muted); text-align:center; padding:1.5rem;">Aún no hay horarios de consulta publicados en este momento.</p>';
+        }
         const activeCat = state.selectedProfFilter || 'ALL';
         const activeSede = state.selectedProfSede || 'ALL';
         const scopeDesc = [
           activeCat !== 'ALL' ? activeCat : '',
-          activeSede !== 'ALL' ? `sede ${activeSede}` : ''
+          activeSede !== 'ALL' ? getSedeFullLabel(activeSede) : ''
         ].filter(Boolean).join(' en ');
         const msg = scopeDesc
-          ? `Aún no hay horarios de consulta registrados para ${escapeHtml(scopeDesc)}.`
+          ? `No hay horarios de consulta registrados para ${escapeHtml(scopeDesc)}. Puedes cambiar a «Todas las sedes» u otro ramo arriba.`
           : 'No se encontraron horarios para los criterios seleccionados.';
         return `<p style="color:var(--text-muted); text-align:center; padding:1.5rem;">${msg}</p>`;
       }
@@ -4071,14 +4131,14 @@
       return list.map(p => {
         const catCourse = state.catalog.find(c => c.id === p.ramo);
         const badgeStyle = getCourseBadgeStyle(catCourse, 'font-size:0.68rem');
-        const sedeLabel = p.sede || 'San Joaquín';
+        const sedeNorm = normalizeSedeValue(p.sede) || p.sede || 'Casa Central';
         return `
           <div class="prof-card">
             <div>
               <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
                 <span class="prof-name">${escapeHtml(p.nombre)}</span>
                 ${p.ramo ? `<span class="course-badge bg-mat070" ${badgeStyle}>${escapeHtml(p.ramo)}</span>` : ''}
-                <span class="course-badge" style="background:var(--surface-muted); color:var(--text-secondary); font-size:0.66rem;">📍 ${escapeHtml(sedeLabel)}</span>
+                <span class="course-badge" style="background:var(--surface-muted); color:var(--text-secondary); font-size:0.66rem;">📍 ${escapeHtml(getSedeFullLabel(sedeNorm))}</span>
               </div>
               <div class="prof-meta" style="margin-top:0.3rem;">${p.email ? `📧 ${escapeHtml(p.email)} | ` : ''}🏢 Oficina: <strong>${escapeHtml(p.oficina || 'Por confirmar')}</strong></div>
               <div style="font-size: 0.85rem; margin-top: 0.3rem; font-weight:600;">⏰ ${escapeHtml(p.horario)}</div>
@@ -4167,6 +4227,20 @@
     }
 
     function addCourseToCurrent(courseId) {
+      if (!state.currentSemester || !state.semesters[state.currentSemester]) {
+        const realSem = getCurrentRealSemesterInfo();
+        state.semesters[realSem.periodKey] = {
+          name: realSem.name,
+          periodKey: realSem.periodKey,
+          year: realSem.year,
+          closed: false,
+          courses: []
+        };
+        state.grades[realSem.periodKey] = {};
+        state.dates[realSem.periodKey] = {};
+        state.currentSemester = realSem.periodKey;
+        renderSemesterSelect();
+      }
       const periodKey = getSemesterPeriodKey(state.currentSemester);
       const semCatalog = getCatalogForSemester(state.currentSemester);
       const item = semCatalog.find(c => c.id === courseId) || state.catalog.find(c => c.id === courseId);
@@ -4221,8 +4295,11 @@
             <button type="button" class="btn-primary" onclick="openCreateSemesterModal()">+ Crear Nuevo Semestre</button>
           </div>
           <div>
-            ${Object.keys(state.semesters).map(semKey => {
+            ${Object.keys(state.semesters).length === 0
+              ? '<p style="color:var(--text-muted); font-size:0.9rem;">Aún no tienes semestres creados. Haz clic en <strong>+ Crear Nuevo Semestre</strong> para comenzar.</p>'
+              : Object.keys(state.semesters).map(semKey => {
               const sem = state.semesters[semKey];
+              const semCourses = Array.isArray(sem?.courses) ? sem.courses : [];
               const isActive = semKey === state.currentSemester;
               const isClosedExplicit = sem.closed === true;
               const isProtected = isSemesterClosedOrPast(semKey);
@@ -4248,7 +4325,7 @@
                     </div>
                   </div>
                   <div style="margin-top:1rem;">
-                    ${sem.courses.length > 0 ? sem.courses.map(c => `
+                    ${semCourses.length > 0 ? semCourses.map(c => `
                       <div style="display:flex; justify-content:space-between; align-items:center; padding:0.55rem 0; border-bottom:1px solid var(--border-color); gap:0.5rem;">
                         <span><strong>${escapeHtml(c.id)}</strong> - ${escapeHtml(c.name)} (${c.sct} SCT)${c.customWeights ? ' · <em style="font-size:0.75rem; color:var(--text-muted);">Ponderación personalizada</em>' : ''}</span>
                         <button type="button" title="Quitar ramo del semestre" aria-label="Quitar ramo" style="background:none; border:none; cursor:pointer; font-size:1rem;" onclick="removeCourseFromSem('${escapeHtml(semKey)}', '${escapeHtml(c.id)}')">🗑️</button>
@@ -4497,7 +4574,6 @@
           <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-bottom:1.5rem;">
             <button type="button" class="btn-primary" onclick="openCourseEditorModal(null, '${escapeHtml(targetPeriod)}')">+ Crear Ramo (${escapeHtml(targetPeriod)})</button>
             <button type="button" class="btn-secondary" onclick="openDocumentImporterModal('admin', '${escapeHtml(targetPeriod)}', 'course')">📄 Importar programa / sílabo</button>
-            <button type="button" class="btn-secondary" onclick="openDocumentImporterModal('admin', '${escapeHtml(targetPeriod)}', 'consultations')">👨‍🏫 Importar horarios multi-sede (${consultationsCount})</button>
           </div>
 
           <h3 style="font-weight:800; margin-bottom:1rem;">Catálogo · ${escapeHtml(targetPeriod)} (${periodCatalog.length} ramos)</h3>
@@ -4530,7 +4606,417 @@
             }).join('')}
           </div>
         </div>
+
+        <div class="card" id="adminConsultationsCard">
+          ${renderAdminConsultationsCardInnerHtml(targetPeriod)}
+        </div>
       `;
+    }
+
+    let adminConsultSedeFilter = 'ALL';
+    let adminConsultRamoFilter = 'ALL';
+    let adminConsultSearch = '';
+
+    function getAdminFilteredConsultations() {
+      const list = getConsultationsList();
+      const q = normalizeSearchText(adminConsultSearch.trim());
+      return list.filter(p => {
+        const pSede = normalizeSedeValue(p.sede) || p.sede || 'Casa Central';
+        const matchSede = adminConsultSedeFilter === 'ALL' || pSede === adminConsultSedeFilter;
+        const matchRamo = adminConsultRamoFilter === 'ALL' || p.ramo === adminConsultRamoFilter;
+        const matchSearch = !q ||
+          normalizeSearchText(p.nombre).includes(q) ||
+          normalizeSearchText(p.email).includes(q) ||
+          normalizeSearchText(p.ramo).includes(q) ||
+          normalizeSearchText(pSede).includes(q) ||
+          normalizeSearchText(getSedeFullLabel(pSede)).includes(q) ||
+          normalizeSearchText(p.oficina).includes(q) ||
+          normalizeSearchText(p.horario).includes(q);
+        return matchSede && matchRamo && matchSearch;
+      });
+    }
+
+    function renderAdminConsultationsRowsHtml(filteredList) {
+      const allList = getConsultationsList();
+      if (!consultationsHydrated && consultationsFetchInFlight && allList.length === 0) {
+        return '<p style="color:var(--text-muted); text-align:center; padding:1.25rem;">Cargando horarios de consulta desde Firestore...</p>';
+      }
+      if (allList.length === 0) {
+        return '<p style="color:var(--text-muted); text-align:center; padding:1.25rem;">La colección <code>/consultations</code> está vacía. Agrega un profesor manualmente o importa horarios desde documentos.</p>';
+      }
+      if (filteredList.length === 0) {
+        return '<p style="color:var(--text-muted); text-align:center; padding:1.25rem;">No hay profesores en <code>/consultations</code> que coincidan con el filtro seleccionado.</p>';
+      }
+
+      return filteredList.map(p => {
+        const catCourse = state.catalog.find(c => c.id === p.ramo);
+        const badgeStyle = getCourseBadgeStyle(catCourse, 'font-size:0.68rem');
+        const sedeNorm = normalizeSedeValue(p.sede) || p.sede || 'Casa Central';
+        const safeDocId = escapeHtml(p.docId || buildConsultationDocId(p));
+        return `
+          <div class="prof-card">
+            <div>
+              <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+                <span class="prof-name">${escapeHtml(p.nombre)}</span>
+                ${p.ramo ? `<span class="course-badge bg-mat070" ${badgeStyle}>${escapeHtml(p.ramo)}</span>` : ''}
+                <span class="course-badge" style="background:var(--surface-muted); color:var(--text-secondary); font-size:0.66rem;">📍 ${escapeHtml(getSedeFullLabel(sedeNorm))}</span>
+              </div>
+              <div class="prof-meta" style="margin-top:0.3rem;">${p.email ? `📧 ${escapeHtml(p.email)} | ` : ''}🏢 Oficina: <strong>${escapeHtml(p.oficina || 'Por confirmar')}</strong></div>
+              <div style="font-size:0.84rem; margin-top:0.25rem; font-weight:600;">⏰ ${escapeHtml(p.horario)}</div>
+            </div>
+            <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+              <button type="button" class="btn-secondary" style="padding:0.4rem 0.75rem; font-size:0.8rem;" onclick="openConsultationEditorModal('${safeDocId}')">✏️ Editar</button>
+              <button type="button" class="btn-danger" style="padding:0.4rem 0.75rem; font-size:0.8rem;" onclick="confirmDeleteConsultation('${safeDocId}')">Eliminar</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAdminConsultationsCardInnerHtml(targetPeriod = null) {
+      const period = normalizePeriodKey(targetPeriod || getAdminCatalogPeriod());
+      const allConsults = getConsultationsList();
+      const ramosInConsults = Array.from(new Set(allConsults.map(p => p.ramo).filter(Boolean))).sort((a, b) => a.localeCompare(b));
+      if (adminConsultRamoFilter !== 'ALL' && !ramosInConsults.includes(adminConsultRamoFilter)) {
+        adminConsultRamoFilter = 'ALL';
+      }
+      const filtered = getAdminFilteredConsultations();
+      const bulkScopeCount = adminConsultRamoFilter !== 'ALL'
+        ? allConsults.filter(p => p.ramo === adminConsultRamoFilter && (adminConsultSedeFilter === 'ALL' || (normalizeSedeValue(p.sede) || p.sede) === adminConsultSedeFilter)).length
+        : 0;
+
+      return `
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.75rem; flex-wrap:wrap; margin-bottom:1rem;">
+          <div>
+            <h3 style="font-weight:800; margin-bottom:0.25rem;">👨‍🏫 Horarios de Consulta (${allConsults.length})</h3>
+            <p style="font-size:0.85rem; color:var(--text-muted);">Gestión exclusiva de administrador sobre <code>/consultations</code> (multi-sede).</p>
+          </div>
+          <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+            <button type="button" class="btn-primary" style="font-size:0.82rem; padding:0.45rem 0.85rem;" onclick="openConsultationEditorModal(null)">+ Agregar Profesor</button>
+            <button type="button" class="btn-secondary" style="font-size:0.82rem; padding:0.45rem 0.85rem;" onclick="openDocumentImporterModal('admin', '${escapeHtml(period)}', 'consultations')">📄 Importar horarios desde documentos</button>
+            <button type="button" class="btn-danger" style="font-size:0.82rem; padding:0.45rem 0.85rem;" ${allConsults.length === 0 ? 'disabled' : ''} onclick="openBulkDeleteConsultationsModal()">
+              ${bulkScopeCount > 0 ? `🗑️ Vaciar ${escapeHtml(adminConsultRamoFilter)}${adminConsultSedeFilter !== 'ALL' ? ` · ${escapeHtml(adminConsultSedeFilter)}` : ''} (${bulkScopeCount})` : '🗑️ Eliminar por ramo'}
+            </button>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:0.65rem; flex-wrap:wrap; margin-bottom:0.85rem;">
+          <select class="form-select" style="flex:1; min-width:170px; padding:0.45rem 0.7rem;" aria-label="Filtrar consultas por sede" onchange="setAdminConsultFilter('sede', this.value)">
+            <option value="ALL" ${adminConsultSedeFilter === 'ALL' ? 'selected' : ''}>Todas las sedes (${allConsults.length})</option>
+            ${USM_SEDE_OPTIONS.map(opt => {
+              const cnt = allConsults.filter(p => (normalizeSedeValue(p.sede) || p.sede) === opt.value).length;
+              return `<option value="${escapeHtml(opt.value)}" ${adminConsultSedeFilter === opt.value ? 'selected' : ''}>${escapeHtml(opt.label)} (${cnt})</option>`;
+            }).join('')}
+          </select>
+          <select class="form-select" style="flex:1; min-width:150px; padding:0.45rem 0.7rem;" aria-label="Filtrar consultas por ramo" onchange="setAdminConsultFilter('ramo', this.value)">
+            <option value="ALL" ${adminConsultRamoFilter === 'ALL' ? 'selected' : ''}>Todos los ramos</option>
+            ${ramosInConsults.map(r => {
+              const cnt = allConsults.filter(p => p.ramo === r && (adminConsultSedeFilter === 'ALL' || (normalizeSedeValue(p.sede) || p.sede) === adminConsultSedeFilter)).length;
+              return `<option value="${escapeHtml(r)}" ${adminConsultRamoFilter === r ? 'selected' : ''}>${escapeHtml(r)} (${cnt})</option>`;
+            }).join('')}
+          </select>
+          <input type="text" class="form-input" id="adminConsultSearchInput" style="flex:1.4; min-width:200px; padding:0.45rem 0.7rem;" placeholder="Filtrar por nombre, correo, oficina u horario..." value="${escapeHtml(adminConsultSearch)}" oninput="onAdminConsultSearchInput(this.value)">
+        </div>
+
+        <div id="adminConsultationsList" style="max-height:52vh; overflow-y:auto; padding-right:0.25rem;">
+          ${renderAdminConsultationsRowsHtml(filtered)}
+        </div>
+      `;
+    }
+
+    function setAdminConsultFilter(kind, value) {
+      if (kind === 'sede') adminConsultSedeFilter = value || 'ALL';
+      if (kind === 'ramo') adminConsultRamoFilter = value || 'ALL';
+      const card = document.getElementById('adminConsultationsCard');
+      if (card) card.innerHTML = renderAdminConsultationsCardInnerHtml();
+    }
+
+    function onAdminConsultSearchInput(val) {
+      adminConsultSearch = String(val || '');
+      const listEl = document.getElementById('adminConsultationsList');
+      if (listEl) listEl.innerHTML = renderAdminConsultationsRowsHtml(getAdminFilteredConsultations());
+    }
+
+    function openConsultationEditorModal(docId = null) {
+      if (!window.isAdminUser(window.currentAdminUser)) {
+        showToast('Solo el administrador autorizado puede gestionar horarios de consulta.', true);
+        return;
+      }
+      const existing = docId ? getConsultationsList().find(p => (p.docId || buildConsultationDocId(p)) === docId) : null;
+      const isEdit = Boolean(existing);
+      const defaultSede = existing
+        ? (normalizeSedeValue(existing.sede) || 'Casa Central')
+        : (adminConsultSedeFilter !== 'ALL' ? adminConsultSedeFilter : (normalizeSedeValue(state.userSede) || 'Casa Central'));
+      const defaultRamo = existing
+        ? existing.ramo
+        : (adminConsultRamoFilter !== 'ALL' ? adminConsultRamoFilter : '');
+
+      const modal = document.getElementById('modalOverlay');
+      const body = document.getElementById('modalBody');
+      body.innerHTML = `
+        <h2 style="margin-bottom:0.85rem;">${isEdit ? '✏️ Editar Profesor de Consulta' : '+ Agregar Profesor de Consulta'}</h2>
+        <div style="display:grid; grid-template-columns:1.4fr 0.8fr; gap:0.65rem;">
+          <div class="form-group">
+            <label class="form-label" for="admProfNombre">Nombre Profesor(a)</label>
+            <input type="text" class="form-input" id="admProfNombre" value="${escapeHtml(existing?.nombre || '')}" placeholder="Ej: Alejandra Orellana">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="admProfRamo">Sigla Ramo</label>
+            <input type="text" class="form-input" id="admProfRamo" value="${escapeHtml(defaultRamo)}" placeholder="MAT070" style="text-transform:uppercase;">
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.65rem;">
+          <div class="form-group">
+            <label class="form-label" for="admProfSede">Sede USM</label>
+            <select class="form-select" id="admProfSede">
+              ${USM_SEDE_OPTIONS.map(opt => `<option value="${escapeHtml(opt.value)}" ${defaultSede === opt.value ? 'selected' : ''}>${escapeHtml(opt.label)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="admProfOficina">Oficina / Sala</label>
+            <input type="text" class="form-input" id="admProfOficina" value="${escapeHtml(existing?.oficina || '')}" placeholder="Ej: A-157 u Online">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="admProfHorario">Horario de atención</label>
+          <input type="text" class="form-input" id="admProfHorario" value="${escapeHtml(existing?.horario || '')}" placeholder="Ej: Martes 09:40 a 10:50 (Bloques 3-4)">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="admProfEmail">Correo electrónico (opcional)</label>
+          <input type="email" class="form-input" id="admProfEmail" value="${escapeHtml(existing?.email || '')}" placeholder="nombre.apellido@usm.cl">
+        </div>
+        <div id="admProfErr" class="alert-box alert-error" style="display:none;"></div>
+        <div style="display:flex; justify-content:flex-end; gap:0.65rem; margin-top:0.75rem;">
+          <button type="button" class="btn-secondary" onclick="closeModal()">Cancelar</button>
+          <button type="button" class="btn-primary" id="admProfSaveBtn" onclick="saveManualConsultation(${isEdit ? `'${escapeHtml(existing.docId || buildConsultationDocId(existing))}'` : 'null'})">Guardar en Firestore</button>
+        </div>
+      `;
+      modal.classList.add('open');
+      setTimeout(() => document.getElementById('admProfNombre')?.focus(), 50);
+    }
+
+    async function saveManualConsultation(existingDocId = null) {
+      if (!window.isAdminUser(window.currentAdminUser) || !window.fs) {
+        showToast('Solo el administrador autorizado puede guardar horarios de consulta.', true);
+        return false;
+      }
+      const nombre = (document.getElementById('admProfNombre')?.value || '').trim();
+      const ramo = (document.getElementById('admProfRamo')?.value || '').toUpperCase().trim();
+      const sede = normalizeSedeValue(document.getElementById('admProfSede')?.value || '') || 'Casa Central';
+      const oficina = (document.getElementById('admProfOficina')?.value || '').trim();
+      const horario = (document.getElementById('admProfHorario')?.value || '').trim() || 'Solicitar atención por correo';
+      const email = (document.getElementById('admProfEmail')?.value || '').trim().toLowerCase();
+      const errBox = document.getElementById('admProfErr');
+      const btn = document.getElementById('admProfSaveBtn');
+      if (errBox) errBox.style.display = 'none';
+
+      if (!nombre || !ramo) {
+        if (errBox) {
+          errBox.textContent = 'Ingresa al menos el nombre del profesor(a) y la sigla del ramo.';
+          errBox.style.display = 'block';
+        }
+        return false;
+      }
+      if (!/^[A-Z0-9_-]+$/.test(ramo)) {
+        if (errBox) {
+          errBox.textContent = 'La sigla del ramo solo puede contener letras, números, guión (-) o guión bajo (_).';
+          errBox.style.display = 'block';
+        }
+        return false;
+      }
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Guardando...';
+      }
+      try {
+        const { doc, setDoc, deleteDoc } = window.fs;
+        const cleanRecord = {
+          nombre,
+          email,
+          ramo,
+          sede,
+          oficina,
+          horario,
+          updatedAt: new Date().toISOString()
+        };
+        const targetDocId = buildConsultationDocId(cleanRecord);
+        await setDoc(doc(window.db, 'consultations', targetDocId), cleanRecord, { merge: true });
+        if (existingDocId && existingDocId !== targetDocId) {
+          await deleteDoc(doc(window.db, 'consultations', existingDocId));
+        }
+
+        const nextList = getConsultationsList().filter(p => {
+          const pid = p.docId || buildConsultationDocId(p);
+          return pid !== existingDocId && pid !== targetDocId;
+        });
+        nextList.push({ ...cleanRecord, docId: targetDocId });
+        nextList.sort((a, b) => a.nombre.localeCompare(b.nombre));
+        state.consultations = nextList;
+        consultationsHydrated = true;
+        writeLocalPublicCache(CONSULTATIONS_CACHE_KEY, state.consultations);
+
+        closeModal();
+        if (state.activeTab === 'admin') renderAdminPanel(document.getElementById('main-content'));
+        showToast(existingDocId ? 'Horario de consulta actualizado' : 'Profesor agregado a Horarios de Consulta');
+        return true;
+      } catch (err) {
+        console.error('Error guardando profesor en /consultations:', err);
+        if (errBox) {
+          errBox.textContent = 'No se pudo guardar en Firestore. Verifica email_verified y tus permisos de administrador.';
+          errBox.style.display = 'block';
+        }
+        return false;
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Guardar en Firestore';
+        }
+      }
+    }
+
+    function confirmDeleteConsultation(docId) {
+      if (!window.isAdminUser(window.currentAdminUser)) {
+        showToast('Solo el administrador autorizado puede eliminar horarios de consulta.', true);
+        return;
+      }
+      const target = getConsultationsList().find(p => (p.docId || buildConsultationDocId(p)) === docId);
+      if (!target) return;
+
+      openConfirmModal(
+        'Eliminar Profesor de Consulta',
+        `¿Seguro que deseas eliminar a ${target.nombre} (${target.ramo} · ${getSedeFullLabel(target.sede)}) de /consultations?`,
+        async () => {
+          await deleteSingleConsultationFromCloud(docId);
+        }
+      );
+    }
+
+    async function deleteSingleConsultationFromCloud(docId) {
+      if (!window.isAdminUser(window.currentAdminUser) || !window.fs || !docId) return false;
+      try {
+        const { doc, deleteDoc } = window.fs;
+        await deleteDoc(doc(window.db, 'consultations', docId));
+        state.consultations = getConsultationsList().filter(p => (p.docId || buildConsultationDocId(p)) !== docId);
+        consultationsHydrated = true;
+        writeLocalPublicCache(CONSULTATIONS_CACHE_KEY, state.consultations);
+        if (state.activeTab === 'admin') renderAdminPanel(document.getElementById('main-content'));
+        else if (state.activeTab === 'profs') renderProfs(document.getElementById('main-content'));
+        showToast('Profesor eliminado de Horarios de Consulta');
+        return true;
+      } catch (err) {
+        console.error('Error eliminando horario de consulta:', err);
+        showToast('Error al eliminar en Firestore (verifica email_verified y permisos)', true);
+        return false;
+      }
+    }
+
+    function openBulkDeleteConsultationsModal() {
+      if (!window.isAdminUser(window.currentAdminUser)) {
+        showToast('Solo el administrador autorizado puede eliminar horarios en lote.', true);
+        return;
+      }
+      const allConsults = getConsultationsList();
+      const ramos = Array.from(new Set(allConsults.map(p => p.ramo).filter(Boolean))).sort((a, b) => a.localeCompare(b));
+      if (ramos.length === 0) {
+        showToast('No hay profesores registrados para eliminar.', true);
+        return;
+      }
+
+      const preRamo = (adminConsultRamoFilter !== 'ALL' && ramos.includes(adminConsultRamoFilter)) ? adminConsultRamoFilter : ramos[0];
+      const preSede = adminConsultSedeFilter || 'ALL';
+      const modal = document.getElementById('modalOverlay');
+      const body = document.getElementById('modalBody');
+
+      body.innerHTML = `
+        <h2 style="margin-bottom:0.5rem;">🗑️ Eliminar Profesores por Ramo</h2>
+        <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:1rem;">Limpia de una sola vez los horarios de consulta de un ramo (en todas las sedes o en una sede específica) al iniciar un nuevo semestre.</p>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.65rem;">
+          <div class="form-group">
+            <label class="form-label" for="bulkDelRamoSelect">Sigla del Ramo</label>
+            <select class="form-select" id="bulkDelRamoSelect" onchange="updateBulkDeleteConsultPreview()">
+              ${ramos.map(r => `<option value="${escapeHtml(r)}" ${r === preRamo ? 'selected' : ''}>${escapeHtml(r)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="bulkDelSedeSelect">Alcance de Sede</label>
+            <select class="form-select" id="bulkDelSedeSelect" onchange="updateBulkDeleteConsultPreview()">
+              <option value="ALL" ${preSede === 'ALL' ? 'selected' : ''}>Todas las sedes</option>
+              ${USM_SEDE_OPTIONS.map(opt => `<option value="${escapeHtml(opt.value)}" ${preSede === opt.value ? 'selected' : ''}>${escapeHtml(opt.label)}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <div id="bulkDelConsultPreview" class="alert-box alert-warn" style="margin-top:0.35rem;"></div>
+        <div style="display:flex; justify-content:flex-end; gap:0.65rem; margin-top:1rem;">
+          <button type="button" class="btn-secondary" onclick="closeModal()">Cancelar</button>
+          <button type="button" class="btn-danger" id="bulkDelConsultConfirmBtn" onclick="confirmExecuteBulkDeleteConsultations()">Eliminar lote en Firestore</button>
+        </div>
+      `;
+      modal.classList.add('open');
+      updateBulkDeleteConsultPreview();
+    }
+
+    function updateBulkDeleteConsultPreview() {
+      const ramo = document.getElementById('bulkDelRamoSelect')?.value || '';
+      const sede = document.getElementById('bulkDelSedeSelect')?.value || 'ALL';
+      const box = document.getElementById('bulkDelConsultPreview');
+      const btn = document.getElementById('bulkDelConsultConfirmBtn');
+      const matches = getConsultationsList().filter(p =>
+        p.ramo === ramo && (sede === 'ALL' || (normalizeSedeValue(p.sede) || p.sede) === sede)
+      );
+      if (box) {
+        box.textContent = matches.length > 0
+          ? `Se eliminarán ${matches.length} profesor(es) de ${ramo} (${sede === 'ALL' ? 'todas las sedes' : getSedeFullLabel(sede)}). Esta acción no se puede deshacer.`
+          : `No hay profesores registrados para ${ramo} en ${sede === 'ALL' ? 'ninguna sede' : getSedeFullLabel(sede)}.`;
+      }
+      if (btn) btn.disabled = matches.length === 0;
+    }
+
+    function confirmExecuteBulkDeleteConsultations() {
+      const ramo = document.getElementById('bulkDelRamoSelect')?.value || '';
+      const sede = document.getElementById('bulkDelSedeSelect')?.value || 'ALL';
+      executeBulkDeleteConsultations(ramo, sede);
+    }
+
+    async function executeBulkDeleteConsultations(ramo, sede = 'ALL') {
+      if (!window.isAdminUser(window.currentAdminUser) || !window.fs || !ramo) return 0;
+      const normRamo = String(ramo).toUpperCase().trim();
+      const normSede = sede === 'ALL' ? 'ALL' : (normalizeSedeValue(sede) || sede);
+      const targets = getConsultationsList().filter(p =>
+        p.ramo === normRamo && (normSede === 'ALL' || (normalizeSedeValue(p.sede) || p.sede) === normSede)
+      );
+      if (targets.length === 0) return 0;
+
+      const btn = document.getElementById('bulkDelConsultConfirmBtn');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Eliminando...';
+      }
+      try {
+        const { doc, deleteDoc } = window.fs;
+        const deletedIds = new Set();
+        for (const item of targets) {
+          const id = item.docId || buildConsultationDocId(item);
+          await deleteDoc(doc(window.db, 'consultations', id));
+          deletedIds.add(id);
+        }
+        state.consultations = getConsultationsList().filter(p => !deletedIds.has(p.docId || buildConsultationDocId(p)));
+        consultationsHydrated = true;
+        writeLocalPublicCache(CONSULTATIONS_CACHE_KEY, state.consultations);
+        closeModal();
+        if (state.activeTab === 'admin') renderAdminPanel(document.getElementById('main-content'));
+        else if (state.activeTab === 'profs') renderProfs(document.getElementById('main-content'));
+        showToast(`${deletedIds.size} horario(s) de ${normRamo} eliminados`);
+        return deletedIds.size;
+      } catch (err) {
+        console.error('Error en borrado por lote de /consultations:', err);
+        showToast('Error al eliminar lote en Firestore (verifica permisos y email_verified)', true);
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Eliminar lote en Firestore';
+        }
+        return 0;
+      }
     }
 
     async function seedInitialCatalogAsAdmin() {
@@ -5108,7 +5594,7 @@
     let importerMode = 'personal';
     let importerDocKind = 'course';
     let importerTargetSemester = null;
-    let importerTargetSede = 'San Joaquín';
+    let importerTargetSede = 'Casa Central';
     let importerFiles = [];
     let importerParsedData = null;
     let importerParsedConsultations = [];
@@ -5370,6 +5856,7 @@
         currentSemester: state.currentSemester,
         calYear: state.calYear,
         calMonth: state.calMonth,
+        userSede: normalizeSedeValue(state.userSede || ''),
         selectedProfFilter: state.selectedProfFilter,
         selectedProfSede: state.selectedProfSede || 'ALL',
         catalogBySemester: state.catalogBySemester || {},
@@ -5388,6 +5875,7 @@
         currentSemester: realSem.periodKey,
         calYear: realSem.year,
         calMonth: realSem.month,
+        userSede: '',
         selectedProfFilter: 'ALL',
         selectedProfSede: 'ALL',
         semesters: {
@@ -6313,7 +6801,7 @@
       const slug = (v) => String(v || '').toLowerCase()
         .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
         .replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60) || 'sin_dato';
-      const sedeSlug = slug(c.sede || 'San Joaquín');
+      const sedeSlug = slug(normalizeSedeValue(c.sede) || c.sede || 'Casa Central');
       const ramoSlug = slug(c.ramo || 'GENERAL').toUpperCase();
       const identitySlug = slug(c.email || c.nombre);
       return `${sedeSlug}__${ramoSlug}__${identitySlug}`;
@@ -6327,7 +6815,9 @@
       importerMode = mode;
       importerDocKind = docKind === 'consultations' ? 'consultations' : 'course';
       importerTargetSemester = normalizePeriodKey(targetPeriod || getAdminCatalogPeriod() || getSemesterPeriodKey(state.currentSemester)) || DEFAULT_SEMESTER_KEY;
-      importerTargetSede = state.selectedProfSede && state.selectedProfSede !== 'ALL' ? state.selectedProfSede : 'San Joaquín';
+      importerTargetSede = (adminConsultSedeFilter && adminConsultSedeFilter !== 'ALL')
+        ? adminConsultSedeFilter
+        : (normalizeSedeValue(state.userSede) || (state.selectedProfSede && state.selectedProfSede !== 'ALL' ? state.selectedProfSede : 'Casa Central'));
       importerFiles = [];
       importerParsedData = null;
       importerParsedConsultations = [];
@@ -6362,7 +6852,7 @@
             <div class="form-group" style="margin:0;">
               <label class="form-label" for="impTargetSedeSelect">Sede por defecto</label>
               <select class="form-select" id="impTargetSedeSelect" onchange="importerTargetSede = this.value;">
-                ${USM_SEDES.map(s => `<option value="${escapeHtml(s)}" ${s === importerTargetSede ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('')}
+                ${USM_SEDE_OPTIONS.map(opt => `<option value="${escapeHtml(opt.value)}" ${opt.value === importerTargetSede ? 'selected' : ''}>${escapeHtml(opt.label)}</option>`).join('')}
               </select>
             </div>
           </div>
@@ -6540,14 +7030,14 @@
       return fallbackYear || getActiveSemesterYear();
     }
 
-    function detectSedeFromText(text, fallbackSede = 'San Joaquín') {
+    function detectSedeFromText(text, fallbackSede = 'Casa Central') {
       const raw = String(text || '');
       if (/\bcasa\s+central\b|\bvalpara[ií]so\b/i.test(raw)) return 'Casa Central';
       if (/\bsan\s+joaqu[ií]n\b/i.test(raw)) return 'San Joaquín';
       if (/\bvitacura\b/i.test(raw)) return 'Vitacura';
       if (/\bvi[ñn]a\s+del\s+mar\b|\bjmc\b/i.test(raw)) return 'Viña del Mar';
       if (/\bconcepci[oó]n\b|\bjpr\b/i.test(raw)) return 'Concepción';
-      return fallbackSede || 'San Joaquín';
+      return normalizeSedeValue(fallbackSede) || fallbackSede || 'Casa Central';
     }
 
     const SYLLABUS_IGNORED_PREFIXES = new Set([
@@ -6673,22 +7163,30 @@
       return '';
     }
 
-    function parseConsultationsFromText(fullText, fallbackRamo = '', fallbackSede = 'San Joaquín') {
+    function parseConsultationsFromText(fullText, fallbackRamo = '', fallbackSede = 'Casa Central') {
       const lines = String(fullText || '').replace(/\r/g, '\n').split('\n').map(l => l.trim()).filter(Boolean);
-      let currentSede = detectSedeFromText(fullText, fallbackSede || 'San Joaquín');
-      let currentRamo = String(fallbackRamo || detectCourseSigla(fullText) || '').toUpperCase().trim();
+      const baseFallbackSede = normalizeSedeValue(fallbackSede) || 'Casa Central';
+      let currentSede = detectSedeFromText(lines.slice(0, 8).join('\n'), baseFallbackSede);
+      let currentRamo = String(fallbackRamo || detectCourseSigla(lines.slice(0, 10).join('\n')) || '').toUpperCase().trim();
       const mapById = new Map();
 
       const hasDayOrTime = (s) => /\b(?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|bloque|bloques|solicitar|correo|\d{1,2}:\d{2})\b/i.test(s);
 
       lines.forEach(line => {
-        if (/^(?:sede|campus)\s*[:\-]/i.test(line)) {
+        // Detectar encabezados de sede o sección multi-campus en cualquier línea corta
+        if (/^(?:sede|campus)\s*[:\-]/i.test(line) || (line.length < 48 && !line.includes('@') && !hasDayOrTime(line) && /\b(?:casa\s+central|valpara[ií]so|san\s+joaqu[ií]n|vitacura|vi[ñn]a\s+del\s+mar|concepci[oó]n)\b/i.test(line))) {
           currentSede = detectSedeFromText(line, currentSede);
+          const hdrSigla = detectCourseSigla(line);
+          if (hdrSigla) currentRamo = hdrSigla;
           return;
         }
         const lineSigla = detectCourseSigla(line);
-        if (lineSigla && !line.includes('@') && line.length < 40) {
+        if (lineSigla && !line.includes('@') && !hasDayOrTime(line) && line.length < 55) {
           currentRamo = lineSigla;
+          if (/\b(?:casa\s+central|valpara[ií]so|san\s+joaqu[ií]n|vitacura|vi[ñn]a\s+del\s+mar|concepci[oó]n)\b/i.test(line)) {
+            currentSede = detectSedeFromText(line, currentSede);
+          }
+          return;
         }
 
         const emailMatch = line.match(/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/);
@@ -6741,7 +7239,7 @@
           horario: horario || 'Solicitar atención por correo',
           oficina: oficina || '',
           ramo: ramo || '',
-          sede: sede || 'San Joaquín'
+          sede: normalizeSedeValue(sede) || currentSede || baseFallbackSede
         };
         const docId = buildConsultationDocId(record);
         mapById.set(docId, { ...record, docId });
@@ -6750,11 +7248,71 @@
       return Array.from(mapById.values());
     }
 
+    function parseConsultationsFromDocumentBlocks(blocks, defaultSede = 'Casa Central') {
+      const merged = new Map();
+      const safeDefaultSede = normalizeSedeValue(defaultSede) || 'Casa Central';
+      (blocks || []).forEach(block => {
+        const fileName = String(block?.name || '');
+        const text = String(block?.text || '');
+        if (!text.trim()) return;
+        const fileRamo = detectCourseSigla(fileName) || '';
+        const fileSede = detectSedeFromText(`${fileName}\n${text.slice(0, 400)}`, safeDefaultSede);
+        const items = parseConsultationsFromText(text, fileRamo, fileSede);
+        items.forEach(it => {
+          const docId = it.docId || buildConsultationDocId(it);
+          merged.set(docId, { ...it, docId });
+        });
+      });
+      return Array.from(merged.values());
+    }
+
+    async function callGeminiConsultationsExtractor(apiKey, modelName, combinedText, imageFiles, defaultSede = 'Casa Central') {
+      const prompt = `Analiza estos documentos universitarios USM en español y extrae TODOS los horarios de consulta / atención de profesores. Devuelve SOLO JSON válido sin markdown con esta estructura exacta:
+{"consultations":[{"nombre":"Alejandra Orellana","email":"alejandra.orellanac@usm.cl","ramo":"MAT070","sede":"${defaultSede}","oficina":"A-157","horario":"Lunes 12:30 a 13:40 (Bloques 7-8)"}]}
+Usa para "sede" uno de: "Casa Central", "San Joaquín", "Vitacura", "Viña del Mar", "Concepción" (si el archivo o sección menciona otra sede, respétala; si no aparece, usa "${defaultSede}"). Extrae la sigla del ramo en mayúsculas (ej. MAT070, FIS111, INF129) para cada profesor.`;
+
+      const parts = [{ text: prompt + '\n\nCONTENIDO:\n' + combinedText.slice(0, 30000) }];
+      for (const img of imageFiles) {
+        const b64 = await fileToBase64(img);
+        parts.push({ inline_data: { mime_type: img.type || 'image/jpeg', data: b64 } });
+      }
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName || 'gemini-2.5-flash')}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts }],
+          generationConfig: { responseMimeType: 'application/json' }
+        })
+      });
+      if (!res.ok) throw new Error(`Error API Gemini (${res.status}). Verifica tu clave y nombre de modelo.`);
+      const json = await res.json();
+      const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const parsed = JSON.parse(rawText.replace(/```json|```/g, '').trim());
+      const rawList = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.consultations) ? parsed.consultations : []);
+      const dedup = new Map();
+      rawList.forEach(item => {
+        const nombre = String(item?.nombre || '').trim();
+        if (!nombre) return;
+        const record = {
+          nombre,
+          email: String(item?.email || '').trim().toLowerCase(),
+          ramo: String(item?.ramo || '').toUpperCase().replace(/[^A-Z0-9_-]/g, ''),
+          sede: normalizeSedeValue(item?.sede) || defaultSede,
+          oficina: String(item?.oficina || '').trim(),
+          horario: String(item?.horario || 'Solicitar atención por correo').trim()
+        };
+        const docId = buildConsultationDocId(record);
+        dedup.set(docId, { ...record, docId });
+      });
+      return Array.from(dedup.values());
+    }
+
     function parseSyllabusTextSmart(fullText, explicitYear = null) {
       const text = String(fullText || '').replace(/\r/g, '\n');
       const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
       const semYear = detectSyllabusYear(text, explicitYear || getActiveSemesterYear());
-      const sede = detectSedeFromText(text, importerTargetSede || 'San Joaquín');
+      const sede = detectSedeFromText(text, importerTargetSede || normalizeSedeValue(state.userSede) || 'Casa Central');
 
       const sigla = detectCourseSigla(text);
       const sctMatch = text.match(/(\d{1,2})\s*(?:cr[eé]ditos\s*)?sct\b/i) || text.match(/\bsct\s*[:=\-]?\s*(\d{1,2})\b/i);
@@ -6964,6 +7522,7 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
 
       try {
         let combinedText = extraText ? `[TEXTO PEGADO]\n${extraText}\n\n` : '';
+        const perFileBlocks = extraText ? [{ name: 'texto_pegado.txt', text: extraText }] : [];
         const imageFiles = [];
 
         for (let i = 0; i < importerFiles.length; i++) {
@@ -6975,6 +7534,7 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
           }
           const txt = await extractTextFromFile(f);
           combinedText += `\n[ARCHIVO: ${f.name}]\n${txt}\n`;
+          perFileBlocks.push({ name: f.name, text: txt });
         }
 
         if (imageFiles.length > 0 && !apiKey) {
@@ -6982,7 +7542,7 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
         }
 
         const targetPeriod = normalizePeriodKey(document.getElementById('impTargetSemSelect')?.value || importerTargetSemester || getAdminCatalogPeriod());
-        const targetSede = document.getElementById('impTargetSedeSelect')?.value || importerTargetSede || 'San Joaquín';
+        const targetSede = normalizeSedeValue(document.getElementById('impTargetSedeSelect')?.value || importerTargetSede) || 'Casa Central';
         const docKind = document.getElementById('impDocKindSelect')?.value || importerDocKind || 'course';
         importerTargetSemester = targetPeriod;
         importerTargetSede = targetSede;
@@ -6991,10 +7551,15 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
         const targetYear = targetPeriodInfo.year || getActiveSemesterYear();
 
         if (docKind === 'consultations') {
-          if (!combinedText.trim()) {
-            throw new Error('No se encontró texto seleccionable en los archivos de horarios de consulta.');
+          if (apiKey) {
+            statusBox.textContent = 'Extrayendo y clasificando profesores con Gemini...';
+            importerParsedConsultations = await callGeminiConsultationsExtractor(apiKey, modelName, combinedText, imageFiles, targetSede);
+          } else {
+            if (!combinedText.trim()) {
+              throw new Error('No se encontró texto seleccionable en los archivos (puede ser un PDF escaneado o imagen). Activa el modo IA opcional con Gemini o pega el texto.');
+            }
+            importerParsedConsultations = parseConsultationsFromDocumentBlocks(perFileBlocks, targetSede);
           }
-          importerParsedConsultations = parseConsultationsFromText(combinedText, '', targetSede);
           if (importerParsedConsultations.length === 0) {
             throw new Error('No se detectaron horarios de consulta válidos. Verifica que incluyan nombre/correo y horario o pega el texto.');
           }
@@ -7027,8 +7592,11 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
         };
 
         // Detectar opcionalmente horarios de consulta embebidos en el programa
-        importerParsedConsultations = combinedText.trim()
-          ? parseConsultationsFromText(combinedText, detectedSigla, importerParsedData.sede)
+        importerParsedConsultations = perFileBlocks.length > 0
+          ? parseConsultationsFromDocumentBlocks(
+              perFileBlocks.map(b => ({ name: b.name || `${detectedSigla}.txt`, text: b.text })),
+              importerParsedData.sede
+            ).map(c => ({ ...c, ramo: c.ramo || detectedSigla }))
           : [];
 
         renderImporterStep2();
@@ -7042,6 +7610,18 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
       }
     }
 
+    function addBlankImporterConsultationRow() {
+      importerParsedConsultations.push({
+        nombre: '',
+        email: '',
+        ramo: adminConsultRamoFilter !== 'ALL' ? adminConsultRamoFilter : '',
+        sede: normalizeSedeValue(importerTargetSede) || 'Casa Central',
+        oficina: '',
+        horario: ''
+      });
+      renderImporterConsultationsStep2();
+    }
+
     function renderImporterConsultationsStep2() {
       document.getElementById('importerStep1').style.display = 'none';
       const step2 = document.getElementById('importerStep2');
@@ -7049,32 +7629,38 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
 
       step2.innerHTML = `
         <div class="doc-name-highlight" style="margin-bottom:0.85rem;">
-          <div style="font-weight:800; color:var(--usm-green-text); font-size:0.95rem;">
-            👨‍🏫 Se detectaron ${importerParsedConsultations.length} horarios de consulta (Multi-sede)
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+            <div style="font-weight:800; color:var(--usm-green-text); font-size:0.95rem;">
+              👨‍🏫 Vista previa editable · ${importerParsedConsultations.length} profesor(es) detectados
+            </div>
+            <button type="button" class="btn-secondary" style="padding:0.3rem 0.65rem; font-size:0.76rem;" onclick="addBlankImporterConsultationRow()">+ Agregar fila</button>
           </div>
-          <p style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">Revisa o edita antes de guardar en Firestore. Los registros se actualizan sin duplicados usando sede + ramo + correo/nombre.</p>
+          <p style="font-size:0.8rem; color:var(--text-muted); margin-top:0.25rem;">Verifica o corrige ramo, sede, oficina y horario antes de publicar en <code>/consultations</code>.</p>
         </div>
         <div style="max-height:42vh; overflow-y:auto; padding-right:0.25rem; margin-bottom:0.85rem;">
-          ${importerParsedConsultations.map((c, idx) => `
+          ${importerParsedConsultations.map((c, idx) => {
+            const rowSede = normalizeSedeValue(c.sede) || 'Casa Central';
+            return `
             <div style="background:var(--surface-subtle); border:1px solid var(--border-color); border-radius:10px; padding:0.65rem; margin-bottom:0.55rem; display:grid; grid-template-columns:1fr 1fr; gap:0.45rem;">
-              <input type="text" class="form-input" style="padding:0.35rem 0.5rem; font-size:0.8rem;" value="${escapeHtml(c.nombre)}" placeholder="Nombre" onchange="importerParsedConsultations[${idx}].nombre = this.value">
+              <input type="text" class="form-input" style="padding:0.35rem 0.5rem; font-size:0.8rem;" value="${escapeHtml(c.nombre)}" placeholder="Nombre profesor(a)" onchange="importerParsedConsultations[${idx}].nombre = this.value">
               <input type="email" class="form-input" style="padding:0.35rem 0.5rem; font-size:0.8rem;" value="${escapeHtml(c.email)}" placeholder="correo@usm.cl" onchange="importerParsedConsultations[${idx}].email = this.value">
               <input type="text" class="form-input" style="padding:0.35rem 0.5rem; font-size:0.8rem; text-transform:uppercase;" value="${escapeHtml(c.ramo)}" placeholder="Sigla (ej. MAT070)" onchange="importerParsedConsultations[${idx}].ramo = this.value.toUpperCase().trim()">
               <select class="form-select" style="padding:0.35rem 0.5rem; font-size:0.8rem;" onchange="importerParsedConsultations[${idx}].sede = this.value">
-                ${USM_SEDES.map(s => `<option value="${escapeHtml(s)}" ${s === c.sede ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('')}
+                ${USM_SEDE_OPTIONS.map(opt => `<option value="${escapeHtml(opt.value)}" ${opt.value === rowSede ? 'selected' : ''}>${escapeHtml(opt.label)}</option>`).join('')}
               </select>
               <input type="text" class="form-input" style="padding:0.35rem 0.5rem; font-size:0.8rem;" value="${escapeHtml(c.oficina)}" placeholder="Oficina (ej. A-157)" onchange="importerParsedConsultations[${idx}].oficina = this.value">
               <div style="display:flex; gap:0.35rem;">
-                <input type="text" class="form-input" style="flex:1; padding:0.35rem 0.5rem; font-size:0.8rem;" value="${escapeHtml(c.horario)}" placeholder="Horario" onchange="importerParsedConsultations[${idx}].horario = this.value">
-                <button type="button" class="btn-danger" style="padding:0.3rem 0.5rem;" onclick="importerParsedConsultations.splice(${idx}, 1); renderImporterConsultationsStep2();">×</button>
+                <input type="text" class="form-input" style="flex:1; padding:0.35rem 0.5rem; font-size:0.8rem;" value="${escapeHtml(c.horario)}" placeholder="Horario de atención" onchange="importerParsedConsultations[${idx}].horario = this.value">
+                <button type="button" class="btn-danger" style="padding:0.3rem 0.5rem;" title="Quitar fila" onclick="importerParsedConsultations.splice(${idx}, 1); renderImporterConsultationsStep2();">×</button>
               </div>
             </div>
-          `).join('')}
+          `;
+          }).join('')}
         </div>
         <div id="impConsultError" class="alert-box alert-error" style="display:none;"></div>
         <div style="display:flex; justify-content:space-between; gap:0.65rem; flex-wrap:wrap;">
           <button type="button" class="btn-secondary" onclick="document.getElementById('importerStep2').style.display='none'; document.getElementById('importerStep1').style.display='block';">← Volver</button>
-          <button type="button" class="btn-primary" id="impSaveConsultBtn" onclick="finalizeImportedConsultations()">Guardar horarios en Firestore</button>
+          <button type="button" class="btn-primary" id="impSaveConsultBtn" onclick="finalizeImportedConsultations()">Publicar en /consultations</button>
         </div>
       `;
     }
@@ -7082,50 +7668,62 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
     async function finalizeImportedConsultations() {
       if (!window.isAdminUser(window.currentAdminUser) || !window.fs) {
         showToast('Solo el administrador puede guardar horarios de consulta.', true);
-        return;
+        return false;
       }
       const errBox = document.getElementById('impConsultError');
       const btn = document.getElementById('impSaveConsultBtn');
       const valid = importerParsedConsultations.filter(c => String(c.nombre || '').trim());
       if (valid.length === 0) {
         if (errBox) {
-          errBox.textContent = 'No hay registros válidos para guardar.';
+          errBox.textContent = 'No hay registros válidos para publicar (cada fila requiere al menos el nombre del profesor).';
           errBox.style.display = 'block';
         }
-        return;
+        return false;
       }
       if (btn) {
         btn.disabled = true;
-        btn.textContent = 'Guardando...';
+        btn.textContent = 'Publicando...';
       }
       try {
         const { doc, setDoc } = window.fs;
         const nowIso = new Date().toISOString();
+        const byDocId = new Map(getConsultationsList().map(p => [p.docId || buildConsultationDocId(p), p]));
+
         for (const c of valid) {
           const cleanRecord = {
             nombre: String(c.nombre || '').trim(),
             email: String(c.email || '').trim().toLowerCase(),
             ramo: String(c.ramo || '').toUpperCase().trim(),
-            sede: String(c.sede || importerTargetSede || 'San Joaquín').trim(),
+            sede: normalizeSedeValue(c.sede || importerTargetSede) || 'Casa Central',
             oficina: String(c.oficina || '').trim(),
             horario: String(c.horario || 'Solicitar atención por correo').trim(),
             updatedAt: nowIso
           };
           const docId = buildConsultationDocId(cleanRecord);
           await setDoc(doc(window.db, 'consultations', docId), cleanRecord, { merge: true });
+          byDocId.set(docId, { ...cleanRecord, docId });
         }
+
+        state.consultations = Array.from(byDocId.values()).sort((a, b) => a.nombre.localeCompare(b.nombre));
+        consultationsHydrated = true;
+        writeLocalPublicCache(CONSULTATIONS_CACHE_KEY, state.consultations);
+
         closeModal();
-        showToast(`${valid.length} horarios de consulta guardados en Firestore`);
+        if (state.activeTab === 'admin') renderAdminPanel(document.getElementById('main-content'));
+        else if (state.activeTab === 'profs') renderProfs(document.getElementById('main-content'));
+        showToast(`${valid.length} horario(s) publicados en /consultations`);
+        return true;
       } catch (err) {
         console.error('Error guardando horarios de consulta:', err);
         if (errBox) {
           errBox.textContent = 'Error al guardar en Firestore. Verifica tu sesión, email_verified y firestore.rules.';
           errBox.style.display = 'block';
         }
+        return false;
       } finally {
         if (btn) {
           btn.disabled = false;
-          btn.textContent = 'Guardar horarios en Firestore';
+          btn.textContent = 'Publicar en /consultations';
         }
       }
     }
