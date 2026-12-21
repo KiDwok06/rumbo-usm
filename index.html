@@ -677,6 +677,25 @@
     }
     .cal-day-cell:hover { border-color: var(--usm-green); box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
     .cal-day-cell.cal-day-empty { background: var(--surface-subtle); border-color: transparent; cursor: default; pointer-events: none; }
+    .cal-day-cell.cal-day-today { border: 2px solid var(--usm-green); }
+    .cal-day-cell.cal-day-today .cal-day-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--soft-green-bg);
+      color: var(--usm-green-text);
+      padding: 0.1rem 0.45rem;
+      border-radius: 999px;
+      align-self: flex-start;
+    }
+    .cal-scroll-hint {
+      display: none;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-align: center;
+      margin-bottom: 0.35rem;
+    }
     .cal-day-num { font-weight: 700; font-size: 0.85rem; margin-bottom: 0.3rem; color: var(--text-main); }
     .cal-event-tag { font-size: 0.65rem; font-weight: 700; color: white; padding: 0.2rem 0.4rem; border-radius: 4px; margin-bottom: 0.2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -851,9 +870,28 @@
       transform: translateY(12px);
       pointer-events: none;
       transition: opacity 240ms var(--ease-out), transform 240ms var(--ease-out);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      max-width: calc(100vw - 2rem);
     }
     .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.show.has-action { pointer-events: auto; }
     .toast.error { background: #9B1C1C; }
+    .toast-undo-btn {
+      background: rgba(255, 255, 255, 0.18);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      border-radius: 8px;
+      padding: 0.25rem 0.65rem;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 160ms var(--ease-out), transform 140ms var(--ease-out);
+    }
+    .toast-undo-btn:hover { background: rgba(255, 255, 255, 0.3); }
+    .toast-undo-btn:active { transform: scale(0.97); }
 
     @media (max-width: 992px) {
       .course-grid { grid-template-columns: minmax(0, 1fr); }
@@ -1072,6 +1110,12 @@
       accent-color: var(--usm-green);
       cursor: pointer;
     }
+    .auth-remember-hint {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin: -0.65rem 0 0.95rem 1.5rem;
+      line-height: 1.35;
+    }
 
     .strength-wrap { margin-top: 0.45rem; }
     .strength-bars {
@@ -1148,6 +1192,34 @@
     }
 
     /* ============ IMPORTADOR DE DOCUMENTOS ============ */
+    .wizard-steps {
+      display: flex;
+      gap: 0.45rem;
+      margin-bottom: 0.95rem;
+      flex-wrap: wrap;
+    }
+    .wizard-step {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.3rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+      border: 1px solid var(--border-color);
+    }
+    .wizard-step.active {
+      background: var(--usm-green);
+      color: #FFFFFF;
+      border-color: var(--usm-green);
+    }
+    .wizard-step.done {
+      background: var(--status-approved-bg);
+      color: var(--status-approved-text);
+      border-color: var(--soft-green-border);
+    }
     .doc-dropzone {
       border: 2px dashed var(--usm-green-text);
       background: var(--dropzone-bg);
@@ -1229,6 +1301,7 @@
       .imp-consult-row-grid {
         grid-template-columns: 1fr;
       }
+      .cal-scroll-hint { display: block; }
     }
     @media (max-width: 420px) {
       #adminHeaderBtn .admin-btn-text { display: none; }
@@ -1675,7 +1748,7 @@
         <span class="auth-pill">🔒 Cifrado E2E</span>
       </div>
 
-      <div id="authInsecureWarn" class="alert-box alert-warn" style="display:none; font-size:0.76rem;">
+      <div id="authInsecureWarn" class="alert-box alert-warn" role="status" aria-live="polite" style="display:none; font-size:0.76rem;">
         ⚠️ Abriste este archivo en modo local no seguro (<code>file://</code>). El cifrado E2E en la nube funciona al abrir Rumbo desde <strong>HTTPS (GitHub Pages)</strong> o <strong>localhost</strong>.
       </div>
 
@@ -1693,14 +1766,14 @@
           <form onsubmit="event.preventDefault(); submitAuthForm();" novalidate>
             <div class="form-group">
               <label class="form-label" for="authEmailInput">Correo electrónico</label>
-              <input type="email" class="form-input" id="authEmailInput" placeholder="tu-correo@usm.cl" autocomplete="email">
+              <input type="email" class="form-input" id="authEmailInput" placeholder="tu-correo@usm.cl" autocomplete="email" spellcheck="false">
             </div>
 
             <div class="form-group">
               <label class="form-label" for="authPassInput">Contraseña de Rumbo USM</label>
               <div class="auth-pass-wrap">
                 <input type="password" class="form-input" id="authPassInput" placeholder="Mínimo 8 caracteres" autocomplete="current-password" oninput="updateAuthPassStrength()">
-                <button type="button" class="auth-eye-btn" aria-label="Mostrar u ocultar contraseña" onclick="toggleAuthPassVis('authPassInput', this)">👁️</button>
+                <button type="button" class="auth-eye-btn" aria-label="Mostrar contraseña" aria-pressed="false" onclick="toggleAuthPassVis('authPassInput', this)">👁️</button>
               </div>
               <div class="strength-wrap" id="authStrengthWrap" style="display:none;">
                 <div class="strength-bars">
@@ -1717,17 +1790,18 @@
               <label class="form-label" for="authPassConfirmInput">Confirmar contraseña</label>
               <div class="auth-pass-wrap">
                 <input type="password" class="form-input" id="authPassConfirmInput" placeholder="Repite tu contraseña" autocomplete="new-password">
-                <button type="button" class="auth-eye-btn" aria-label="Mostrar u ocultar confirmación" onclick="toggleAuthPassVis('authPassConfirmInput', this)">👁️</button>
+                <button type="button" class="auth-eye-btn" aria-label="Mostrar confirmación de contraseña" aria-pressed="false" onclick="toggleAuthPassVis('authPassConfirmInput', this)">👁️</button>
               </div>
             </div>
 
             <label class="auth-remember-row" for="authRememberDevice">
-              <input type="checkbox" id="authRememberDevice">
+              <input type="checkbox" id="authRememberDevice" aria-describedby="authRememberHint">
               <span>Recuérdame en este dispositivo</span>
             </label>
+            <div class="auth-remember-hint" id="authRememberHint">Evita marcarlo en computadores compartidos de la USM.</div>
 
-            <div id="authErrorBox" class="alert-box alert-error" style="display:none;"></div>
-            <div id="authInfoBox" class="alert-box alert-warn" style="display:none;"></div>
+            <div id="authErrorBox" class="alert-box alert-error" role="alert" style="display:none;"></div>
+            <div id="authInfoBox" class="alert-box alert-warn" role="status" aria-live="polite" style="display:none;"></div>
 
             <button type="submit" class="btn-primary auth-submit-btn" id="authSubmitBtn">Entrar a Rumbo USM</button>
           </form>
@@ -1753,10 +1827,10 @@
             <label class="form-label" for="unlockPassInput">Contraseña de Rumbo USM</label>
             <div class="auth-pass-wrap">
               <input type="password" class="form-input" id="unlockPassInput" placeholder="••••••••" autocomplete="current-password">
-              <button type="button" class="auth-eye-btn" aria-label="Mostrar u ocultar contraseña" onclick="toggleAuthPassVis('unlockPassInput', this)">👁️</button>
+              <button type="button" class="auth-eye-btn" aria-label="Mostrar contraseña" aria-pressed="false" onclick="toggleAuthPassVis('unlockPassInput', this)">👁️</button>
             </div>
           </div>
-          <div id="unlockErrorBox" class="alert-box alert-error" style="display:none;"></div>
+          <div id="unlockErrorBox" class="alert-box alert-error" role="alert" style="display:none;"></div>
           <button type="submit" class="btn-primary auth-submit-btn" id="unlockSubmitBtn">Descifrar mis datos</button>
         </form>
         <div class="auth-links-row" style="justify-content:center; flex-direction:column; gap:0.45rem;">
@@ -1795,7 +1869,7 @@
       <select id="userSedeSelect" class="semester-select header-desktop-select" aria-label="Seleccionar sede USM" onchange="changeUserSede(this.value)"></select>
       <select id="semesterSelect" class="semester-select header-desktop-select" aria-label="Seleccionar semestre" onchange="changeSemester(this.value)"></select>
       <button type="button" class="btn-secondary user-chip-btn" id="accountHeaderBtn" onclick="openAccountModal()">👤 Cuenta</button>
-      <button type="button" class="btn-secondary" id="adminHeaderBtn" aria-label="Acceso Administrador" style="font-size: 0.85rem; padding: 0.5rem 0.9rem;" onclick="openAdminAccess()">⚙️ <span class="admin-btn-text">Administrador</span></button>
+      <button type="button" class="btn-secondary" id="adminHeaderBtn" aria-label="Acceso Administrador" style="display: none; font-size: 0.85rem; padding: 0.5rem 0.9rem;" onclick="openAdminAccess()">⚙️ <span class="admin-btn-text">Administrador</span></button>
     </div>
   </header>
 
@@ -2284,6 +2358,44 @@
       box.className = `toast show${isError ? ' error' : ''}`;
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => box.classList.remove('show'), 3200);
+    }
+
+    function showToastWithUndo(msg, onUndo, undoLabel = 'Deshacer') {
+      const box = document.getElementById('toastBox');
+      if (!box) return;
+      box.innerHTML = `<span>${escapeHtml(msg)}</span><button type="button" class="toast-undo-btn">${escapeHtml(undoLabel)}</button>`;
+      box.className = 'toast show has-action';
+      const undoBtn = box.querySelector('.toast-undo-btn');
+      if (undoBtn) {
+        undoBtn.onclick = () => {
+          clearTimeout(toastTimer);
+          box.classList.remove('show', 'has-action');
+          if (typeof onUndo === 'function') onUndo();
+        };
+      }
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.remove('show', 'has-action'), 6000);
+    }
+
+    function setFormErrorState(errBox, msg, invalidInputId = null) {
+      if (errBox) {
+        errBox.textContent = msg;
+        errBox.style.display = 'block';
+      }
+      if (invalidInputId) {
+        const el = document.getElementById(invalidInputId);
+        if (el) {
+          el.setAttribute('aria-invalid', 'true');
+          el.focus();
+        }
+      }
+    }
+
+    function clearFormInvalidStates(ids = []) {
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.removeAttribute('aria-invalid');
+      });
     }
 
     function syncMenuToggleAria(isOpen) {
@@ -2914,12 +3026,9 @@
       if (isAdm) {
         btn.style.display = '';
         btn.innerHTML = '⚙️ <span class="admin-btn-text">Admin (Activo)</span>';
-      } else if (window.currentUser && !window.guestMode) {
-        // Ocultar acceso admin para estudiantes autenticados no-admin
-        btn.style.display = 'none';
       } else {
-        btn.style.display = '';
-        btn.innerHTML = '⚙️ <span class="admin-btn-text">Administrador</span>';
+        // Ocultar acceso admin para invitados y estudiantes sin rol administrador
+        btn.style.display = 'none';
       }
     }
 
@@ -3079,13 +3188,13 @@
         <form onsubmit="event.preventDefault(); submitAdminLogin();" novalidate>
           <div class="form-group">
             <label class="form-label" for="adminEmailInput">Correo electrónico</label>
-            <input type="email" class="form-input" id="adminEmailInput" placeholder="admin@usm.cl" autocomplete="email">
+            <input type="email" class="form-input" id="adminEmailInput" placeholder="admin@usm.cl" autocomplete="email" spellcheck="false">
           </div>
           <div class="form-group">
             <label class="form-label" for="adminPassInput">Contraseña</label>
             <input type="password" class="form-input" id="adminPassInput" placeholder="••••••••" autocomplete="current-password">
           </div>
-          <div id="passErrorMsg" class="alert-box alert-error" style="display:none;"></div>
+          <div id="passErrorMsg" class="alert-box alert-error" role="alert" style="display:none;"></div>
 
           <div style="display:flex; justify-content:flex-end; gap:0.75rem; margin-top:0.5rem;">
             <button type="button" class="btn-secondary" onclick="closeModal()">Cancelar</button>
@@ -3103,21 +3212,20 @@
       const errBox = document.getElementById('passErrorMsg');
       const btn = document.getElementById('adminLoginSubmitBtn');
 
+      clearFormInvalidStates(['adminEmailInput', 'adminPassInput']);
       if (!email || !pass) {
-        errBox.textContent = 'Ingresa correo y contraseña.';
-        errBox.style.display = 'block';
+        setFormErrorState(errBox, 'Ingresa correo y contraseña.', !email ? 'adminEmailInput' : 'adminPassInput');
         return;
       }
 
       if (!window.fbAuth || !window.auth) {
-        errBox.textContent = 'Firebase Auth aún está cargando. Intenta en un segundo.';
-        errBox.style.display = 'block';
+        setFormErrorState(errBox, 'Firebase Auth aún está cargando. Intenta en un segundo.');
         return;
       }
 
       errBox.style.display = 'none';
       btn.disabled = true;
-      btn.textContent = 'Verificando...';
+      btn.textContent = 'Verificando…';
       const prevEphemeral = sessionStorage.getItem(EPHEMERAL_SESSION_KEY);
       sessionStorage.setItem(EPHEMERAL_SESSION_KEY, '1');
       pendingAdminAuthCheck = true;
@@ -3724,7 +3832,7 @@
               <div class="form-group" style="margin-bottom:0;">
                 <label class="form-label" for="globalGradeInput" style="font-size:0.8rem; color:var(--text-muted);">Nota de Global (0 - 100)</label>
                 <div class="global-input-box">
-                  <input type="number" id="globalGradeInput" class="global-input" placeholder="—" value="${escapeHtml(globalGradeVal)}" min="0" max="100" step="0.1" onfocus="this.select()" onchange="updateGrade('${escapeHtml(courseId)}', 'global', this.value, this)">
+                  <input type="number" id="globalGradeInput" class="global-input" inputmode="decimal" placeholder="—" value="${escapeHtml(globalGradeVal)}" min="0" max="100" step="0.1" onfocus="this.select()" oninput="scheduleLiveGradeRefresh('${escapeHtml(courseId)}', 'global', this.value)" onchange="updateGrade('${escapeHtml(courseId)}', 'global', this.value, this)">
                   <span style="font-weight:700; color:var(--text-muted); font-size:0.9rem;">/100</span>
                 </div>
               </div>
@@ -3794,7 +3902,7 @@
                     <td style="font-weight: 700;">${escapeHtml(item.name)}</td>
                     <td style="color: var(--text-muted);">${formatWeight(item.weightPercent)}</td>
                     <td>
-                      <input type="number" id="grade-input-${safeC}-${safeE}" class="input-grade" aria-label="Nota de ${escapeHtml(item.name)}" value="${escapeHtml(val)}" placeholder="—" min="0" max="100" step="0.1" onfocus="this.select()" onchange="updateGrade('${safeC}', '${safeE}', this.value, this)">
+                      <input type="number" id="grade-input-${safeC}-${safeE}" class="input-grade" inputmode="decimal" aria-label="Nota de ${escapeHtml(item.name)}" value="${escapeHtml(val)}" placeholder="—" min="0" max="100" step="0.1" onfocus="this.select()" oninput="scheduleLiveGradeRefresh('${safeC}', '${safeE}', this.value)" onchange="updateGrade('${safeC}', '${safeE}', this.value, this)">
                     </td>
                     <td>
                       <div class="date-input-wrap" id="date-wrap-${safeC}-${safeE}">
@@ -3957,7 +4065,29 @@
       }).join('');
     }
 
+    let liveGradeDebounceTimer = null;
+
+    function scheduleLiveGradeRefresh(courseId, evalId, value) {
+      clearTimeout(liveGradeDebounceTimer);
+      liveGradeDebounceTimer = setTimeout(() => {
+        const semGrades = getSemGrades();
+        if (!semGrades[courseId]) semGrades[courseId] = {};
+        const trimmed = String(value ?? '').trim();
+        if (trimmed === '') {
+          semGrades[courseId][evalId] = '';
+        } else {
+          const num = parseFloat(trimmed);
+          if (isNaN(num) || num < 0 || num > 100) return;
+          semGrades[courseId][evalId] = String(num);
+        }
+        if (state.activeTab === courseId) {
+          refreshCourseCalculations(courseId);
+        }
+      }, 250);
+    }
+
     function updateGrade(courseId, evalId, value, inputEl = null) {
+      clearTimeout(liveGradeDebounceTimer);
       const semGrades = getSemGrades();
       if (!semGrades[courseId]) semGrades[courseId] = {};
 
@@ -4024,9 +4154,19 @@
     }
 
     function applySimGrade(courseId, evalId, val) {
+      const semGrades = getSemGrades();
+      const prevVal = semGrades[courseId]?.[evalId] ?? '';
+      const evalItem = getCourseGroupedEvals(courseId).flatMap(g => g.items).find(it => it.id === evalId);
+      const label = evalItem?.shortName || evalItem?.name || evalId;
       const input = document.getElementById(`grade-input-${courseId}-${evalId}`);
       if (input) input.value = String(val);
       updateGrade(courseId, evalId, String(val), input);
+      showToastWithUndo(`Nota ${val} aplicada en ${label}`, () => {
+        const inp = document.getElementById(`grade-input-${courseId}-${evalId}`);
+        if (inp) inp.value = String(prevVal);
+        updateGrade(courseId, evalId, String(prevVal), inp);
+        showToast('Nota anterior restaurada');
+      });
     }
 
     // ============ CALENDARIO ============
@@ -4052,6 +4192,7 @@
             </div>
           </div>
 
+          <div class="cal-scroll-hint" aria-hidden="true">← Desliza para ver toda la semana →</div>
           <div class="calendar-scroll">
             <div class="calendar-grid">
               <div class="cal-day-header">LUN</div>
@@ -4103,12 +4244,17 @@
         cells += `<div class="cal-day-cell cal-day-empty" aria-hidden="true"></div>`;
       }
 
+      const now = new Date();
+      const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
       for (let day = 1; day <= daysInMonth; day++) {
         const monthStr = String(month + 1).padStart(2, '0');
         const dayStr = String(day).padStart(2, '0');
         const dateStr = `${year}-${monthStr}-${dayStr}`;
+        const isToday = dateStr === todayIso;
 
         let eventsHTML = '';
+        let eventCount = 0;
 
         courses.forEach(c => {
           const cDates = semDates[c.id] || {};
@@ -4116,6 +4262,7 @@
           evalGroups.forEach(g => {
             g.items.forEach(item => {
               if (cDates[item.id] === dateStr) {
+                eventCount++;
                 eventsHTML += `<div class="cal-event-tag ${escapeHtml(c.bg || 'bg-mat071')}" ${getCourseBadgeStyle(c)}>${escapeHtml(c.id)} · ${escapeHtml(item.shortName || item.name)}</div>`;
               }
             });
@@ -4123,14 +4270,17 @@
         });
 
         state.customEvents.filter(e => e.date === dateStr && (!e.semesterKey || e.semesterKey === state.currentSemester)).forEach(e => {
+          eventCount++;
           const matchCourse = courses.find(c => c.id === e.courseId);
           const bgClass = e.courseId === 'PERSONAL' ? 'bg-personal' : (matchCourse?.bg || 'bg-personal');
           const styleAttr = matchCourse ? getCourseBadgeStyle(matchCourse) : '';
           eventsHTML += `<div class="cal-event-tag ${escapeHtml(bgClass)}" ${styleAttr}>${escapeHtml(e.title)}</div>`;
         });
 
+        const dayLabel = `${day} de ${monthNames[month]} de ${year}${isToday ? ' (hoy)' : ''}, ${eventCount === 0 ? 'sin eventos' : `${eventCount} ${eventCount === 1 ? 'evento' : 'eventos'}`}`;
+
         cells += `
-          <button type="button" class="cal-day-cell" onclick="openDayModal('${dateStr}')">
+          <button type="button" class="cal-day-cell${isToday ? ' cal-day-today' : ''}" ${isToday ? 'aria-current="date"' : ''} aria-label="${escapeHtml(dayLabel)}" onclick="openDayModal('${dateStr}')">
             <div class="cal-day-num">${day}</div>
             ${eventsHTML}
           </button>
@@ -4182,12 +4332,12 @@
                   <div class="prof-name">${escapeHtml(item.name)}</div>
                   <div class="prof-meta">${escapeHtml(item.courseId)}</div>
                 </div>
-                <button type="button" class="btn-danger" style="padding:0.35rem 0.65rem; font-size:0.75rem;" onclick="removeEventDate('${item.type}', '${escapeHtml(item.courseId)}', '${escapeHtml(item.evalId || '')}', ${item.idx ?? -1})">🗑️ Quitar</button>
+                <button type="button" class="btn-danger" style="padding:0.35rem 0.65rem; font-size:0.75rem;" onclick="removeEventDate('${item.type}', '${escapeHtml(item.courseId)}', '${escapeHtml(item.evalId || '')}', ${item.idx ?? -1}, '${escapeHtml(dateStr)}')">🗑️ Quitar</button>
               </div>
               ${item.type === 'course' ? `
                 <div style="display:flex; align-items:center; gap:0.5rem; width:100%; flex-wrap:wrap;">
                   <span style="font-size:0.8rem; font-weight:700; color:var(--text-muted);">Reagendar a:</span>
-                  <input type="date" class="input-date" aria-label="Reagendar ${escapeHtml(item.name)}" value="${escapeHtml(item.dateStr)}" onchange="changeEvaluationDate('${escapeHtml(item.courseId)}', '${escapeHtml(item.evalId)}', this.value)">
+                  <input type="date" class="input-date" aria-label="Reagendar ${escapeHtml(item.name)}" value="${escapeHtml(item.dateStr)}" onchange="changeEvaluationDate('${escapeHtml(item.courseId)}', '${escapeHtml(item.evalId)}', this.value, '${escapeHtml(dateStr)}')">
                 </div>
               ` : ''}
             </div>
@@ -4202,23 +4352,48 @@
       openModalOverlay();
     }
 
-    function changeEvaluationDate(courseId, evalId, newDate) {
+    function changeEvaluationDate(courseId, evalId, newDate, currentModalDate = '') {
       updateDate(courseId, evalId, newDate, false);
-      closeModal();
       renderCalendar(document.getElementById('main-content'));
+      if (currentModalDate && document.getElementById('modalOverlay')?.classList.contains('open')) {
+        openDayModal(currentModalDate);
+      }
       showToast('Fecha reprogramada');
     }
 
-    function removeEventDate(type, courseId, evalId, customIdx) {
+    function removeEventDate(type, courseId, evalId, customIdx, currentModalDate = '') {
+      let undoFn = null;
       if (type === 'course') {
+        const prevDate = getSemDates()[courseId]?.[evalId] || currentModalDate;
         updateDate(courseId, evalId, '', false);
-      } else if (customIdx >= 0) {
+        undoFn = () => {
+          updateDate(courseId, evalId, prevDate, false);
+          renderCalendar(document.getElementById('main-content'));
+          if (currentModalDate && document.getElementById('modalOverlay')?.classList.contains('open')) {
+            openDayModal(currentModalDate);
+          }
+          showToast('Fecha restaurada');
+        };
+      } else if (customIdx >= 0 && state.customEvents[customIdx]) {
+        const removed = state.customEvents[customIdx];
         state.customEvents.splice(customIdx, 1);
         saveState();
+        undoFn = () => {
+          state.customEvents.splice(Math.min(customIdx, state.customEvents.length), 0, removed);
+          saveState();
+          renderCalendar(document.getElementById('main-content'));
+          if (currentModalDate && document.getElementById('modalOverlay')?.classList.contains('open')) {
+            openDayModal(currentModalDate);
+          }
+          showToast('Evento restaurado');
+        };
       }
-      closeModal();
       renderCalendar(document.getElementById('main-content'));
-      showToast('Evento quitado');
+      if (currentModalDate && document.getElementById('modalOverlay')?.classList.contains('open')) {
+        openDayModal(currentModalDate);
+      }
+      if (undoFn) showToastWithUndo('Evento quitado', undoFn);
+      else showToast('Evento quitado');
     }
 
     function openAddEventModal(defaultDate = '') {
@@ -4246,7 +4421,7 @@
             </select>
           </div>
         </div>
-        <div id="eventFormError" class="alert-box alert-error" style="display:none;">Ingresa un título y una fecha válidos.</div>
+        <div id="eventFormError" class="alert-box alert-error" role="alert" style="display:none;">Ingresa un título y una fecha válidos.</div>
         <div style="display:flex; justify-content:flex-end; gap:0.75rem; margin-top:0.5rem;">
           <button type="button" class="btn-secondary" onclick="closeModal()">Cancelar</button>
           <button type="button" class="btn-primary" onclick="saveCustomEvent()">Guardar Evento</button>
@@ -4261,8 +4436,9 @@
       const courseId = document.getElementById('eventCourse')?.value || 'PERSONAL';
       const errBox = document.getElementById('eventFormError');
 
+      clearFormInvalidStates(['eventTitle', 'eventDate']);
       if (!title || !date) {
-        if (errBox) errBox.style.display = 'block';
+        setFormErrorState(errBox, 'Ingresa un título y una fecha válidos.', !title ? 'eventTitle' : 'eventDate');
         return;
       }
 
@@ -4299,8 +4475,9 @@
 
       const countFor = (cat) => cat === 'ALL' ? bySede.length : bySede.filter(p => p.ramo === cat).length;
       const statusSubtitle = (!consultationsHydrated && consultationsFetchInFlight)
-        ? 'Cargando horarios de consulta...'
+        ? 'Cargando horarios de consulta…'
         : `${allProfs.length} ${allProfs.length === 1 ? 'profesor publicado' : 'profesores publicados'}`;
+      const currentSearch = state.profSearchQuery || '';
 
       container.innerHTML = `
         <div class="card">
@@ -4312,23 +4489,23 @@
           </div>
 
           <div class="filter-pills" style="margin-bottom:0.65rem;">
-            <button type="button" class="filter-pill ${activeSede === 'ALL' ? 'active' : ''}" onclick="filterProfsBySede('ALL')">Todas las sedes (${countForSede('ALL')})</button>
+            <button type="button" class="filter-pill ${activeSede === 'ALL' ? 'active' : ''}" aria-pressed="${activeSede === 'ALL' ? 'true' : 'false'}" onclick="filterProfsBySede('ALL')">Todas las sedes (${countForSede('ALL')})</button>
             ${sedesPresent.map(sede => {
               const cnt = countForSede(sede);
-              return `<button type="button" class="filter-pill ${activeSede === sede ? 'active' : ''}" onclick="filterProfsBySede('${escapeHtml(sede)}')">📍 ${escapeHtml(getSedeFullLabel(sede))} (${cnt})</button>`;
+              return `<button type="button" class="filter-pill ${activeSede === sede ? 'active' : ''}" aria-pressed="${activeSede === sede ? 'true' : 'false'}" onclick="filterProfsBySede('${escapeHtml(sede)}')">📍 ${escapeHtml(getSedeFullLabel(sede))} (${cnt})</button>`;
             }).join('')}
           </div>
 
           <div class="filter-pills">
-            <button type="button" class="filter-pill ${activeFilter === 'ALL' ? 'active' : ''}" onclick="filterProfsByCategory('ALL')">Todos (${countFor('ALL')})</button>
+            <button type="button" class="filter-pill ${activeFilter === 'ALL' ? 'active' : ''}" aria-pressed="${activeFilter === 'ALL' ? 'true' : 'false'}" onclick="filterProfsByCategory('ALL')">Todos (${countFor('ALL')})</button>
             ${courseIds.map(cid => {
               const cnt = countFor(cid);
               if (cnt === 0 && activeFilter !== cid) return '';
-              return `<button type="button" class="filter-pill ${activeFilter === cid ? 'active' : ''}" onclick="filterProfsByCategory('${escapeHtml(cid)}')">${escapeHtml(cid)} (${cnt})</button>`;
+              return `<button type="button" class="filter-pill ${activeFilter === cid ? 'active' : ''}" aria-pressed="${activeFilter === cid ? 'true' : 'false'}" onclick="filterProfsByCategory('${escapeHtml(cid)}')">${escapeHtml(cid)} (${cnt})</button>`;
             }).join('')}
           </div>
 
-          <input type="text" class="search-bar" id="profSearchBar" aria-label="Buscar en horarios de consulta por nombre, sigla, sede, oficina, horario o correo" placeholder="Buscar por nombre, sigla, sede, oficina, día, bloque/horario o correo..." oninput="filterProfsList()">
+          <input type="text" class="search-bar" id="profSearchBar" aria-label="Buscar en horarios de consulta por nombre, sigla, sede, oficina, horario o correo" placeholder="Buscar por nombre, sigla, sede, oficina, día, bloque/horario o correo..." value="${escapeHtml(currentSearch)}" oninput="filterProfsList()">
           <div id="profs-list">
             ${renderProfsList(getFilteredProfs())}
           </div>
@@ -4340,19 +4517,29 @@
     }
 
     function filterProfsBySede(sede) {
+      state.profSearchQuery = document.getElementById('profSearchBar')?.value ?? (state.profSearchQuery || '');
       state.selectedProfSede = sede || 'ALL';
       renderProfs(document.getElementById('main-content'));
     }
 
     function filterProfsByCategory(cat) {
+      state.profSearchQuery = document.getElementById('profSearchBar')?.value ?? (state.profSearchQuery || '');
       state.selectedProfFilter = cat;
+      renderProfs(document.getElementById('main-content'));
+    }
+
+    function resetProfsFilters() {
+      state.selectedProfSede = 'ALL';
+      state.selectedProfFilter = 'ALL';
+      state.profSearchQuery = '';
       renderProfs(document.getElementById('main-content'));
     }
 
     function getFilteredProfs() {
       const cat = state.selectedProfFilter || 'ALL';
       const sede = state.selectedProfSede || 'ALL';
-      const search = normalizeSearchText((document.getElementById('profSearchBar')?.value || '').trim());
+      const rawSearch = document.getElementById('profSearchBar')?.value ?? (state.profSearchQuery || '');
+      const search = normalizeSearchText(rawSearch.trim());
 
       return getConsultationsList().filter(p => {
         const pSede = normalizeSedeValue(p.sede) || p.sede || 'Casa Central';
@@ -4371,13 +4558,14 @@
     }
 
     function filterProfsList() {
+      state.profSearchQuery = document.getElementById('profSearchBar')?.value || '';
       const listEl = document.getElementById('profs-list');
       if (listEl) listEl.innerHTML = renderProfsList(getFilteredProfs());
     }
 
     function renderProfsList(list) {
       if (!consultationsHydrated && consultationsFetchInFlight && getConsultationsList().length === 0) {
-        return '<p style="color:var(--text-muted); text-align:center; padding:1.5rem;">Cargando horarios de consulta...</p>';
+        return '<p style="color:var(--text-muted); text-align:center; padding:1.5rem;">Cargando horarios de consulta…</p>';
       }
       if (list.length === 0) {
         const allProfs = getConsultationsList();
@@ -4393,13 +4581,16 @@
         const msg = scopeDesc
           ? `No hay horarios de consulta registrados para ${escapeHtml(scopeDesc)}. Puedes cambiar a «Todas las sedes» u otro ramo arriba.`
           : 'No se encontraron horarios para los criterios seleccionados.';
-        return `<p style="color:var(--text-muted); text-align:center; padding:1.5rem;">${msg}</p>`;
+        return `<div style="color:var(--text-muted); text-align:center; padding:1.5rem;"><p>${msg}</p><button type="button" class="btn-secondary" style="margin-top:0.75rem; font-size:0.84rem; padding:0.45rem 0.9rem;" onclick="resetProfsFilters()">Restablecer filtros</button></div>`;
       }
 
       return list.map(p => {
         const catCourse = state.catalog.find(c => c.id === p.ramo);
         const badgeStyle = getCourseBadgeStyle(catCourse, 'font-size:0.68rem');
         const sedeNorm = normalizeSedeValue(p.sede) || p.sede || 'Casa Central';
+        const emailHtml = p.email
+          ? `📧 <a href="mailto:${escapeHtml(p.email)}" style="color:var(--usm-green-text); font-weight:600; text-decoration:underline; text-underline-offset:2px;">${escapeHtml(p.email)}</a> | `
+          : '';
         return `
           <div class="prof-card">
             <div>
@@ -4408,7 +4599,7 @@
                 ${p.ramo ? `<span class="course-badge bg-mat070" ${badgeStyle}>${escapeHtml(p.ramo)}</span>` : ''}
                 <span class="course-badge" style="background:var(--surface-muted); color:var(--text-secondary); font-size:0.66rem;">📍 ${escapeHtml(getSedeFullLabel(sedeNorm))}</span>
               </div>
-              <div class="prof-meta" style="margin-top:0.3rem;">${p.email ? `📧 ${escapeHtml(p.email)} | ` : ''}🏢 Oficina: <strong>${escapeHtml(p.oficina || 'Por confirmar')}</strong></div>
+              <div class="prof-meta" style="margin-top:0.3rem;">${emailHtml}🏢 Oficina: <strong>${escapeHtml(p.oficina || 'Por confirmar')}</strong></div>
               <div style="font-size: 0.85rem; margin-top: 0.3rem; font-weight:600;">⏰ ${escapeHtml(p.horario)}</div>
             </div>
           </div>
@@ -4430,10 +4621,10 @@
       body.innerHTML = `
         <h2 style="margin-bottom: 1rem;">Elegir del catálogo de asignaturas</h2>
         <div class="filter-pills" id="catalogDeptPills" style="margin-bottom:0.65rem;">
-          <button type="button" class="filter-pill active" data-dept="ALL" onclick="filterCatalogByDept('ALL')">Todos (${state.catalog.length})</button>
+          <button type="button" class="filter-pill active" aria-pressed="true" data-dept="ALL" onclick="filterCatalogByDept('ALL')">Todos (${state.catalog.length})</button>
           ${depts.map(d => {
             const cnt = state.catalog.filter(c => getCourseDepartmentPrefix(c.id) === d).length;
-            return `<button type="button" class="filter-pill" data-dept="${escapeHtml(d)}" onclick="filterCatalogByDept('${escapeHtml(d)}')">${escapeHtml(d)} (${cnt})</button>`;
+            return `<button type="button" class="filter-pill" aria-pressed="false" data-dept="${escapeHtml(d)}" onclick="filterCatalogByDept('${escapeHtml(d)}')">${escapeHtml(d)} (${cnt})</button>`;
           }).join('')}
         </div>
         <input type="text" class="search-bar" id="catalogSearchInput" aria-label="Buscar asignaturas en el catálogo por sigla o nombre" placeholder="Buscar por sigla o nombre..." oninput="filterCatalog(this.value)">
@@ -4454,7 +4645,11 @@
     function filterCatalogByDept(dept) {
       selectedCatalogDept = dept || 'ALL';
       const pills = document.querySelectorAll('#catalogDeptPills .filter-pill');
-      pills.forEach(p => p.classList.toggle('active', p.getAttribute('data-dept') === selectedCatalogDept));
+      pills.forEach(p => {
+        const isActive = p.getAttribute('data-dept') === selectedCatalogDept;
+        p.classList.toggle('active', isActive);
+        p.setAttribute('aria-pressed', String(isActive));
+      });
       filterCatalog(document.getElementById('catalogSearchInput')?.value || '');
     }
 
@@ -4626,7 +4821,7 @@
           <label class="form-label" for="newSemesterNameInput">Nombre del semestre</label>
           <input type="text" class="form-input" id="newSemesterNameInput" placeholder="Ej: 2027 - 1° Semestre">
         </div>
-        <div id="newSemesterErr" class="alert-box alert-error" style="display:none;">Ingresa un nombre válido.</div>
+        <div id="newSemesterErr" class="alert-box alert-error" role="alert" style="display:none;">Ingresa un nombre válido.</div>
         <div style="display:flex; justify-content:flex-end; gap:0.75rem;">
           <button type="button" class="btn-secondary" onclick="closeModal()">Cancelar</button>
           <button type="button" class="btn-primary" onclick="saveNewSemester()">Crear Semestre</button>
@@ -4645,8 +4840,9 @@
 
     function saveNewSemester() {
       const name = (document.getElementById('newSemesterNameInput')?.value || '').trim();
+      clearFormInvalidStates(['newSemesterNameInput']);
       if (!name) {
-        document.getElementById('newSemesterErr').style.display = 'block';
+        setFormErrorState(document.getElementById('newSemesterErr'), 'Ingresa un nombre válido.', 'newSemesterNameInput');
         return;
       }
 
@@ -4741,9 +4937,9 @@
         <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:1rem;">Crea una versión independiente del catálogo para un semestre específico (ej. <code>2027-1</code>, <code>2027-2</code> o <code>2027-V</code>).</p>
         <div class="form-group">
           <label class="form-label" for="newAdminPeriodInput">Código de periodo</label>
-          <input type="text" class="form-input" id="newAdminPeriodInput" placeholder="2027-1">
+          <input type="text" class="form-input" id="newAdminPeriodInput" placeholder="2027-1" spellcheck="false">
         </div>
-        <div id="newAdminPeriodErr" class="alert-box alert-error" style="display:none;">Usa formato AAAA-1, AAAA-2 o AAAA-V (ej: 2027-1).</div>
+        <div id="newAdminPeriodErr" class="alert-box alert-error" role="alert" style="display:none;">Usa formato AAAA-1, AAAA-2 o AAAA-V (ej: 2027-1).</div>
         <div style="display:flex; justify-content:flex-end; gap:0.65rem;">
           <button type="button" class="btn-secondary" onclick="closeModal()">Cancelar</button>
           <button type="button" class="btn-primary" onclick="confirmAddAdminPeriod()">Seleccionar periodo</button>
@@ -4755,8 +4951,9 @@
     function confirmAddAdminPeriod() {
       const raw = normalizePeriodKey(document.getElementById('newAdminPeriodInput')?.value || '');
       const err = document.getElementById('newAdminPeriodErr');
+      clearFormInvalidStates(['newAdminPeriodInput']);
       if (!/^20\d{2}-(1|2|V)$/i.test(raw)) {
-        if (err) err.style.display = 'block';
+        setFormErrorState(err, 'Usa formato AAAA-1, AAAA-2 o AAAA-V (ej: 2027-1).', 'newAdminPeriodInput');
         return;
       }
       adminCatalogSemester = raw;
@@ -4959,21 +5156,21 @@
           <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
             <button type="button" class="btn-primary" style="font-size:0.82rem; padding:0.45rem 0.85rem;" onclick="openConsultationEditorModal(null)">+ Agregar Profesor</button>
             <button type="button" class="btn-secondary" style="font-size:0.82rem; padding:0.45rem 0.85rem;" onclick="openDocumentImporterModal('admin', '${escapeHtml(period)}', 'consultations')">📄 Importar horarios desde documentos</button>
-            <button type="button" class="btn-danger" style="font-size:0.82rem; padding:0.45rem 0.85rem;" ${allConsults.length === 0 ? 'disabled' : ''} onclick="openBulkDeleteConsultationsModal()">
+            <button type="button" class="btn-danger" id="adminConsultBulkDelBtn" style="font-size:0.82rem; padding:0.45rem 0.85rem;" ${allConsults.length === 0 ? 'disabled' : ''} onclick="openBulkDeleteConsultationsModal()">
               ${bulkScopeCount > 0 ? `🗑️ Vaciar ${escapeHtml(adminConsultRamoFilter)}${adminConsultSedeFilter !== 'ALL' ? ` · ${escapeHtml(adminConsultSedeFilter)}` : ''} (${bulkScopeCount})` : '🗑️ Eliminar por ramo'}
             </button>
           </div>
         </div>
 
         <div style="display:flex; gap:0.65rem; flex-wrap:wrap; margin-bottom:0.85rem;">
-          <select class="form-select" style="flex:1; min-width:170px; padding:0.45rem 0.7rem;" aria-label="Filtrar consultas por sede" onchange="setAdminConsultFilter('sede', this.value)">
+          <select class="form-select" id="adminConsultSedeSelect" style="flex:1; min-width:170px; padding:0.45rem 0.7rem;" aria-label="Filtrar consultas por sede" onchange="setAdminConsultFilter('sede', this.value)">
             <option value="ALL" ${adminConsultSedeFilter === 'ALL' ? 'selected' : ''}>Todas las sedes (${allConsults.length})</option>
             ${USM_SEDE_OPTIONS.map(opt => {
               const cnt = allConsults.filter(p => (normalizeSedeValue(p.sede) || p.sede) === opt.value).length;
               return `<option value="${escapeHtml(opt.value)}" ${adminConsultSedeFilter === opt.value ? 'selected' : ''}>${escapeHtml(opt.label)} (${cnt})</option>`;
             }).join('')}
           </select>
-          <select class="form-select" style="flex:1; min-width:150px; padding:0.45rem 0.7rem;" aria-label="Filtrar consultas por ramo" onchange="setAdminConsultFilter('ramo', this.value)">
+          <select class="form-select" id="adminConsultRamoSelect" style="flex:1; min-width:150px; padding:0.45rem 0.7rem;" aria-label="Filtrar consultas por ramo" onchange="setAdminConsultFilter('ramo', this.value)">
             <option value="ALL" ${adminConsultRamoFilter === 'ALL' ? 'selected' : ''}>Todos los ramos</option>
             ${ramosInConsults.map(r => {
               const cnt = allConsults.filter(p => p.ramo === r && (adminConsultSedeFilter === 'ALL' || (normalizeSedeValue(p.sede) || p.sede) === adminConsultSedeFilter)).length;
@@ -4992,8 +5189,33 @@
     function setAdminConsultFilter(kind, value) {
       if (kind === 'sede') adminConsultSedeFilter = value || 'ALL';
       if (kind === 'ramo') adminConsultRamoFilter = value || 'ALL';
-      const card = document.getElementById('adminConsultationsCard');
-      if (card) card.innerHTML = renderAdminConsultationsCardInnerHtml();
+      const listEl = document.getElementById('adminConsultationsList');
+      if (!listEl) {
+        const card = document.getElementById('adminConsultationsCard');
+        if (card) card.innerHTML = renderAdminConsultationsCardInnerHtml();
+        return;
+      }
+      const allConsults = getConsultationsList();
+      const ramoSelect = document.getElementById('adminConsultRamoSelect');
+      if (ramoSelect) {
+        const ramosInConsults = Array.from(new Set(allConsults.map(p => p.ramo).filter(Boolean))).sort((a, b) => a.localeCompare(b));
+        ramoSelect.innerHTML = `<option value="ALL" ${adminConsultRamoFilter === 'ALL' ? 'selected' : ''}>Todos los ramos</option>` +
+          ramosInConsults.map(r => {
+            const cnt = allConsults.filter(p => p.ramo === r && (adminConsultSedeFilter === 'ALL' || (normalizeSedeValue(p.sede) || p.sede) === adminConsultSedeFilter)).length;
+            return `<option value="${escapeHtml(r)}" ${adminConsultRamoFilter === r ? 'selected' : ''}>${escapeHtml(r)} (${cnt})</option>`;
+          }).join('');
+      }
+      const bulkBtn = document.getElementById('adminConsultBulkDelBtn');
+      if (bulkBtn) {
+        const bulkScopeCount = adminConsultRamoFilter !== 'ALL'
+          ? allConsults.filter(p => p.ramo === adminConsultRamoFilter && (adminConsultSedeFilter === 'ALL' || (normalizeSedeValue(p.sede) || p.sede) === adminConsultSedeFilter)).length
+          : 0;
+        bulkBtn.disabled = allConsults.length === 0;
+        bulkBtn.textContent = bulkScopeCount > 0
+          ? `🗑️ Vaciar ${adminConsultRamoFilter}${adminConsultSedeFilter !== 'ALL' ? ` · ${adminConsultSedeFilter}` : ''} (${bulkScopeCount})`
+          : '🗑️ Eliminar por ramo';
+      }
+      listEl.innerHTML = renderAdminConsultationsRowsHtml(getAdminFilteredConsultations());
     }
 
     function onAdminConsultSearchInput(val) {
@@ -5027,7 +5249,7 @@
           </div>
           <div class="form-group">
             <label class="form-label" for="admProfRamo">Sigla Ramo</label>
-            <input type="text" class="form-input" id="admProfRamo" value="${escapeHtml(defaultRamo)}" placeholder="MAT070" style="text-transform:uppercase;">
+            <input type="text" class="form-input" id="admProfRamo" value="${escapeHtml(defaultRamo)}" placeholder="MAT070" spellcheck="false" style="text-transform:uppercase;">
           </div>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.65rem;">
@@ -5048,9 +5270,9 @@
         </div>
         <div class="form-group">
           <label class="form-label" for="admProfEmail">Correo electrónico (opcional)</label>
-          <input type="email" class="form-input" id="admProfEmail" value="${escapeHtml(existing?.email || '')}" placeholder="nombre.apellido@usm.cl">
+          <input type="email" class="form-input" id="admProfEmail" value="${escapeHtml(existing?.email || '')}" placeholder="nombre.apellido@usm.cl" spellcheck="false">
         </div>
-        <div id="admProfErr" class="alert-box alert-error" style="display:none;"></div>
+        <div id="admProfErr" class="alert-box alert-error" role="alert" style="display:none;"></div>
         <div style="display:flex; justify-content:flex-end; gap:0.65rem; margin-top:0.75rem;">
           <button type="button" class="btn-secondary" onclick="closeModal()">Cancelar</button>
           <button type="button" class="btn-primary" id="admProfSaveBtn" onclick="saveManualConsultation(${isEdit ? `'${escapeHtml(existing.docId || buildConsultationDocId(existing))}'` : 'null'})">Guardar en Firestore</button>
@@ -5074,24 +5296,19 @@
       const btn = document.getElementById('admProfSaveBtn');
       if (errBox) errBox.style.display = 'none';
 
+      clearFormInvalidStates(['admProfNombre', 'admProfRamo']);
       if (!nombre || !ramo) {
-        if (errBox) {
-          errBox.textContent = 'Ingresa al menos el nombre del profesor(a) y la sigla del ramo.';
-          errBox.style.display = 'block';
-        }
+        setFormErrorState(errBox, 'Ingresa al menos el nombre del profesor(a) y la sigla del ramo.', !nombre ? 'admProfNombre' : 'admProfRamo');
         return false;
       }
       if (!/^[A-Z0-9_-]+$/.test(ramo)) {
-        if (errBox) {
-          errBox.textContent = 'La sigla del ramo solo puede contener letras, números, guión (-) o guión bajo (_).';
-          errBox.style.display = 'block';
-        }
+        setFormErrorState(errBox, 'La sigla del ramo solo puede contener letras, números, guión (-) o guión bajo (_).', 'admProfRamo');
         return false;
       }
 
       if (btn) {
         btn.disabled = true;
-        btn.textContent = 'Guardando...';
+        btn.textContent = 'Guardando…';
       }
       try {
         const { doc, setDoc, deleteDoc } = window.fs;
@@ -5210,7 +5427,7 @@
             </select>
           </div>
         </div>
-        <div id="bulkDelConsultPreview" class="alert-box alert-warn" style="margin-top:0.35rem;"></div>
+        <div id="bulkDelConsultPreview" class="alert-box alert-warn" role="status" aria-live="polite" style="margin-top:0.35rem;"></div>
         <div style="display:flex; justify-content:flex-end; gap:0.65rem; margin-top:1rem;">
           <button type="button" class="btn-secondary" onclick="closeModal()">Cancelar</button>
           <button type="button" class="btn-danger" id="bulkDelConsultConfirmBtn" onclick="confirmExecuteBulkDeleteConsultations()">Eliminar lote en Firestore</button>
@@ -5352,7 +5569,7 @@
         <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
           <div class="form-group" style="flex:1; min-width:130px;">
             <label class="form-label" for="newCourseSigla">Sigla Ramo</label>
-            <input type="text" class="form-input" id="newCourseSigla" value="${escapeHtml(existing?.id || '')}" placeholder="FIS120" style="text-transform:uppercase;">
+            <input type="text" class="form-input" id="newCourseSigla" value="${escapeHtml(existing?.id || '')}" placeholder="FIS120" spellcheck="false" style="text-transform:uppercase;">
           </div>
           <div class="form-group" style="flex:2; min-width:200px;">
             <label class="form-label" for="newCourseName">Nombre de la Asignatura</label>
@@ -5406,7 +5623,7 @@
           </div>
         </details>
 
-        <div id="courseFormError" class="alert-box alert-error" style="display:none; margin-top:0.75rem;"></div>
+        <div id="courseFormError" class="alert-box alert-error" role="alert" style="display:none; margin-top:0.75rem;"></div>
 
         <div style="display:flex; justify-content:flex-end; gap:0.75rem; margin-top:1.25rem;">
           <button type="button" class="btn-secondary" onclick="closeModal()">Cancelar</button>
@@ -5610,7 +5827,7 @@
       }
 
       btn.disabled = true;
-      btn.textContent = 'Guardando...';
+      btn.textContent = 'Guardando…';
 
       try {
         const { doc, setDoc } = window.fs;
@@ -6665,46 +6882,80 @@
 
     function confirmResetEncryptedVault() {
       if (!window.currentUser) return;
-      const typedPass = document.getElementById('unlockPassInput')?.value || '';
-      const uErr = document.getElementById('unlockErrorBox');
+      const body = document.getElementById('modalBody');
+      if (!body) return;
+
+      body.innerHTML = `
+        <h2 style="margin-bottom:0.5rem;">⚠️ Reiniciar bóveda cifrada</h2>
+        <div class="alert-box alert-warn" style="margin-bottom:0.9rem;">
+          Esto reemplazará tus datos cifrados anteriores por un semestre base vacío cifrado con la contraseña que indiques abajo. <strong>Esta acción no se puede deshacer.</strong>
+        </div>
+        <form onsubmit="event.preventDefault(); executeResetEncryptedVault();" novalidate>
+          <div class="form-group">
+            <label class="form-label" for="resetVaultNewPass">Nueva contraseña de Rumbo USM (mín. 8 caracteres)</label>
+            <div class="auth-pass-wrap">
+              <input type="password" class="form-input" id="resetVaultNewPass" placeholder="Escribe tu contraseña actual de acceso" autocomplete="new-password">
+              <button type="button" class="auth-eye-btn" aria-label="Mostrar contraseña" aria-pressed="false" onclick="toggleAuthPassVis('resetVaultNewPass', this)">👁️</button>
+            </div>
+          </div>
+          <div id="resetVaultErr" class="alert-box alert-error" role="alert" style="display:none;"></div>
+          <div style="display:flex; justify-content:flex-end; gap:0.75rem; margin-top:0.5rem;">
+            <button type="button" class="btn-secondary" onclick="closeModal()">Cancelar</button>
+            <button type="submit" class="btn-danger" id="resetVaultSubmitBtn">Reiniciar bóveda vacía</button>
+          </div>
+        </form>
+      `;
+      openModalOverlay('resetVaultNewPass');
+    }
+
+    async function executeResetEncryptedVault() {
+      if (!window.currentUser) return;
+      const typedPass = document.getElementById('resetVaultNewPass')?.value || '';
+      const errBox = document.getElementById('resetVaultErr');
+      const btn = document.getElementById('resetVaultSubmitBtn');
+      clearFormInvalidStates(['resetVaultNewPass']);
+      if (errBox) errBox.style.display = 'none';
+
       if (!typedPass || typedPass.length < 8) {
-        if (uErr) {
-          uErr.textContent = 'Primero escribe tu nueva contraseña actual (mínimo 8 caracteres) arriba para crear una bóveda cifrada nueva.';
-          uErr.style.display = 'block';
-        }
+        setFormErrorState(errBox, 'Escribe una contraseña de al menos 8 caracteres para crear tu nueva bóveda cifrada.', 'resetVaultNewPass');
         return;
       }
 
-      openConfirmModal(
-        'Reiniciar bóveda cifrada',
-        'Esto reemplazará tus datos cifrados anteriores por un semestre base vacío cifrado con la contraseña que acabas de escribir. Esta acción no se puede deshacer.',
-        async () => {
-          try {
-            const saltBytes = window.crypto.getRandomValues(new Uint8Array(16));
-            window.userEncSaltB64 = bufToB64(saltBytes.buffer);
-            const newKey = await deriveUserCryptoKey(typedPass, saltBytes);
-            window.userCryptoKey = newKey;
-            await cacheDerivedKeyLocally(window.currentUser.uid, newKey);
-            lastTypedAuthPass = '';
-            state = buildFreshDefaultUserState();
-            syncCatalogToSemesters(state.catalog);
-            window.userCloudReady = true;
-            saveUserStateCache(window.currentUser.uid, state);
-            window.cloudConflictPending = false;
-            pendingRemoteSnapshot = null;
-            await syncUserStateToCloud(true);
-            updateAuthGateUI(false);
-            renderSemesterSelect();
-            renderSidebar();
-            navigate('dashboard', { skipSave: true });
-            startUserCloudListener(window.currentUser);
-            showToast('Nueva bóveda cifrada creada correctamente');
-          } catch (e) {
-            console.error(e);
-            showToast('No se pudo reiniciar la bóveda', true);
-          }
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Reiniciando…';
+      }
+      try {
+        const saltBytes = window.crypto.getRandomValues(new Uint8Array(16));
+        window.userEncSaltB64 = bufToB64(saltBytes.buffer);
+        const newKey = await deriveUserCryptoKey(typedPass, saltBytes);
+        window.userCryptoKey = newKey;
+        await cacheDerivedKeyLocally(window.currentUser.uid, newKey);
+        lastTypedAuthPass = '';
+        state = buildFreshDefaultUserState();
+        syncCatalogToSemesters(state.catalog);
+        window.userCloudReady = true;
+        saveUserStateCache(window.currentUser.uid, state);
+        window.cloudConflictPending = false;
+        pendingRemoteSnapshot = null;
+        await syncUserStateToCloud(true);
+        closeModal();
+        updateAuthGateUI(false);
+        renderSemesterSelect();
+        renderSidebar();
+        navigate('dashboard', { skipSave: true });
+        startUserCloudListener(window.currentUser);
+        showToast('Nueva bóveda cifrada creada correctamente');
+      } catch (e) {
+        console.error(e);
+        setFormErrorState(errBox, 'No se pudo reiniciar la bóveda. Intenta nuevamente.');
+        showToast('No se pudo reiniciar la bóveda', true);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Reiniciar bóveda vacía';
         }
-      );
+      }
     }
 
     function switchAuthTab(mode) {
@@ -6748,27 +6999,47 @@
       const isPass = inp.type === 'password';
       inp.type = isPass ? 'text' : 'password';
       btn.textContent = isPass ? '🙈' : '👁️';
+      btn.setAttribute('aria-pressed', String(isPass));
+      btn.setAttribute('aria-label', isPass ? 'Ocultar contraseña' : 'Mostrar contraseña');
     }
 
-    function updateAuthPassStrength() {
-      if (authMode !== 'register') return;
-      const val = document.getElementById('authPassInput')?.value || '';
+    function evalPassStrength(val) {
       let score = 0;
       if (val.length >= 8) score++;
       if (/[A-Z]/.test(val) && /[a-z]/.test(val)) score++;
       if (/\d/.test(val)) score++;
       if (/[^A-Za-z0-9]/.test(val) || val.length >= 12) score++;
-
       const colors = ['var(--strength-off)', '#EF4444', '#F59E0B', '#3B82F6', '#10B981'];
       const labels = ['Escribe al menos 8 caracteres', 'Débil', 'Regular', 'Buena', 'Fuerte 🔒'];
+      return { score, color: colors[score], label: val ? labels[score] : labels[0], emptyLabel: labels[0] };
+    }
+
+    function updateAuthPassStrength() {
+      if (authMode !== 'register') return;
+      const val = document.getElementById('authPassInput')?.value || '';
+      const info = evalPassStrength(val);
       for (let i = 1; i <= 4; i++) {
         const seg = document.getElementById(`strSeg${i}`);
-        if (seg) seg.style.background = i <= score ? colors[score] : 'var(--strength-off)';
+        if (seg) seg.style.background = i <= info.score ? info.color : 'var(--strength-off)';
       }
       const lbl = document.getElementById('authStrengthLabel');
       if (lbl) {
-        lbl.textContent = val ? labels[score] : labels[0];
-        lbl.style.color = val ? colors[score] : 'var(--text-muted)';
+        lbl.textContent = info.label;
+        lbl.style.color = val ? info.color : 'var(--text-muted)';
+      }
+    }
+
+    function updateChgPassStrength() {
+      const val = document.getElementById('chgPassNew')?.value || '';
+      const info = evalPassStrength(val);
+      for (let i = 1; i <= 4; i++) {
+        const seg = document.getElementById(`chgStrSeg${i}`);
+        if (seg) seg.style.background = i <= info.score ? info.color : 'var(--strength-off)';
+      }
+      const lbl = document.getElementById('chgStrengthLabel');
+      if (lbl) {
+        lbl.textContent = info.label;
+        lbl.style.color = val ? info.color : 'var(--text-muted)';
       }
     }
 
@@ -6783,32 +7054,29 @@
 
       errBox.style.display = 'none';
       infoBox.style.display = 'none';
+      clearFormInvalidStates(['authEmailInput', 'authPassInput', 'authPassConfirmInput']);
 
       if (!email || !pass) {
-        errBox.textContent = 'Ingresa tu correo y contraseña de Rumbo USM.';
-        errBox.style.display = 'block';
+        setFormErrorState(errBox, 'Ingresa tu correo y contraseña de Rumbo USM.', !email ? 'authEmailInput' : 'authPassInput');
         return;
       }
       if (authMode === 'register') {
         if (pass.length < 8) {
-          errBox.textContent = 'La contraseña debe tener al menos 8 caracteres.';
-          errBox.style.display = 'block';
+          setFormErrorState(errBox, 'La contraseña debe tener al menos 8 caracteres.', 'authPassInput');
           return;
         }
         if (pass !== confirmPass) {
-          errBox.textContent = 'Las contraseñas no coinciden.';
-          errBox.style.display = 'block';
+          setFormErrorState(errBox, 'Las contraseñas no coinciden.', 'authPassConfirmInput');
           return;
         }
       }
       if (!window.fbAuth || !window.auth) {
-        errBox.textContent = 'Firebase aún está cargando. Intenta en un segundo.';
-        errBox.style.display = 'block';
+        setFormErrorState(errBox, 'Firebase aún está cargando. Intenta en un segundo.');
         return;
       }
 
       btn.disabled = true;
-      btn.textContent = authMode === 'register' ? 'Creando cuenta...' : 'Ingresando...';
+      btn.textContent = authMode === 'register' ? 'Creando cuenta…' : 'Ingresando…';
       lastTypedAuthPass = pass;
       const prevEphemeral = sessionStorage.getItem(EPHEMERAL_SESSION_KEY);
       if (rememberDevice) {
@@ -6883,13 +7151,13 @@
       const errBox = document.getElementById('unlockErrorBox');
       const btn = document.getElementById('unlockSubmitBtn');
       errBox.style.display = 'none';
+      clearFormInvalidStates(['unlockPassInput']);
       if (!pass || !window.currentUser) {
-        errBox.textContent = 'Ingresa tu contraseña.';
-        errBox.style.display = 'block';
+        setFormErrorState(errBox, 'Ingresa tu contraseña.', 'unlockPassInput');
         return;
       }
       btn.disabled = true;
-      btn.textContent = 'Descifrando...';
+      btn.textContent = 'Descifrando…';
       lastTypedAuthPass = pass;
       try {
         await window.onUserAuthChange(window.currentUser);
@@ -7049,26 +7317,26 @@
       const newPass = document.getElementById('chgPassNew')?.value || '';
       const confirmPass = document.getElementById('chgPassConfirm')?.value || '';
 
-      const fail = (msg) => {
-        if (errBox) {
-          errBox.textContent = msg;
-          errBox.style.display = 'block';
-        }
+      const fail = (msg, inputId = null) => {
+        setFormErrorState(errBox, msg, inputId);
         return false;
       };
+      clearFormInvalidStates(['chgPassCurrent', 'chgPassNew', 'chgPassConfirm']);
 
       if (!user || !user.email || window.guestMode) return fail('Debes iniciar sesión en la nube para cambiar la contraseña.');
       if (!isCryptoAvailable() || !window.fbAuth?.updatePassword || !window.fbAuth?.reauthenticateWithCredential || !window.fbAuth?.EmailAuthProvider) {
         return fail('El cambio de contraseña con recifrado requiere HTTPS/localhost y Firebase Auth activo.');
       }
-      if (!currentPass || !newPass || !confirmPass) return fail('Completa la contraseña actual, la nueva y su confirmación.');
-      if (newPass.length < 8) return fail('La nueva contraseña debe tener al menos 8 caracteres.');
-      if (newPass !== confirmPass) return fail('Las nuevas contraseñas no coinciden.');
-      if (newPass === currentPass) return fail('La nueva contraseña debe ser diferente a la actual.');
+      if (!currentPass) return fail('Completa la contraseña actual, la nueva y su confirmación.', 'chgPassCurrent');
+      if (!newPass) return fail('Completa la contraseña actual, la nueva y su confirmación.', 'chgPassNew');
+      if (!confirmPass) return fail('Completa la contraseña actual, la nueva y su confirmación.', 'chgPassConfirm');
+      if (newPass.length < 8) return fail('La nueva contraseña debe tener al menos 8 caracteres.', 'chgPassNew');
+      if (newPass !== confirmPass) return fail('Las nuevas contraseñas no coinciden.', 'chgPassConfirm');
+      if (newPass === currentPass) return fail('La nueva contraseña debe ser diferente a la actual.', 'chgPassNew');
 
       if (btn) {
         btn.disabled = true;
-        btn.textContent = 'Recifrando...';
+        btn.textContent = 'Recifrando…';
       }
 
       const prevKey = window.userCryptoKey;
@@ -7130,9 +7398,34 @@
       const modal = document.getElementById('modalOverlay');
       const body = document.getElementById('modalBody');
 
-      if (!window.currentUser || window.guestMode) {
-        window.guestMode = false;
+      if (!window.currentUser && !window.guestMode) {
         updateAuthGateUI(false);
+        return;
+      }
+
+      if (window.guestMode || !window.currentUser) {
+        body.innerHTML = `
+          <h2 style="margin-bottom:0.5rem;">👤 Modo local (sin cuenta)</h2>
+          <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:1rem;">Tus semestres, notas y fechas se guardan únicamente en este navegador.</p>
+
+          <div style="background:var(--surface-subtle); border:1px solid var(--border-color); border-radius:10px; padding:0.75rem 0.9rem; margin-bottom:1rem;">
+            <div style="font-size:0.86rem; font-weight:700; color:var(--usm-green-text); margin-bottom:0.45rem;">💾 Respaldo local (Exportar / Importar JSON)</div>
+            <div class="alert-box alert-warn" style="font-size:0.78rem; padding:0.55rem 0.75rem; margin-bottom:0.65rem;">
+              ⚠️ El archivo JSON exportado <strong>no está cifrado</strong>; guárdalo en un lugar seguro.
+            </div>
+            <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+              <button type="button" class="btn-secondary" style="font-size:0.8rem; padding:0.45rem 0.85rem;" onclick="exportUserBackupJson()">⬇️ Exportar respaldo JSON</button>
+              <button type="button" class="btn-secondary" style="font-size:0.8rem; padding:0.45rem 0.85rem;" onclick="document.getElementById('importBackupInput')?.click()">⬆️ Importar respaldo JSON</button>
+              <input type="file" id="importBackupInput" accept=".json,application/json" style="display:none;" onchange="handleImportBackupFile(this)">
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:flex-end; gap:0.65rem; flex-wrap:wrap;">
+            <button type="button" class="btn-secondary" id="accountModalCloseBtn" onclick="closeModal()">Cerrar</button>
+            <button type="button" class="btn-primary" onclick="closeModal(); window.guestMode = false; updateAuthGateUI(false);">Iniciar sesión / Crear cuenta</button>
+          </div>
+        `;
+        openModalOverlay('accountModalCloseBtn');
         return;
       }
 
@@ -7143,7 +7436,7 @@
           Tus ramos, notas, fechas y eventos se cifran en tu navegador con <strong>AES-GCM-256</strong> antes de subirse a Firestore. Nadie puede leerlos desde la base de datos.
         </div>
         ${window.cloudConflictPending ? `
-          <div class="alert-box alert-error" style="margin-top:0.85rem;">
+          <div class="alert-box alert-error" role="alert" style="margin-top:0.85rem;">
             <strong>Conflicto entre dispositivos detectado:</strong> otro dispositivo guardó una versión más reciente mientras tenías cambios locales pendientes.
             <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.6rem;">
               <button type="button" class="btn-secondary" onclick="resolveCloudConflict('remote')">Cargar versión de la nube</button>
@@ -7154,7 +7447,9 @@
 
         <details style="margin-top:0.85rem; background:var(--surface-subtle); border:1px solid var(--border-color); border-radius:10px; padding:0.65rem 0.85rem;">
           <summary style="cursor:pointer; font-size:0.84rem; font-weight:700; color:var(--usm-green-text);">💾 Respaldo local (Exportar / Importar JSON)</summary>
-          <p style="font-size:0.78rem; color:var(--text-muted); margin:0.45rem 0 0.65rem;">Descarga una copia descifrada de tus semestres, notas y fechas o restaura un respaldo anterior.</p>
+          <div class="alert-box alert-warn" style="font-size:0.78rem; padding:0.55rem 0.75rem; margin:0.5rem 0 0.65rem;">
+            ⚠️ El archivo JSON exportado <strong>no está cifrado</strong>; guárdalo en un lugar seguro.
+          </div>
           <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
             <button type="button" class="btn-secondary" style="font-size:0.8rem; padding:0.4rem 0.8rem;" onclick="exportUserBackupJson()">⬇️ Exportar respaldo JSON</button>
             <button type="button" class="btn-secondary" style="font-size:0.8rem; padding:0.4rem 0.8rem;" onclick="document.getElementById('importBackupInput')?.click()">⬆️ Importar respaldo JSON</button>
@@ -7164,20 +7459,38 @@
 
         <details style="margin-top:0.65rem; background:var(--surface-subtle); border:1px solid var(--border-color); border-radius:10px; padding:0.65rem 0.85rem;">
           <summary style="cursor:pointer; font-size:0.84rem; font-weight:700; color:var(--usm-green-text);">🔑 Cambiar contraseña y recifrar bóveda E2E</summary>
-          <form onsubmit="event.preventDefault(); submitChangePasswordAndReencrypt();" novalidate style="margin-top:0.6rem; display:grid; gap:0.5rem;">
+          <form onsubmit="event.preventDefault(); submitChangePasswordAndReencrypt();" novalidate style="margin-top:0.6rem; display:grid; gap:0.55rem;">
             <div>
               <label class="form-label" for="chgPassCurrent" style="font-size:0.8rem;">Contraseña actual</label>
-              <input type="password" class="form-input" id="chgPassCurrent" placeholder="Contraseña actual" autocomplete="current-password">
+              <div class="auth-pass-wrap">
+                <input type="password" class="form-input" id="chgPassCurrent" placeholder="Contraseña actual" autocomplete="current-password">
+                <button type="button" class="auth-eye-btn" aria-label="Mostrar contraseña actual" aria-pressed="false" onclick="toggleAuthPassVis('chgPassCurrent', this)">👁️</button>
+              </div>
             </div>
             <div>
               <label class="form-label" for="chgPassNew" style="font-size:0.8rem;">Nueva contraseña</label>
-              <input type="password" class="form-input" id="chgPassNew" placeholder="Nueva contraseña (mín. 8 caracteres)" autocomplete="new-password">
+              <div class="auth-pass-wrap">
+                <input type="password" class="form-input" id="chgPassNew" placeholder="Nueva contraseña (mín. 8 caracteres)" autocomplete="new-password" oninput="updateChgPassStrength()">
+                <button type="button" class="auth-eye-btn" aria-label="Mostrar nueva contraseña" aria-pressed="false" onclick="toggleAuthPassVis('chgPassNew', this)">👁️</button>
+              </div>
+              <div class="strength-wrap">
+                <div class="strength-bars">
+                  <div class="strength-seg" id="chgStrSeg1"></div>
+                  <div class="strength-seg" id="chgStrSeg2"></div>
+                  <div class="strength-seg" id="chgStrSeg3"></div>
+                  <div class="strength-seg" id="chgStrSeg4"></div>
+                </div>
+                <div class="strength-label" id="chgStrengthLabel">Escribe al menos 8 caracteres</div>
+              </div>
             </div>
             <div>
               <label class="form-label" for="chgPassConfirm" style="font-size:0.8rem;">Confirmar nueva contraseña</label>
-              <input type="password" class="form-input" id="chgPassConfirm" placeholder="Confirmar nueva contraseña" autocomplete="new-password">
+              <div class="auth-pass-wrap">
+                <input type="password" class="form-input" id="chgPassConfirm" placeholder="Confirmar nueva contraseña" autocomplete="new-password">
+                <button type="button" class="auth-eye-btn" aria-label="Mostrar confirmación de nueva contraseña" aria-pressed="false" onclick="toggleAuthPassVis('chgPassConfirm', this)">👁️</button>
+              </div>
             </div>
-            <div id="chgPassError" class="alert-box alert-error" style="display:none; margin:0;"></div>
+            <div id="chgPassError" class="alert-box alert-error" role="alert" style="display:none; margin:0;"></div>
             <button type="submit" class="btn-primary" id="chgPassSubmitBtn" style="font-size:0.82rem; padding:0.5rem 0.85rem;">Actualizar contraseña y recifrar</button>
           </form>
         </details>
@@ -7226,9 +7539,14 @@
 
       body.innerHTML = `
         <h2 style="margin-bottom:0.35rem;">📄 Asistente de Importación Documental (Admin)</h2>
-        <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:0.9rem;">
+        <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:0.75rem;">
           Sube programas, cronogramas o listados de horarios de consulta (<code>.pdf</code>, <code>.docx</code>, <code>.txt</code>, <code>.md</code>, <code>.csv</code>).
         </p>
+
+        <div class="wizard-steps" aria-label="Progreso del asistente">
+          <span class="wizard-step active" id="impWizardStep1Badge" aria-current="step">1. Subir documentos</span>
+          <span class="wizard-step" id="impWizardStep2Badge">2. Revisar y confirmar</span>
+        </div>
 
         <div id="importerStep1">
           <div class="imp-step1-grid">
@@ -7277,8 +7595,8 @@
             <input type="text" class="form-input" id="docGeminiModelInput" placeholder="Modelo Gemini" value="gemini-2.5-flash" style="font-size:0.82rem;">
           </details>
 
-          <div id="importerStatusBox" class="alert-box alert-warn" style="display:none;"></div>
-          <div id="importerErrorBox" class="alert-box alert-error" style="display:none;"></div>
+          <div id="importerStatusBox" class="alert-box alert-warn" role="status" aria-live="polite" style="display:none;"></div>
+          <div id="importerErrorBox" class="alert-box alert-error" role="alert" style="display:none;"></div>
 
           <div style="display:flex; justify-content:flex-end; gap:0.65rem; flex-wrap:wrap;">
             <button type="button" class="btn-secondary" onclick="closeModal()">Cancelar</button>
@@ -8020,10 +8338,36 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
       renderImporterConsultationsStep2();
     }
 
+    function updateImporterWizardStepUI(stepNum) {
+      const s1 = document.getElementById('impWizardStep1Badge');
+      const s2 = document.getElementById('impWizardStep2Badge');
+      if (!s1 || !s2) return;
+      if (stepNum === 2) {
+        s1.className = 'wizard-step done';
+        s1.removeAttribute('aria-current');
+        s2.className = 'wizard-step active';
+        s2.setAttribute('aria-current', 'step');
+      } else {
+        s1.className = 'wizard-step active';
+        s1.setAttribute('aria-current', 'step');
+        s2.className = 'wizard-step';
+        s2.removeAttribute('aria-current');
+      }
+    }
+
+    function backToImporterStep1() {
+      const s2 = document.getElementById('importerStep2');
+      const s1 = document.getElementById('importerStep1');
+      if (s2) s2.style.display = 'none';
+      if (s1) s1.style.display = 'block';
+      updateImporterWizardStepUI(1);
+    }
+
     function renderImporterConsultationsStep2() {
       document.getElementById('importerStep1').style.display = 'none';
       const step2 = document.getElementById('importerStep2');
       step2.style.display = 'block';
+      updateImporterWizardStepUI(2);
 
       step2.innerHTML = `
         <div class="doc-name-highlight" style="margin-bottom:0.85rem;">
@@ -8033,7 +8377,7 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
             </div>
             <button type="button" class="btn-secondary" style="padding:0.3rem 0.65rem; font-size:0.76rem;" onclick="addBlankImporterConsultationRow()">+ Agregar fila</button>
           </div>
-          <p style="font-size:0.8rem; color:var(--text-muted); margin-top:0.25rem;">Verifica o corrige ramo, sede, oficina y horario antes de publicar en <code>/consultations</code>.</p>
+          <p style="font-size:0.8rem; color:var(--text-muted); margin-top:0.25rem;">Verifica o corrige ramo, sede, oficina y horario antes de publicar en <strong>Horarios de Consulta</strong>.</p>
         </div>
         <div style="max-height:42vh; overflow-y:auto; padding-right:0.25rem; margin-bottom:0.85rem;">
           ${importerParsedConsultations.map((c, idx) => {
@@ -8055,10 +8399,10 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
           `;
           }).join('')}
         </div>
-        <div id="impConsultError" class="alert-box alert-error" style="display:none;"></div>
+        <div id="impConsultError" class="alert-box alert-error" role="alert" style="display:none;"></div>
         <div style="display:flex; justify-content:space-between; gap:0.65rem; flex-wrap:wrap;">
-          <button type="button" class="btn-secondary" onclick="document.getElementById('importerStep2').style.display='none'; document.getElementById('importerStep1').style.display='block';">← Volver</button>
-          <button type="button" class="btn-primary" id="impSaveConsultBtn" onclick="finalizeImportedConsultations()">Publicar en /consultations</button>
+          <button type="button" class="btn-secondary" onclick="backToImporterStep1()">← Volver</button>
+          <button type="button" class="btn-primary" id="impSaveConsultBtn" onclick="finalizeImportedConsultations()">Publicar en Horarios de Consulta</button>
         </div>
       `;
     }
@@ -8080,7 +8424,7 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
       }
       if (btn) {
         btn.disabled = true;
-        btn.textContent = 'Publicando...';
+        btn.textContent = 'Publicando…';
       }
       try {
         const { doc, setDoc } = window.fs;
@@ -8109,7 +8453,7 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
         closeModal();
         if (state.activeTab === 'admin') renderAdminPanel(document.getElementById('main-content'));
         else if (state.activeTab === 'profs') renderProfs(document.getElementById('main-content'));
-        showToast(`${valid.length} horario(s) publicados en /consultations`);
+        showToast(`${valid.length} horario(s) publicados en Horarios de Consulta`);
         return true;
       } catch (err) {
         console.error('Error guardando horarios de consulta:', err);
@@ -8121,7 +8465,7 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
       } finally {
         if (btn) {
           btn.disabled = false;
-          btn.textContent = 'Publicar en /consultations';
+          btn.textContent = 'Publicar en Horarios de Consulta';
         }
       }
     }
@@ -8130,6 +8474,7 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
       document.getElementById('importerStep1').style.display = 'none';
       const step2 = document.getElementById('importerStep2');
       step2.style.display = 'block';
+      updateImporterWizardStepUI(2);
 
       const totalW = importerParsedData.evalGroups.reduce(
         (sum, g) => sum + g.items.reduce((s, it) => s + (Number(it.weightPercent) || 0), 0),
@@ -8153,7 +8498,7 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
         <div class="imp-step2-meta-grid">
           <div class="form-group" style="margin:0;">
             <label class="form-label" for="impCourseSigla">Sigla</label>
-            <input type="text" class="form-input" id="impCourseSigla" value="${escapeHtml(importerParsedData.sigla)}" placeholder="FIS120" style="text-transform:uppercase;">
+            <input type="text" class="form-input" id="impCourseSigla" value="${escapeHtml(importerParsedData.sigla)}" placeholder="FIS120" spellcheck="false" style="text-transform:uppercase;">
           </div>
           <div class="form-group" style="margin:0;">
             <label class="form-label" for="impCourseSct">SCT</label>
@@ -8187,10 +8532,10 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
           `).join('')}
         </div>
 
-        <div id="impConfirmError" class="alert-box alert-error" style="display:none;"></div>
+        <div id="impConfirmError" class="alert-box alert-error" role="alert" style="display:none;"></div>
 
         <div style="display:flex; justify-content:space-between; gap:0.65rem; flex-wrap:wrap;">
-          <button type="button" class="btn-secondary" onclick="document.getElementById('importerStep2').style.display='none'; document.getElementById('importerStep1').style.display='block';">← Volver</button>
+          <button type="button" class="btn-secondary" onclick="backToImporterStep1()">← Volver</button>
           <button type="button" class="btn-primary" onclick="finalizeImportedCourse()">${importerMode === 'admin' ? 'Enviar al Editor Global' : 'Crear Ramo en mi semestre'}</button>
         </div>
       `;
