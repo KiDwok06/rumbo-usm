@@ -8664,19 +8664,42 @@ Reglas estrictas:
       showToast('API Key de Gemini borrada de tu bóveda y sesión');
     }
 
+    let importerParsedBatch = [];
+
+    function handleImporterDocKindChange(val) {
+      importerDocKind = (val === 'consultations' || val === 'course_batch') ? val : 'course';
+      const labelEl = document.getElementById('impExtraLabel');
+      const groupEl = document.getElementById('impExtraTextGroup');
+      const txtEl = document.getElementById('docExtraText');
+      if (groupEl) {
+        groupEl.style.display = importerDocKind === 'course_batch' ? 'none' : 'block';
+      }
+      if (labelEl) {
+        labelEl.textContent = importerDocKind === 'consultations'
+          ? 'Texto adicional opcional (listado de profesores/horarios)'
+          : 'Texto adicional opcional (tabla o texto del programa)';
+      }
+      if (txtEl && importerDocKind !== 'course_batch') {
+        txtEl.placeholder = importerDocKind === 'consultations'
+          ? 'Ej: Ana Pérez | ana.perez@usm.cl | Oficina A-157 | Martes 10:00 a 11:30'
+          : 'Ej: Certamen 1: 25% (22/09/2027)\nControl de laboratorio 1: 10% (16/10/2027)...';
+      }
+    }
+
     function openDocumentImporterModal(mode = 'admin', targetPeriod = null, docKind = 'course') {
       if (!window.isAdminUser(window.currentAdminUser)) {
         showToast('Solo el administrador puede importar o crear ramos desde documentos.', true);
         return;
       }
       importerMode = mode;
-      importerDocKind = docKind === 'consultations' ? 'consultations' : 'course';
+      importerDocKind = (docKind === 'consultations' || docKind === 'course_batch') ? docKind : 'course';
       importerTargetSemester = normalizePeriodKey(targetPeriod || getAdminCatalogPeriod() || resolveCatalogPeriodKeyFrom(state, state.currentSemester)) || DEFAULT_SEMESTER_KEY;
       importerTargetSede = (adminConsultSedeFilter && adminConsultSedeFilter !== 'ALL')
         ? adminConsultSedeFilter
         : (normalizeSedeValue(state.userSede) || (state.selectedProfSede && state.selectedProfSede !== 'ALL' ? state.selectedProfSede : 'Casa Central'));
       importerFiles = [];
       importerParsedData = null;
+      importerParsedBatch = [];
       importerParsedConsultations = [];
 
       const knownPeriods = Array.from(new Set([...getAllKnownPeriods(), importerTargetSemester])).sort(comparePeriodKeys);
@@ -8687,6 +8710,7 @@ Reglas estrictas:
       const savedModel = geminiCfg.model;
       const savedInVault = geminiCfg.savedInVault;
       const isConsult = importerDocKind === 'consultations';
+      const isBatch = importerDocKind === 'course_batch';
 
       body.innerHTML = `
         <h2 style="margin-bottom:0.35rem;">📄 Asistente de Importación Documental (Admin)</h2>
@@ -8703,8 +8727,9 @@ Reglas estrictas:
           <div class="imp-step1-grid">
             <div class="form-group" style="margin:0;">
               <label class="form-label" for="impDocKindSelect">Tipo de importación</label>
-              <select class="form-select" id="impDocKindSelect" onchange="importerDocKind = this.value; document.getElementById('impExtraLabel').textContent = this.value === 'consultations' ? 'Texto adicional opcional (listado de profesores/horarios)' : 'Texto adicional opcional (tabla o texto del programa)';">
-                <option value="course" ${!isConsult ? 'selected' : ''}>📘 Programa / Ramo</option>
+              <select class="form-select" id="impDocKindSelect" onchange="handleImporterDocKindChange(this.value)">
+                <option value="course" ${importerDocKind === 'course' ? 'selected' : ''}>📘 Programa / Ramo</option>
+                <option value="course_batch" ${isBatch ? 'selected' : ''}>📚 Varios ramos en lote (1 archivo = 1 ramo)</option>
                 <option value="consultations" ${isConsult ? 'selected' : ''}>👨‍🏫 Horarios de Consulta</option>
               </select>
             </div>
@@ -8730,7 +8755,7 @@ Reglas estrictas:
           </div>
           <div class="doc-file-chips" id="docFileChips"></div>
 
-          <div class="form-group" style="margin-top:0.9rem;">
+          <div class="form-group" id="impExtraTextGroup" style="margin-top:0.9rem; display:${isBatch ? 'none' : 'block'};">
             <label class="form-label" id="impExtraLabel" for="docExtraText">${isConsult ? 'Texto adicional opcional (listado de profesores/horarios)' : 'Texto adicional opcional (tabla o texto del programa)'}</label>
             <textarea class="form-input" id="docExtraText" rows="3" placeholder="${isConsult ? 'Ej: Ana Pérez | ana.perez@usm.cl | Oficina A-157 | Martes 10:00 a 11:30' : 'Ej: Certamen 1: 25% (22/09/2027)&#10;Control de laboratorio 1: 10% (16/10/2027)...'}"></textarea>
           </div>
@@ -9575,21 +9600,121 @@ Reglas estrictas:
       const btn = document.getElementById('importerAnalyzeBtn');
       const apiKey = (document.getElementById('docGeminiKeyInput')?.value || '').trim();
       const modelName = normalizeGeminiModel(document.getElementById('docGeminiModelInput')?.value);
+      const selectedKind = document.getElementById('impDocKindSelect')?.value || importerDocKind || 'course';
+      importerDocKind = selectedKind;
 
       errBox.style.display = 'none';
       statusBox.style.display = 'none';
 
-      if (importerFiles.length === 0 && !extraText) {
+      if (selectedKind === 'course_batch') {
+        if (importerFiles.length === 0) {
+          errBox.textContent = 'En modo lote (1 archivo = 1 ramo) debes subir al menos un archivo (PDF, DOCX, TXT, MD, CSV o imagen).';
+          errBox.style.display = 'block';
+          return;
+        }
+      } else if (importerFiles.length === 0 && !extraText) {
         errBox.textContent = 'Sube al menos un archivo o pega texto del programa de asignatura.';
         errBox.style.display = 'block';
         return;
       }
 
       btn.disabled = true;
-      btn.textContent = 'Leyendo documentos...';
+      btn.textContent = selectedKind === 'course_batch' ? 'Analizando lote...' : 'Leyendo documentos...';
       statusBox.style.display = 'block';
 
       try {
+        const targetPeriod = normalizePeriodKey(document.getElementById('impTargetSemSelect')?.value || importerTargetSemester || getAdminCatalogPeriod());
+        const targetSede = normalizeSedeValue(document.getElementById('impTargetSedeSelect')?.value || importerTargetSede) || 'Casa Central';
+        const docKind = selectedKind;
+        importerTargetSemester = targetPeriod;
+        importerTargetSede = targetSede;
+        importerDocKind = docKind;
+        const targetPeriodInfo = inferSemesterPeriod(targetPeriod, targetPeriod);
+        const targetYear = targetPeriodInfo.year || getActiveSemesterYear();
+
+        // ===== MODO LOTE: 1 ARCHIVO = 1 RAMO (SIN CONTAMINACIÓN CRUZADA) =====
+        if (docKind === 'course_batch') {
+          importerParsedBatch = [];
+          const periodCatalog = getCatalogForSemester(targetPeriod);
+          const usedHexSet = new Set(
+            periodCatalog.map(c => safeHex(c.hex, '').toUpperCase()).filter(Boolean)
+          );
+
+          for (let i = 0; i < importerFiles.length; i++) {
+            const f = importerFiles[i];
+            const lowerName = String(f.name || '').toLowerCase();
+            const isImage = (f.type || '').startsWith('image/');
+            const isPdf = lowerName.endsWith('.pdf') || f.type === 'application/pdf';
+            statusBox.textContent = `Analizando ramo ${i + 1} de ${importerFiles.length}: ${f.name}…`;
+
+            let fileText = '';
+            let itemWarning = '';
+            const fileBinaries = [];
+            if (isImage) {
+              fileBinaries.push(f);
+            } else {
+              if (isPdf && Number(f.size) <= MAX_GEMINI_PDF_BYTES) {
+                fileBinaries.push(f);
+              }
+              try {
+                fileText = await extractTextFromFile(f);
+              } catch (extractErr) {
+                if (!(apiKey && isPdf && Number(f.size) <= MAX_GEMINI_PDF_BYTES)) {
+                  itemWarning = extractErr?.message || `No se pudo leer el archivo ${f.name}.`;
+                }
+              }
+            }
+
+            let parsed = null;
+            if (apiKey) {
+              try {
+                parsed = await callGeminiSyllabusExtractor(apiKey, modelName, fileText, fileBinaries, targetYear);
+              } catch (aiErr) {
+                const aiMsg = aiErr?.message || 'Error al llamar a Gemini.';
+                itemWarning = `${aiMsg} — Se usó el lector local como respaldo.`;
+                if (fileText && fileText.trim()) {
+                  parsed = parseSyllabusTextSmart(fileText, targetYear);
+                } else {
+                  parsed = { sigla: detectCourseSigla(f.name) || '', name: '', sct: 6, year: targetYear, sede: targetSede, evalGroups: [], usedFallback: true };
+                }
+              }
+            } else if (fileText && fileText.trim()) {
+              parsed = parseSyllabusTextSmart(fileText, targetYear);
+            } else {
+              itemWarning = itemWarning || 'Archivo sin texto seleccionable (imagen o PDF escaneado). Activa Gemini o edita manualmente.';
+              parsed = { sigla: detectCourseSigla(f.name) || '', name: '', sct: 6, year: targetYear, sede: targetSede, evalGroups: [], usedFallback: true };
+            }
+
+            const detectedSigla = String(parsed?.sigla || detectCourseSigla(f.name) || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+            const detectedName = String(parsed?.name || '').trim();
+            const existingInTarget = detectedSigla ? periodCatalog.find(c => c.id === detectedSigla) : null;
+
+            // Color único del periodo y del lote
+            let assignedHex = COURSE_COLOR_PALETTE.find(hex => !usedHexSet.has(hex.toUpperCase()));
+            if (!assignedHex) {
+              assignedHex = COURSE_COLOR_PALETTE[(periodCatalog.length + i) % COURSE_COLOR_PALETTE.length];
+            }
+            usedHexSet.add(assignedHex.toUpperCase());
+
+            importerParsedBatch.push({
+              included: true,
+              fileName: f.name,
+              sigla: detectedSigla,
+              name: detectedName || existingInTarget?.name || '',
+              sct: Number(parsed?.sct) || existingInTarget?.sct || 6,
+              hex: assignedHex,
+              bg: existingInTarget?.bg || 'bg-mat071',
+              evalGroups: Array.isArray(parsed?.evalGroups) ? parsed.evalGroups : [],
+              approvalRules: normalizeApprovalRules(parsed?.approvalRules) || existingInTarget?.approvalRules || null,
+              usedFallback: Boolean(parsed?.usedFallback),
+              warning: itemWarning
+            });
+          }
+
+          renderImporterBatchCoursesStep2();
+          return;
+        }
+
         let combinedText = extraText ? `[TEXTO PEGADO]\n${extraText}\n\n` : '';
         const perFileBlocks = extraText ? [{ name: 'texto_pegado.txt', text: extraText }] : [];
         const binaryFilesForGemini = [];
@@ -9624,15 +9749,6 @@ Reglas estrictas:
         if (binaryFilesForGemini.some(f => (f.type || '').startsWith('image/')) && !apiKey) {
           statusBox.textContent = 'Las imágenes solo pueden leerse activando el modo IA opcional con tu propia API key de Gemini. Procesando el resto del texto…';
         }
-
-        const targetPeriod = normalizePeriodKey(document.getElementById('impTargetSemSelect')?.value || importerTargetSemester || getAdminCatalogPeriod());
-        const targetSede = normalizeSedeValue(document.getElementById('impTargetSedeSelect')?.value || importerTargetSede) || 'Casa Central';
-        const docKind = document.getElementById('impDocKindSelect')?.value || importerDocKind || 'course';
-        importerTargetSemester = targetPeriod;
-        importerTargetSede = targetSede;
-        importerDocKind = docKind;
-        const targetPeriodInfo = inferSemesterPeriod(targetPeriod, targetPeriod);
-        const targetYear = targetPeriodInfo.year || getActiveSemesterYear();
 
         if (docKind === 'consultations') {
           if (apiKey) {
@@ -9862,6 +9978,408 @@ Reglas estrictas:
         if (btn) {
           btn.disabled = false;
           btn.textContent = 'Publicar en Horarios de Consulta';
+        }
+      }
+    }
+
+    function getBatchCourseWeightSum(item) {
+      if (!item || !Array.isArray(item.evalGroups)) return 0;
+      return item.evalGroups.reduce(
+        (sum, g) => sum + (g.items || []).reduce((s, it) => s + (Number(it.weightPercent) || 0), 0),
+        0
+      );
+    }
+
+    function getBatchCourseEvalCount(item) {
+      if (!item || !Array.isArray(item.evalGroups)) return 0;
+      return item.evalGroups.reduce((sum, g) => sum + (g.items?.length || 0), 0);
+    }
+
+    function toggleBatchCourseIncluded(bIdx, checked) {
+      if (!importerParsedBatch[bIdx]) return;
+      importerParsedBatch[bIdx].included = Boolean(checked);
+      renderImporterBatchCoursesStep2();
+    }
+
+    function updateBatchCourseMeta(bIdx, field, val) {
+      if (!importerParsedBatch[bIdx]) return;
+      if (field === 'sigla') {
+        importerParsedBatch[bIdx].sigla = String(val || '').toUpperCase().trim();
+      } else if (field === 'name') {
+        importerParsedBatch[bIdx].name = String(val || '');
+      } else if (field === 'sct') {
+        importerParsedBatch[bIdx].sct = parseInt(val, 10) || 6;
+      } else if (field === 'hex') {
+        importerParsedBatch[bIdx].hex = safeHex(val, '#1B4332');
+      }
+    }
+
+    function updateBatchCourseEvalItem(bIdx, gIdx, iIdx, field, val) {
+      const it = importerParsedBatch?.[bIdx]?.evalGroups?.[gIdx]?.items?.[iIdx];
+      if (!it) return;
+      if (field === 'name') {
+        it.name = String(val || '');
+      } else if (field === 'weightPercent') {
+        it.weightPercent = Number(val) || 0;
+        const wSum = getBatchCourseWeightSum(importerParsedBatch[bIdx]);
+        const sumEl = document.getElementById(`batchWeightSum_${bIdx}`);
+        if (sumEl) {
+          const ok = Math.abs(wSum - 100) < 0.05;
+          sumEl.textContent = `${wSum.toFixed(2)}%`;
+          sumEl.style.color = ok ? 'var(--status-approved-text)' : 'var(--status-danger-text, #DC2626)';
+        }
+      }
+    }
+
+    function addBatchCourseEvalItem(bIdx) {
+      const item = importerParsedBatch?.[bIdx];
+      if (!item) return;
+      const curSum = getBatchCourseWeightSum(item);
+      const rem = Math.max(0, Number((100 - curSum).toFixed(2)));
+      if (!Array.isArray(item.evalGroups) || item.evalGroups.length === 0) {
+        item.evalGroups = [{ groupName: 'Evaluaciones', items: [] }];
+      }
+      const grp = item.evalGroups[item.evalGroups.length - 1];
+      const nextNum = (grp.items?.length || 0) + 1;
+      grp.items.push({
+        id: `ev_${Date.now()}_${bIdx}_${nextNum}`,
+        name: `Evaluación ${nextNum}`,
+        shortName: `E${nextNum}`,
+        weightPercent: rem,
+        date: '',
+        room: '',
+        grade: null
+      });
+      item.usedFallback = false;
+      renderImporterBatchCoursesStep2(bIdx);
+    }
+
+    function removeBatchCourseEvalItem(bIdx, gIdx, iIdx) {
+      const item = importerParsedBatch?.[bIdx];
+      if (!item?.evalGroups?.[gIdx]?.items) return;
+      item.evalGroups[gIdx].items.splice(iIdx, 1);
+      item.evalGroups = item.evalGroups.filter(g => g.items.length > 0);
+      renderImporterBatchCoursesStep2(bIdx);
+    }
+
+    function normalizeBatchCourseWeights(bIdx) {
+      const item = importerParsedBatch?.[bIdx];
+      if (!item || !Array.isArray(item.evalGroups)) return;
+      const total = getBatchCourseWeightSum(item);
+      if (total <= 0) return;
+      let sum = 0;
+      let lastNonZero = null;
+      item.evalGroups.forEach(g => {
+        (g.items || []).forEach(it => {
+          const val = Number(((Number(it.weightPercent) || 0) * (100 / total)).toFixed(2));
+          it.weightPercent = val;
+          sum += val;
+          if (val > 0) lastNonZero = it;
+        });
+      });
+      const diff = Number((100 - sum).toFixed(2));
+      if (lastNonZero && Math.abs(diff) > 0 && lastNonZero.weightPercent + diff >= 0) {
+        lastNonZero.weightPercent = Number((lastNonZero.weightPercent + diff).toFixed(2));
+      }
+      renderImporterBatchCoursesStep2();
+    }
+
+    function removeBatchCourseItem(bIdx) {
+      importerParsedBatch.splice(bIdx, 1);
+      if (importerParsedBatch.length === 0) {
+        backToImporterStep1();
+        return;
+      }
+      renderImporterBatchCoursesStep2();
+    }
+
+    function renderImporterBatchCoursesStep2(openDetailsIdx = -1) {
+      const s1 = document.getElementById('importerStep1');
+      const step2 = document.getElementById('importerStep2');
+      if (s1) s1.style.display = 'none';
+      if (step2) step2.style.display = 'block';
+      updateImporterWizardStepUI(2);
+
+      const targetPeriod = normalizePeriodKey(importerTargetSemester || getAdminCatalogPeriod());
+      const periodCatalog = getCatalogForSemester(targetPeriod);
+      const existingSiglas = new Set(periodCatalog.map(c => String(c.id || '').toUpperCase().trim()));
+      const batchSiglaCounts = {};
+      importerParsedBatch.forEach(it => {
+        const s = String(it.sigla || '').toUpperCase().trim();
+        if (it.included && s) batchSiglaCounts[s] = (batchSiglaCounts[s] || 0) + 1;
+      });
+
+      const includedList = importerParsedBatch.filter(it => it.included);
+      const readyCount = includedList.filter(it => {
+        const s = String(it.sigla || '').toUpperCase().trim();
+        const w = getBatchCourseWeightSum(it);
+        return s && /^[A-Z0-9_-]+$/.test(s) && String(it.name || '').trim() && Math.abs(w - 100) < 0.05 && !existingSiglas.has(s) && (batchSiglaCounts[s] || 0) <= 1;
+      }).length;
+
+      step2.innerHTML = `
+        <div class="doc-name-highlight" style="margin-bottom:0.8rem;">
+          <div style="font-weight:800; color:var(--usm-green-text); font-size:0.95rem;">
+            📚 Vista previa de lote · Destino: <strong>${escapeHtml(targetPeriod)}</strong> · ${readyCount} de ${includedList.length} ramo(s) listos
+          </div>
+          <p style="font-size:0.79rem; color:var(--text-muted); margin-top:0.2rem;">
+            Cada archivo se analizó por separado con color único. Revisa siglas, nombres y ponderaciones antes de publicar el lote completo.
+          </p>
+        </div>
+
+        <div style="max-height:46vh; overflow-y:auto; padding-right:0.25rem; margin-bottom:0.8rem;">
+          ${importerParsedBatch.map((item, bIdx) => {
+            const wSum = getBatchCourseWeightSum(item);
+            const wOk = Math.abs(wSum - 100) < 0.05 && getBatchCourseEvalCount(item) > 0;
+            const evalCount = getBatchCourseEvalCount(item);
+            const cleanSigla = String(item.sigla || '').toUpperCase().trim();
+            const existsInPeriod = cleanSigla && existingSiglas.has(cleanSigla);
+            const dupInBatch = cleanSigla && item.included && (batchSiglaCounts[cleanSigla] || 0) > 1;
+            return `
+              <div style="background:var(--surface-subtle); border:1px solid var(--border-color); border-radius:12px; padding:0.7rem; margin-bottom:0.65rem; opacity:${item.included ? '1' : '0.6'};">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.5rem;">
+                  <label style="display:inline-flex; align-items:center; gap:0.45rem; font-weight:700; font-size:0.82rem; color:var(--text-main); cursor:pointer;">
+                    <input type="checkbox" ${item.included ? 'checked' : ''} onchange="toggleBatchCourseIncluded(${bIdx}, this.checked)" style="width:15px; height:15px; accent-color:var(--usm-green);">
+                    <span>📄 ${escapeHtml(item.fileName)}</span>
+                  </label>
+                  <div style="display:flex; align-items:center; gap:0.4rem; flex-wrap:wrap;">
+                    <span style="font-size:0.78rem; font-weight:800;">Suma: <span id="batchWeightSum_${bIdx}" style="color:${wOk ? 'var(--status-approved-text)' : 'var(--status-danger-text, #DC2626)'};">${wSum.toFixed(2)}%</span></span>
+                    ${!wOk && wSum > 0 ? `<button type="button" class="btn-secondary" id="batchNormBtn_${bIdx}" style="padding:0.22rem 0.55rem; font-size:0.74rem;" onclick="normalizeBatchCourseWeights(${bIdx})">Ajustar a 100%</button>` : ''}
+                    <button type="button" class="btn-danger" style="padding:0.22rem 0.55rem; font-size:0.74rem;" onclick="removeBatchCourseItem(${bIdx})">Quitar</button>
+                  </div>
+                </div>
+
+                ${item.warning ? `<div class="alert-box alert-warn" style="margin-bottom:0.45rem; padding:0.45rem 0.65rem; font-size:0.76rem;">⚠️ ${escapeHtml(item.warning)}</div>` : ''}
+                ${existsInPeriod ? `<div class="alert-box alert-error" style="margin-bottom:0.45rem; padding:0.45rem 0.65rem; font-size:0.76rem;">La sigla <strong>${escapeHtml(cleanSigla)}</strong> ya existe en el periodo ${escapeHtml(targetPeriod)}.</div>` : ''}
+                ${dupInBatch ? `<div class="alert-box alert-error" style="margin-bottom:0.45rem; padding:0.45rem 0.65rem; font-size:0.76rem;">Sigla <strong>${escapeHtml(cleanSigla)}</strong> duplicada dentro de este lote.</div>` : ''}
+
+                <div style="display:grid; grid-template-columns:110px 1fr 72px 54px; gap:0.4rem; align-items:center; margin-bottom:0.45rem;">
+                  <input type="text" class="form-input" aria-label="Sigla del ramo ${bIdx + 1}" style="padding:0.35rem 0.5rem; font-size:0.8rem; text-transform:uppercase;" value="${escapeHtml(item.sigla || '')}" placeholder="Sigla" onchange="updateBatchCourseMeta(${bIdx}, 'sigla', this.value); renderImporterBatchCoursesStep2();">
+                  <input type="text" class="form-input" aria-label="Nombre del ramo ${bIdx + 1}" style="padding:0.35rem 0.5rem; font-size:0.8rem;" value="${escapeHtml(item.name || '')}" placeholder="Nombre de la asignatura" oninput="updateBatchCourseMeta(${bIdx}, 'name', this.value)">
+                  <input type="number" class="form-input" aria-label="SCT del ramo ${bIdx + 1}" min="1" max="30" style="padding:0.35rem 0.45rem; font-size:0.8rem;" value="${Number(item.sct) || 6}" oninput="updateBatchCourseMeta(${bIdx}, 'sct', this.value)">
+                  <input type="color" class="form-input" aria-label="Color del ramo ${bIdx + 1}" style="height:34px; padding:0.15rem;" value="${safeHex(item.hex, '#1B4332')}" onchange="updateBatchCourseMeta(${bIdx}, 'hex', this.value)">
+                </div>
+
+                <details ${openDetailsIdx === bIdx ? 'open' : ''} style="background:var(--surface-elevated); border:1px solid var(--border-color); border-radius:8px; padding:0.45rem 0.6rem;">
+                  <summary style="cursor:pointer; font-size:0.78rem; font-weight:700; color:var(--usm-green-text);">Ver / editar evaluaciones (${evalCount})</summary>
+                  <div style="margin-top:0.45rem;">
+                    ${(item.evalGroups || []).map((g, gIdx) => `
+                      <div style="margin-bottom:0.4rem;">
+                        <div style="font-size:0.74rem; font-weight:700; color:var(--text-muted); margin-bottom:0.25rem;">${escapeHtml(g.groupName || `Grupo ${gIdx + 1}`)}</div>
+                        ${(g.items || []).map((it, iIdx) => `
+                          <div style="display:grid; grid-template-columns:1fr 84px auto; gap:0.35rem; align-items:center; margin-bottom:0.3rem;">
+                            <input type="text" class="form-input" aria-label="Nombre evaluación" style="padding:0.28rem 0.45rem; font-size:0.78rem;" value="${escapeHtml(it.name || '')}" oninput="updateBatchCourseEvalItem(${bIdx}, ${gIdx}, ${iIdx}, 'name', this.value)">
+                            <input type="number" step="0.01" class="form-input" aria-label="Porcentaje" style="padding:0.28rem 0.4rem; font-size:0.78rem;" value="${Number(it.weightPercent) || 0}" oninput="updateBatchCourseEvalItem(${bIdx}, ${gIdx}, ${iIdx}, 'weightPercent', this.value)">
+                            <button type="button" class="btn-danger" style="padding:0.24rem 0.45rem; font-size:0.75rem;" aria-label="Eliminar evaluación" onclick="removeBatchCourseEvalItem(${bIdx}, ${gIdx}, ${iIdx})">×</button>
+                          </div>
+                        `).join('')}
+                      </div>
+                    `).join('')}
+                    <button type="button" class="btn-secondary" style="padding:0.22rem 0.55rem; font-size:0.74rem; margin-top:0.2rem;" onclick="addBatchCourseEvalItem(${bIdx})">+ Agregar evaluación</button>
+                  </div>
+                </details>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <div id="impBatchError" class="alert-box alert-error" role="alert" style="display:none; margin-bottom:0.7rem;"></div>
+
+        <div style="display:flex; justify-content:space-between; gap:0.65rem; flex-wrap:wrap;">
+          <button type="button" class="btn-secondary" onclick="backToImporterStep1()">← Volver</button>
+          <button type="button" class="btn-primary" id="impBatchPublishBtn" onclick="finalizeImportedCourseBatch()">Publicar ${includedList.length} ramo(s) en ${escapeHtml(targetPeriod)}</button>
+        </div>
+      `;
+    }
+
+    async function finalizeImportedCourseBatch() {
+      if (!window.isAdminUser(window.currentAdminUser) || !window.fs) {
+        showToast('Solo el administrador puede publicar ramos en lote.', true);
+        return false;
+      }
+      const errBox = document.getElementById('impBatchError');
+      const btn = document.getElementById('impBatchPublishBtn');
+      if (errBox) errBox.style.display = 'none';
+
+      const targetPeriod = normalizePeriodKey(importerTargetSemester || getAdminCatalogPeriod());
+      const selected = importerParsedBatch.filter(it => it.included);
+      if (selected.length === 0) {
+        if (errBox) {
+          errBox.textContent = 'Selecciona al menos un ramo para publicar.';
+          errBox.style.display = 'block';
+        }
+        return false;
+      }
+
+      const periodCatalog = getCatalogForSemester(targetPeriod);
+      const existingSiglas = new Set(periodCatalog.map(c => String(c.id || '').toUpperCase().trim()));
+      const existingHexMap = new Map(periodCatalog.map(c => [safeHex(c.hex, '').toUpperCase(), c.id]));
+
+      const seenBatchSiglas = new Set();
+      const seenBatchHex = new Map();
+      const preparedCourses = [];
+
+      for (let idx = 0; idx < selected.length; idx++) {
+        const item = selected[idx];
+        const label = item.sigla || item.fileName || `Ramo #${idx + 1}`;
+        const sigla = String(item.sigla || '').toUpperCase().trim();
+        const name = String(item.name || '').trim();
+        const sct = parseInt(item.sct, 10) || 6;
+        const hex = safeHex(item.hex, '#1B4332').toUpperCase();
+
+        if (!sigla || !/^[A-Z0-9_-]+$/.test(sigla)) {
+          errBox.textContent = `Revisa "${label}": sigla inválida o vacía (usa solo letras, números, - o _).`;
+          errBox.style.display = 'block';
+          return false;
+        }
+        if (existingSiglas.has(sigla)) {
+          errBox.textContent = `Revisa ${sigla}: esa sigla ya existe en el periodo ${targetPeriod}.`;
+          errBox.style.display = 'block';
+          return false;
+        }
+        if (seenBatchSiglas.has(sigla)) {
+          errBox.textContent = `Sigla duplicada dentro del lote: ${sigla}.`;
+          errBox.style.display = 'block';
+          return false;
+        }
+        if (!name) {
+          errBox.textContent = `Revisa ${sigla}: falta el nombre oficial de la asignatura.`;
+          errBox.style.display = 'block';
+          return false;
+        }
+        if (existingHexMap.has(hex)) {
+          errBox.textContent = `Revisa ${sigla}: el color ${hex} ya está usado por ${existingHexMap.get(hex)} en ${targetPeriod}.`;
+          errBox.style.display = 'block';
+          return false;
+        }
+        if (seenBatchHex.has(hex)) {
+          errBox.textContent = `Revisa ${sigla}: el color ${hex} está repetido con ${seenBatchHex.get(hex)} dentro del mismo lote.`;
+          errBox.style.display = 'block';
+          return false;
+        }
+
+        const totalW = getBatchCourseWeightSum(item);
+        const evalCount = getBatchCourseEvalCount(item);
+        if (evalCount === 0 || Math.abs(totalW - 100) >= 0.05) {
+          errBox.textContent = `Revisa ${sigla}: las ponderaciones deben sumar 100% (actualmente ${totalW.toFixed(2)}%). Usa "Ajustar a 100%".`;
+          errBox.style.display = 'block';
+          return false;
+        }
+
+        const seenIds = new Set(['global']);
+        const cleanedGroups = (item.evalGroups || [])
+          .filter(g => Array.isArray(g.items) && g.items.length > 0)
+          .map((g, gIdx) => ({
+            groupName: String(g.groupName || `Grupo ${gIdx + 1}`).trim(),
+            items: g.items.map((it, iIdx) => {
+              let baseId = String(it.id || it.shortName || `ev_${gIdx}_${iIdx}`).toLowerCase().replace(/[^a-z0-9_]/g, '') || `ev_${gIdx}_${iIdx}`;
+              if (baseId === 'global') baseId = 'ev_global';
+              let itemId = baseId;
+              let suffix = 1;
+              while (seenIds.has(itemId)) {
+                itemId = `${baseId}_${suffix++}`;
+              }
+              seenIds.add(itemId);
+              return {
+                id: itemId,
+                name: String(it.name || `Evaluación ${iIdx + 1}`).trim(),
+                shortName: String(it.shortName || itemId.toUpperCase()).trim().toUpperCase(),
+                weightPercent: Number(Number(it.weightPercent || 0).toFixed(2))
+              };
+            })
+          }));
+
+        seenBatchSiglas.add(sigla);
+        seenBatchHex.set(hex, sigla);
+        preparedCourses.push({
+          courseKey: sigla,
+          docId: sigla,
+          id: sigla,
+          previousIds: [],
+          name,
+          sct,
+          bg: item.bg || 'bg-mat071',
+          hex,
+          evalGroups: cleanedGroups,
+          approvalRules: normalizeApprovalRules(item.approvalRules) || null
+        });
+      }
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Publicando lote…';
+      }
+
+      try {
+        const { doc, setDoc } = window.fs;
+        const prevSemDoc = state.catalogBySemester?.[targetPeriod] || { semesterId: targetPeriod, version: 0, courses: {} };
+        const nextSemVersion = (Number(prevSemDoc.version) || 0) + 1;
+        const nowIso = new Date().toISOString();
+        const isPaePeriod = /-PAE$/i.test(targetPeriod);
+
+        const nextCoursesMap = {
+          ...(prevSemDoc.courses && !Array.isArray(prevSemDoc.courses) ? prevSemDoc.courses : {})
+        };
+
+        preparedCourses.forEach(c => {
+          nextCoursesMap[c.courseKey] = {
+            ...c,
+            version: nextSemVersion,
+            updatedAt: nowIso
+          };
+        });
+
+        // 1) Una sola escritura ordenada en /catalogSemesters/{targetPeriod}
+        await setDoc(doc(window.db, 'catalogSemesters', targetPeriod), {
+          semesterId: targetPeriod,
+          version: nextSemVersion,
+          updatedAt: nowIso,
+          courses: nextCoursesMap
+        }, { merge: true });
+
+        // 2) Solo si NO es periodo PAE, crear en /catalog los que aún no existan en base
+        if (!isPaePeriod) {
+          for (const c of preparedCourses) {
+            const existsInBase = (state.catalogBase || []).some(b => b.courseKey === c.courseKey || b.id === c.id);
+            if (!existsInBase) {
+              await setDoc(doc(window.db, 'catalog', c.courseKey), {
+                ...c,
+                version: nextSemVersion,
+                updatedAt: nowIso
+              }, { merge: true });
+            }
+          }
+        }
+
+        catalogHydrated = true;
+        state.catalogBySemester[targetPeriod] = {
+          semesterId: targetPeriod,
+          version: nextSemVersion,
+          updatedAt: nowIso,
+          courses: nextCoursesMap
+        };
+        writeLocalPublicCache(CATALOG_CACHE_KEY, {
+          hydrated: true,
+          firestoreEmpty,
+          catalogBase: state.catalogBase,
+          catalogBySemester: state.catalogBySemester
+        });
+
+        importerParsedBatch = [];
+        closeModal();
+        refreshUiAfterCatalogUpdate(true);
+        showToast(`${preparedCourses.length} ramo(s) publicados en ${targetPeriod}`);
+        return true;
+      } catch (err) {
+        console.error('Error publicando lote de ramos:', err);
+        if (errBox) {
+          errBox.textContent = 'Error al publicar el lote en Firestore. Verifica tu sesión, email_verified y firestore.rules.';
+          errBox.style.display = 'block';
+        }
+        return false;
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = `Publicar ${selected.length} ramo(s) en ${targetPeriod}`;
         }
       }
     }
