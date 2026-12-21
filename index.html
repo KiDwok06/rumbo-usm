@@ -3889,7 +3889,10 @@
             <div class="card" style="padding:0; overflow:hidden;">
               <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap; padding:1.2rem 1.5rem 0.75rem;">
                 <h2 style="font-size:1.1rem; font-weight:800; color:var(--usm-green-text); margin:0;">Evaluaciones y Ponderaciones${course.customWeights ? ' <span style="font-size:0.75rem; font-weight:700; color:var(--text-muted);">(personalizado)</span>' : ''}</h2>
-                <button type="button" class="btn-secondary" id="editCourseEvalsBtn" style="padding:0.35rem 0.75rem; font-size:0.8rem;" onclick="openStudentEvalEditorModal('${escapeHtml(courseId)}')">✏️ Ajustar evaluaciones</button>
+                <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+                  <button type="button" class="btn-secondary" id="importCourseDatesBtn" style="padding:0.35rem 0.75rem; font-size:0.8rem;" onclick="openCourseDatesImporterModal('${escapeHtml(courseId)}')">📅 Importar fechas</button>
+                  <button type="button" class="btn-secondary" id="editCourseEvalsBtn" style="padding:0.35rem 0.75rem; font-size:0.8rem;" onclick="openStudentEvalEditorModal('${escapeHtml(courseId)}')">✏️ Ajustar evaluaciones</button>
+                </div>
               </div>
               ${renderGroupedTables(courseId, evalGroups)}
             </div>
@@ -4208,6 +4211,599 @@
       renderCourse(document.getElementById('main-content'), courseId);
       showToast(`Programa oficial restaurado para ${course.id}`);
       return true;
+    }
+
+    // ============ IMPORTADOR DE FECHAS DEL RAMO (PARA TODOS LOS ESTUDIANTES) ============
+    let courseDatesImporterState = null;
+
+    function classifyEvalCategoryForDateMatch(text) {
+      const s = normalizeSearchText(text || '');
+      if (/\b(?:control(?:es)?\s+(?:de\s+)?lab(?:oratorio)?|c\.?\s*lab|cl\s*\d+)\b/.test(s)) return 'control_lab';
+      if (/\b(?:certamen(?:es)?|cert\.?|c\s*\d+)\b/.test(s)) return 'certamen';
+      if (/\b(?:lab(?:oratorio)?s?|informe(?:s)?\s+(?:de\s+)?lab|experiencia(?:s)?|l\s*\d+)\b/.test(s)) return 'lab';
+      if (/\b(?:control(?:es)?|ctrl\.?|ctr\.?|quiz(?:zes)?|q\s*\d+)\b/.test(s)) return 'control';
+      if (/\b(?:tarea(?:s)?|t\s*\d+)\b/.test(s)) return 'tarea';
+      if (/\b(?:taller(?:es)?|tl\s*\d+)\b/.test(s)) return 'taller';
+      if (/\b(?:proyecto(?:s)?|entrega(?:s)?|avance(?:s)?|hito(?:s)?|proy\.?)\b/.test(s)) return 'proyecto';
+      if (/\b(?:presentaci[oó]n(?:es)?|disertaci[oó]n(?:es)?|exposici[oó]n(?:es)?)\b/.test(s)) return 'presentacion';
+      if (/\b(?:ayudant[ií]a(?:s)?|ayud\.?)\b/.test(s)) return 'ayudantia';
+      if (/\b(?:examen(?:es)?|global|recuperativo|recuperaci[oó]n)\b/.test(s)) return 'examen';
+      return 'other';
+    }
+
+    function extractEvalOrdinalNumber(text) {
+      const raw = String(text || '');
+      const numMatch = raw.match(/(?:n[°º]?\s*|#\s*|\b(?:c|q|l|t|cl|tl|ctr|ctrl|ev|p))(\d{1,2})\b/i)
+        || raw.match(/\b(?:certamen|control(?:\s+de\s+lab(?:oratorio)?|\s+lab)?|laboratorio|lab|tarea|taller|proyecto|entrega|avance|hito|ayudant[ií]a|presentaci[oó]n|evaluaci[oó]n|quiz)\s*(?:n[°º]?\s*)?(\d{1,2})\b/i);
+      if (numMatch) return parseInt(numMatch[1], 10);
+      const romanMatch = raw.match(/\b(?:certamen|control|laboratorio|lab|tarea|taller|proyecto|entrega)\s+(i|ii|iii|iv|v|vi)\b/i);
+      if (romanMatch) {
+        const map = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6 };
+        return map[romanMatch[1].toLowerCase()] || null;
+      }
+      return null;
+    }
+
+    function parseCourseDatesFromText(fullText, courseId, fallbackYear = null) {
+      const targetYear = detectSyllabusYear(fullText, fallbackYear || getActiveSemesterYear());
+      const evalGroups = getCourseGroupedEvals(courseId) || [];
+      const evalItems = [];
+      const catCounts = {};
+
+      evalGroups.forEach(g => {
+        (g.items || []).forEach(it => {
+          const combined = `${it.name || ''} ${it.shortName || ''} ${g.groupName || ''}`;
+          const cat = classifyEvalCategoryForDateMatch(`${it.name || ''} ${it.shortName || ''}`);
+          const fallbackCat = cat === 'other' ? classifyEvalCategoryForDateMatch(combined) : cat;
+          const num = extractEvalOrdinalNumber(`${it.name || ''} ${it.shortName || ''} ${it.id || ''}`);
+          catCounts[fallbackCat] = (catCounts[fallbackCat] || 0) + 1;
+          evalItems.push({
+            id: it.id,
+            name: String(it.name || it.id),
+            shortName: String(it.shortName || it.id).toUpperCase(),
+            groupName: String(g.groupName || ''),
+            cat: fallbackCat,
+            num
+          });
+        });
+      });
+
+      const matches = {};
+      const matchScores = {};
+      const unassigned = [];
+      const seenUnassigned = new Set();
+
+      const lines = String(fullText || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+
+      for (const line of lines) {
+        let isoDate = normalizeSpanishDate(line, targetYear);
+        if (!isoDate) {
+          // Soportar formatos abreviados como "C1: 14-04" o "Control 2 - 22-05"
+          const shortColonDash = line.match(/(?::|\s[-–—]\s|\|\s*)\s*(\d{1,2})-(\d{1,2})\b/);
+          if (shortColonDash) {
+            const dd = Number(shortColonDash[1]);
+            const mm = Number(shortColonDash[2]);
+            if (isValidCalendarDate(targetYear, mm, dd)) {
+              isoDate = `${targetYear}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
+            }
+          }
+        }
+        if (!isoDate) continue;
+
+        const normLine = normalizeSearchText(line);
+        const lineCat = classifyEvalCategoryForDateMatch(line);
+        const lineNum = extractEvalOrdinalNumber(line);
+
+        // Ignorar fechas administrativas de aprobación del documento si no mencionan una evaluación
+        if (/(?:aprobado\s+en\s+consejo|fecha\s+de\s+aprobaci[oó]n|[uú]ltima\s+actualizaci[oó]n|vigencia\s+del\s+programa)/.test(normLine) && lineCat === 'other') {
+          continue;
+        }
+
+        let bestItem = null;
+        let bestScore = 0;
+
+        for (const item of evalItems) {
+          let score = 0;
+          const normShort = normalizeSearchText(item.shortName);
+          const normId = normalizeSearchText(item.id);
+          const normName = normalizeSearchText(item.name);
+
+          // 1) Coincidencia exacta por código corto (ej. C1, CL1, Q2, L1, T1, CTR2)
+          const codeCandidates = Array.from(new Set([normShort, normId].filter(tok => tok && tok.length >= 2)));
+          for (const tok of codeCandidates) {
+            const escapedTok = tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            if (new RegExp(`(^|[^a-z0-9])${escapedTok}([^a-z0-9]|$)`).test(normLine)) {
+              score = Math.max(score, 100);
+            }
+          }
+
+          // 2) Coincidencia exacta por categoría + número (ej. "Certamen 1", "Control 2", "Laboratorio 1")
+          if (lineCat !== 'other' && item.cat === lineCat) {
+            if (lineNum !== null && item.num !== null && lineNum === item.num) {
+              score = Math.max(score, 95);
+            } else if (lineNum === null && catCounts[item.cat] === 1) {
+              score = Math.max(score, 75);
+            }
+          }
+
+          // 3) Coincidencia por nombre completo del ítem
+          if (normName.length >= 4 && normLine.includes(normName)) {
+            score = Math.max(score, 90);
+          }
+
+          if (score > bestScore) {
+            bestScore = score;
+            bestItem = item;
+          }
+        }
+
+        if (bestItem && bestScore >= 70) {
+          const prevScore = matchScores[bestItem.id] || 0;
+          if (bestScore > prevScore) {
+            matches[bestItem.id] = isoDate;
+            matchScores[bestItem.id] = bestScore;
+          }
+        } else {
+          // Fecha detectada sin match exacto: ofrecerla como sugerencia para asignar manualmente
+          const cleanedLabel = line
+            .replace(/\b\d{4}-\d{2}-\d{2}\b/g, '')
+            .replace(/\b\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?\b/g, '')
+            .replace(/^\s*\|+|\|+\s*$/g, '')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, 90);
+          if (cleanedLabel.length >= 3) {
+            const dedupKey = `${isoDate}::${normalizeSearchText(cleanedLabel)}`;
+            if (!seenUnassigned.has(dedupKey)) {
+              seenUnassigned.add(dedupKey);
+              unassigned.push({ label: cleanedLabel, date: isoDate });
+            }
+          }
+        }
+      }
+
+      return { year: targetYear, matches, unassigned };
+    }
+
+    async function callGeminiCourseDatesExtractor(apiKey, modelName, combinedText, binaryFiles, courseId, defaultYear = null) {
+      const targetYear = Number(defaultYear) || getActiveSemesterYear();
+      const evalGroups = getCourseGroupedEvals(courseId) || [];
+      const evalCatalog = evalGroups.flatMap(g =>
+        (g.items || []).map(it => ({
+          id: it.id,
+          name: it.name,
+          shortName: it.shortName || it.id.toUpperCase(),
+          groupName: g.groupName || ''
+        }))
+      );
+
+      const prompt = `Analiza este calendario/cronograma universitario de asignatura y devuelve SOLO JSON válido sin markdown con esta estructura exacta:
+{"matches":{"c1":"2027-04-14","q1":"2027-04-28"},"unassigned":[{"label":"Entrega informe opcional","date":"2027-06-10"}]}
+Lista exacta de evaluaciones del ramo (usa SOLO estos "id" como claves dentro de "matches"):
+${JSON.stringify(evalCatalog)}
+Reglas estrictas:
+1. Empareja cada fecha encontrada en el documento con el "id" correspondiente de la lista anterior en formato YYYY-MM-DD (usa el año ${targetYear} si el documento omite el año).
+2. No inventes fechas: omite de "matches" cualquier evaluación que no tenga fecha explícita en el documento.
+3. Si aparece alguna fecha de evaluación adicional que no corresponda a ningún "id" de la lista, inclúyela en "unassigned" con "label" y "date" (YYYY-MM-DD).
+4. Ignora fechas administrativas de aprobación o creación del documento de años anteriores.`;
+
+      const parts = [{ text: prompt + (combinedText ? '\n\nCONTENIDO EXTRAÍDO:\n' + combinedText.slice(0, 30000) : '') }];
+      const binParts = await buildGeminiBinaryParts(binaryFiles);
+      parts.push(...binParts);
+      const raw = await requestGeminiJson(apiKey, modelName, parts);
+
+      const validIds = new Set(evalCatalog.map(it => it.id));
+      const cleanMatches = {};
+      if (raw && raw.matches && typeof raw.matches === 'object') {
+        Object.entries(raw.matches).forEach(([k, v]) => {
+          if (validIds.has(k) && /^\d{4}-\d{2}-\d{2}$/.test(String(v || '').trim())) {
+            cleanMatches[k] = String(v).trim();
+          }
+        });
+      }
+      const cleanUnassigned = Array.isArray(raw?.unassigned)
+        ? raw.unassigned
+            .filter(u => u && /^\d{4}-\d{2}-\d{2}$/.test(String(u.date || '').trim()) && String(u.label || '').trim())
+            .map(u => ({ label: String(u.label).trim().slice(0, 90), date: String(u.date).trim() }))
+        : [];
+      return { year: targetYear, matches: cleanMatches, unassigned: cleanUnassigned };
+    }
+
+    function openCourseDatesImporterModal(courseId) {
+      const semKey = state.currentSemester;
+      const sem = state.semesters?.[semKey];
+      const course = sem?.courses?.find(c => c.id === courseId);
+      if (!course) return;
+
+      // Clave temporal EXCLUSIVAMENTE de sessionStorage del estudiante (nunca expone state.adminGeminiApiKey)
+      const studentSessionKey = sessionStorage.getItem('rumbo_student_gemini_key') || '';
+      const studentSessionModel = normalizeGeminiModel(sessionStorage.getItem('rumbo_student_gemini_model'));
+
+      courseDatesImporterState = {
+        courseId,
+        semKey,
+        files: [],
+        detectedMatches: {},
+        workingDates: {},
+        unassignedDates: [],
+        preserveExisting: true,
+        detectedCount: 0,
+        geminiWarning: ''
+      };
+
+      const body = document.getElementById('modalBody');
+      body.innerHTML = `
+        <h2 style="margin-bottom:0.3rem;">📅 Importar fechas · ${escapeHtml(course.id)}</h2>
+        <p style="font-size:0.83rem; color:var(--text-muted); margin-bottom:0.85rem;">
+          Sube el calendario o cronograma de <strong>${escapeHtml(course.name)}</strong> (PDF, DOCX, TXT, CSV o foto) o pégalo desde AULA. Solo actualiza tus fechas personales en el semestre actual.
+        </p>
+
+        <div class="wizard-steps" aria-label="Progreso de importación de fechas">
+          <div class="wizard-step active" id="cdiStep1Badge" aria-current="step">
+            <span class="wizard-step-num">1</span>
+            <span>Subir cronograma</span>
+          </div>
+          <div class="wizard-step" id="cdiStep2Badge">
+            <span class="wizard-step-num">2</span>
+            <span>Revisar y aplicar fechas</span>
+          </div>
+        </div>
+
+        <div id="cdiStep1">
+          <div class="doc-dropzone" id="cdiDropzone" role="button" tabindex="0" aria-label="Seleccionar archivos del cronograma de evaluaciones"
+            onclick="document.getElementById('cdiFileInput').click()"
+            onkeydown="if(event.key==='Enter'||event.key===' '){ event.preventDefault(); document.getElementById('cdiFileInput').click(); }"
+            ondragover="event.preventDefault(); this.classList.add('dragover');"
+            ondragleave="this.classList.remove('dragover');"
+            ondrop="handleCourseDatesFileDrop(event)">
+            <div style="font-size:1.75rem; margin-bottom:0.35rem;">📄</div>
+            <div style="font-weight:700; font-size:0.9rem; color:var(--text-main);">Haz clic o arrastra el calendario del ramo aquí</div>
+            <div style="font-size:0.78rem; color:var(--text-muted); margin-top:0.2rem;">PDF, DOCX, TXT, MD, CSV o imágenes (PNG/JPG) · Múltiples archivos</div>
+            <input type="file" id="cdiFileInput" multiple accept=".pdf,.docx,.txt,.md,.csv,.png,.jpg,.jpeg,image/*" style="display:none;" onchange="handleCourseDatesFileSelect(event)">
+          </div>
+
+          <div class="doc-file-chips" id="cdiFileChips"></div>
+
+          <div class="form-group" style="margin-top:0.85rem; margin-bottom:0.85rem;">
+            <label class="form-label" for="cdiExtraText">O pega el cronograma / correo del profesor (opcional)</label>
+            <textarea class="form-input" id="cdiExtraText" rows="4" placeholder="Ej:&#10;Semana 4 | Martes 14/04/2027 | Certamen 1&#10;28 de abril | Control 1&#10;12/05/2027 | Certamen 2" style="resize:vertical; font-family:inherit; font-size:0.83rem;"></textarea>
+          </div>
+
+          <details style="margin-bottom:0.9rem; background:var(--surface-subtle); border:1px solid var(--border-color); border-radius:12px; padding:0.65rem 0.85rem;">
+            <summary style="cursor:pointer; font-size:0.82rem; font-weight:700; color:var(--usm-green-text);">🤖 Modo IA con Gemini (opcional — para fotos o PDFs escaneados)</summary>
+            <p style="font-size:0.76rem; color:var(--text-muted); margin:0.45rem 0;">
+              Si lo dejas vacío, se usa el lector local 100% gratis en tu navegador. Si ingresas tu propia API Key de Google AI Studio, solo se guarda temporalmente en esta pestaña (<code>sessionStorage</code>) y se borra al cerrar sesión.
+            </p>
+            <label class="form-label" for="cdiGeminiKeyInput" style="font-size:0.78rem;">Tu API Key de Gemini (opcional)</label>
+            <div class="auth-pass-wrap">
+              <input type="password" class="form-input" id="cdiGeminiKeyInput" placeholder="AIza… (opcional)" spellcheck="false" autocapitalize="off" value="${escapeHtml(studentSessionKey)}" oninput="syncStudentDatesGeminiSession()">
+              <button type="button" class="auth-eye-btn" aria-label="Mostrar API Key" aria-pressed="false" onclick="toggleAuthPassVis('cdiGeminiKeyInput', this)">👁️</button>
+            </div>
+            <label class="form-label" for="cdiGeminiModelInput" style="font-size:0.78rem; margin-top:0.45rem;">Modelo Gemini</label>
+            <input type="text" class="form-input" id="cdiGeminiModelInput" placeholder="${escapeHtml(DEFAULT_GEMINI_MODEL)}" spellcheck="false" autocapitalize="off" value="${escapeHtml(studentSessionModel)}" style="font-size:0.82rem;" oninput="syncStudentDatesGeminiSession()">
+          </details>
+
+          <div id="cdiStatusBox" class="alert-box alert-warn" role="status" aria-live="polite" style="display:none;"></div>
+          <div id="cdiErrorBox" class="alert-box alert-error" role="alert" style="display:none;"></div>
+
+          <div style="display:flex; justify-content:flex-end; gap:0.65rem; flex-wrap:wrap; margin-top:0.75rem;">
+            <button type="button" class="btn-secondary" onclick="closeModal()">Cancelar</button>
+            <button type="button" class="btn-primary" id="cdiAnalyzeBtn" onclick="runCourseDatesImporter()">Analizar fechas</button>
+          </div>
+        </div>
+
+        <div id="cdiStep2" style="display:none;"></div>
+      `;
+
+      openModalOverlay('cdiExtraText');
+    }
+
+    function syncStudentDatesGeminiSession() {
+      const keyVal = (document.getElementById('cdiGeminiKeyInput')?.value || '').trim();
+      const modelVal = normalizeGeminiModel(document.getElementById('cdiGeminiModelInput')?.value);
+      if (keyVal) sessionStorage.setItem('rumbo_student_gemini_key', keyVal);
+      else sessionStorage.removeItem('rumbo_student_gemini_key');
+      sessionStorage.setItem('rumbo_student_gemini_model', modelVal);
+    }
+
+    function handleCourseDatesFileSelect(event) {
+      if (!courseDatesImporterState) return;
+      const picked = Array.from(event.target.files || []);
+      courseDatesImporterState.files = [...courseDatesImporterState.files, ...picked];
+      renderCourseDatesFileChips();
+    }
+
+    function handleCourseDatesFileDrop(event) {
+      event.preventDefault();
+      document.getElementById('cdiDropzone')?.classList.remove('dragover');
+      if (!courseDatesImporterState) return;
+      const dropped = Array.from(event.dataTransfer?.files || []);
+      courseDatesImporterState.files = [...courseDatesImporterState.files, ...dropped];
+      renderCourseDatesFileChips();
+    }
+
+    function renderCourseDatesFileChips() {
+      const el = document.getElementById('cdiFileChips');
+      if (!el || !courseDatesImporterState) return;
+      el.innerHTML = courseDatesImporterState.files.map((f, idx) => `
+        <span class="doc-file-chip">
+          📄 ${escapeHtml(f.name)}
+          <button type="button" aria-label="Quitar ${escapeHtml(f.name)}" onclick="courseDatesImporterState.files.splice(${idx}, 1); renderCourseDatesFileChips();">×</button>
+        </span>
+      `).join('');
+    }
+
+    function updateCourseDatesWizardStepUI(stepNum) {
+      const s1 = document.getElementById('cdiStep1Badge');
+      const s2 = document.getElementById('cdiStep2Badge');
+      if (!s1 || !s2) return;
+      if (stepNum === 2) {
+        s1.className = 'wizard-step done';
+        s1.removeAttribute('aria-current');
+        s2.className = 'wizard-step active';
+        s2.setAttribute('aria-current', 'step');
+      } else {
+        s1.className = 'wizard-step active';
+        s1.setAttribute('aria-current', 'step');
+        s2.className = 'wizard-step';
+        s2.removeAttribute('aria-current');
+      }
+    }
+
+    function backToCourseDatesStep1() {
+      const s1 = document.getElementById('cdiStep1');
+      const s2 = document.getElementById('cdiStep2');
+      if (s2) s2.style.display = 'none';
+      if (s1) s1.style.display = 'block';
+      updateCourseDatesWizardStepUI(1);
+    }
+
+    async function runCourseDatesImporter() {
+      if (!courseDatesImporterState) return;
+      const { courseId, semKey, files } = courseDatesImporterState;
+      const extraText = (document.getElementById('cdiExtraText')?.value || '').trim();
+      const errBox = document.getElementById('cdiErrorBox');
+      const statusBox = document.getElementById('cdiStatusBox');
+      const btn = document.getElementById('cdiAnalyzeBtn');
+      const apiKey = (document.getElementById('cdiGeminiKeyInput')?.value || '').trim();
+      const modelName = normalizeGeminiModel(document.getElementById('cdiGeminiModelInput')?.value);
+
+      errBox.style.display = 'none';
+      statusBox.style.display = 'none';
+
+      if (files.length === 0 && !extraText) {
+        errBox.textContent = 'Sube al menos un archivo o pega el texto del cronograma de evaluaciones.';
+        errBox.style.display = 'block';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Analizando fechas…';
+      statusBox.style.display = 'block';
+
+      try {
+        let combinedText = extraText ? `${extraText}\n\n` : '';
+        const binaryFilesForGemini = [];
+        let geminiWarning = '';
+
+        for (let i = 0; i < files.length; i++) {
+          const f = files[i];
+          const lowerName = String(f.name || '').toLowerCase();
+          const isPdf = lowerName.endsWith('.pdf') || f.type === 'application/pdf';
+          statusBox.textContent = `Leyendo archivo ${i + 1} de ${files.length}: ${f.name}…`;
+          if ((f.type || '').startsWith('image/')) {
+            binaryFilesForGemini.push(f);
+            continue;
+          }
+          if (isPdf && Number(f.size) <= MAX_GEMINI_PDF_BYTES) {
+            binaryFilesForGemini.push(f);
+          }
+          try {
+            const txt = await extractTextFromFile(f);
+            if (txt && txt.trim()) combinedText += `${txt}\n\n`;
+          } catch (extractErr) {
+            if (!(apiKey && isPdf && Number(f.size) <= MAX_GEMINI_PDF_BYTES)) {
+              throw extractErr;
+            }
+          }
+        }
+
+        const fallbackYear = getActiveSemesterYear(semKey);
+        let parsed = null;
+
+        if (apiKey) {
+          statusBox.textContent = 'Extrayendo fechas con Gemini…';
+          try {
+            parsed = await callGeminiCourseDatesExtractor(apiKey, modelName, combinedText, binaryFilesForGemini, courseId, fallbackYear);
+          } catch (aiErr) {
+            const aiMsg = aiErr?.message || 'Error al llamar a Gemini.';
+            geminiWarning = aiMsg;
+            errBox.textContent = `${aiMsg} — Se usó el lector local como respaldo.`;
+            errBox.style.display = 'block';
+            showToast(aiMsg, true);
+            if (!combinedText.trim()) throw aiErr;
+            parsed = parseCourseDatesFromText(combinedText, courseId, fallbackYear);
+          }
+        } else {
+          if (!combinedText.trim()) {
+            throw new Error('No se encontró texto seleccionable (puede ser una foto o PDF escaneado). Activa el modo IA opcional con tu API Key de Gemini o pega el cronograma.');
+          }
+          parsed = parseCourseDatesFromText(combinedText, courseId, fallbackYear);
+        }
+
+        const existingDates = getSemDates()[courseId] || {};
+        const workingDates = {};
+        const evalItems = getCourseGroupedEvals(courseId).flatMap(g => g.items || []);
+        evalItems.forEach(it => {
+          if (parsed.matches[it.id]) {
+            workingDates[it.id] = parsed.matches[it.id];
+          } else {
+            workingDates[it.id] = '';
+          }
+        });
+
+        courseDatesImporterState.detectedMatches = parsed.matches || {};
+        courseDatesImporterState.workingDates = workingDates;
+        courseDatesImporterState.unassignedDates = Array.isArray(parsed.unassigned) ? parsed.unassigned : [];
+        courseDatesImporterState.detectedCount = Object.keys(parsed.matches || {}).length;
+        courseDatesImporterState.geminiWarning = geminiWarning;
+        courseDatesImporterState.existingDatesSnapshot = { ...existingDates };
+
+        renderCourseDatesStep2();
+      } catch (err) {
+        const msg = err?.message || 'No se pudieron leer las fechas del documento.';
+        errBox.textContent = msg;
+        errBox.style.display = 'block';
+        statusBox.style.display = 'none';
+        showToast(msg, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Analizar fechas';
+      }
+    }
+
+    function renderCourseDatesStep2() {
+      if (!courseDatesImporterState) return;
+      const { courseId, workingDates, detectedMatches, unassignedDates, preserveExisting, geminiWarning } = courseDatesImporterState;
+      const existingDates = courseDatesImporterState.existingDatesSnapshot || getSemDates()[courseId] || {};
+      const evalGroups = getCourseGroupedEvals(courseId) || [];
+      const evalItems = evalGroups.flatMap(g => g.items || []);
+      const detectedCount = Object.keys(detectedMatches || {}).length;
+
+      const s1 = document.getElementById('cdiStep1');
+      const s2 = document.getElementById('cdiStep2');
+      if (s1) s1.style.display = 'none';
+      if (s2) s2.style.display = 'block';
+      updateCourseDatesWizardStepUI(2);
+
+      s2.innerHTML = `
+        <div class="doc-name-highlight" style="margin-bottom:0.75rem;">
+          <div style="font-weight:800; color:var(--usm-green-text); font-size:0.93rem;">
+            ${detectedCount > 0 ? `✅ Se detectaron ${detectedCount} fecha(s) automáticamente` : '⚠️ No se emparejaron fechas automáticamente'}
+          </div>
+          <p style="font-size:0.79rem; color:var(--text-muted); margin-top:0.2rem;">
+            Revisa, corrige o borra cualquier fecha antes de aplicarla al ramo y al Calendario.
+          </p>
+        </div>
+
+        ${geminiWarning ? `
+          <div class="alert-box alert-error" role="alert" style="margin-bottom:0.75rem;">
+            ⚠️ <strong>Gemini no pudo analizar el archivo:</strong> ${escapeHtml(geminiWarning)} · Se aplicó el lector local como respaldo.
+          </div>
+        ` : ''}
+
+        <div style="max-height:36vh; overflow-y:auto; padding-right:0.25rem; margin-bottom:0.75rem;">
+          ${evalGroups.map(g => `
+            <div style="background:var(--surface-subtle); border:1px solid var(--border-color); border-radius:12px; padding:0.65rem; margin-bottom:0.6rem;">
+              <div style="font-weight:800; font-size:0.82rem; color:var(--usm-green-text); margin-bottom:0.45rem;">${escapeHtml(g.groupName)}</div>
+              ${(g.items || []).map(it => {
+                const newVal = workingDates[it.id] || '';
+                const prevVal = existingDates[it.id] || '';
+                const displayVal = newVal || (preserveExisting ? prevVal : '');
+                const badgeText = newVal
+                  ? 'Detectada'
+                  : (preserveExisting && prevVal ? 'Guardada previa' : '');
+                return `
+                  <div style="display:grid; grid-template-columns:1fr 150px auto; gap:0.4rem; align-items:center; margin-bottom:0.4rem;">
+                    <div>
+                      <div style="font-weight:700; font-size:0.82rem; color:var(--text-main);">${escapeHtml(it.name)}</div>
+                      ${badgeText ? `<div style="font-size:0.72rem; color:${newVal ? 'var(--status-approved-text)' : 'var(--text-muted)'};">${badgeText}</div>` : ''}
+                    </div>
+                    <input type="date" class="form-input" aria-label="Fecha de ${escapeHtml(it.name)}" style="padding:0.35rem 0.45rem; font-size:0.8rem;" value="${escapeHtml(displayVal)}" onchange="updateCourseDatesStep2Item('${escapeHtml(it.id)}', this.value)">
+                    <button type="button" class="btn-danger" style="padding:0.32rem 0.5rem;" title="Borrar fecha" aria-label="Borrar fecha de ${escapeHtml(it.name)}" onclick="clearCourseDatesStep2Item('${escapeHtml(it.id)}')">×</button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `).join('')}
+        </div>
+
+        ${unassignedDates.length > 0 ? `
+          <div style="background:var(--surface-subtle); border:1px solid var(--border-color); border-radius:12px; padding:0.65rem; margin-bottom:0.75rem;">
+            <div style="font-weight:800; font-size:0.82rem; color:var(--warn-text); margin-bottom:0.4rem;">Fechas detectadas sin asignar (${unassignedDates.length})</div>
+            ${unassignedDates.map((u, idx) => `
+              <div style="display:grid; grid-template-columns:1fr 150px auto; gap:0.4rem; align-items:center; margin-bottom:0.4rem;">
+                <div style="font-size:0.78rem; color:var(--text-main);"><strong>${escapeHtml(u.date)}</strong> · ${escapeHtml(u.label)}</div>
+                <select class="form-select" aria-label="Asignar fecha ${escapeHtml(u.date)} a evaluación" style="padding:0.3rem 0.45rem; font-size:0.78rem;" onchange="assignUnassignedCourseDate(${idx}, this.value)">
+                  <option value="">Asignar a…</option>
+                  ${evalItems.map(it => `<option value="${escapeHtml(it.id)}">${escapeHtml(it.shortName || it.id)} · ${escapeHtml(it.name)}</option>`).join('')}
+                </select>
+                <button type="button" class="btn-danger" style="padding:0.28rem 0.5rem;" title="Descartar" aria-label="Descartar fecha ${escapeHtml(u.date)}" onclick="courseDatesImporterState.unassignedDates.splice(${idx}, 1); renderCourseDatesStep2();">×</button>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+
+        <label style="display:flex; align-items:center; gap:0.5rem; font-size:0.8rem; font-weight:600; color:var(--text-main); cursor:pointer; margin-bottom:0.85rem;">
+          <input type="checkbox" id="cdiPreserveExistingChk" ${preserveExisting ? 'checked' : ''} onchange="courseDatesImporterState.preserveExisting = this.checked; renderCourseDatesStep2();" style="width:15px; height:15px; accent-color:var(--usm-green);">
+          <span>Mantener fechas ya guardadas en evaluaciones donde el documento no trajo fecha nueva</span>
+        </label>
+
+        <div style="display:flex; justify-content:space-between; gap:0.65rem; flex-wrap:wrap;">
+          <button type="button" class="btn-secondary" onclick="backToCourseDatesStep1()">← Volver</button>
+          <button type="button" class="btn-primary" id="cdiApplyBtn" onclick="applyImportedCourseDates()">Aplicar fechas al ramo</button>
+        </div>
+      `;
+    }
+
+    function updateCourseDatesStep2Item(evalId, val) {
+      if (!courseDatesImporterState) return;
+      courseDatesImporterState.workingDates[evalId] = String(val || '').trim();
+      courseDatesImporterState.explicitClears = courseDatesImporterState.explicitClears || {};
+      if (!val) courseDatesImporterState.explicitClears[evalId] = true;
+      else delete courseDatesImporterState.explicitClears[evalId];
+    }
+
+    function clearCourseDatesStep2Item(evalId) {
+      if (!courseDatesImporterState) return;
+      courseDatesImporterState.workingDates[evalId] = '';
+      courseDatesImporterState.explicitClears = courseDatesImporterState.explicitClears || {};
+      courseDatesImporterState.explicitClears[evalId] = true;
+      if (courseDatesImporterState.existingDatesSnapshot) {
+        courseDatesImporterState.existingDatesSnapshot[evalId] = '';
+      }
+      renderCourseDatesStep2();
+    }
+
+    function assignUnassignedCourseDate(unassignedIdx, evalId) {
+      if (!courseDatesImporterState || !evalId) return;
+      const entry = courseDatesImporterState.unassignedDates[unassignedIdx];
+      if (!entry) return;
+      courseDatesImporterState.workingDates[evalId] = entry.date;
+      courseDatesImporterState.detectedMatches[evalId] = entry.date;
+      courseDatesImporterState.unassignedDates.splice(unassignedIdx, 1);
+      renderCourseDatesStep2();
+    }
+
+    function applyImportedCourseDates() {
+      if (!courseDatesImporterState) return 0;
+      const { courseId, semKey, workingDates, preserveExisting } = courseDatesImporterState;
+      const explicitClears = courseDatesImporterState.explicitClears || {};
+
+      if (!state.dates[semKey]) state.dates[semKey] = {};
+      if (!state.dates[semKey][courseId]) state.dates[semKey][courseId] = {};
+      const targetDates = state.dates[semKey][courseId];
+      const evalItems = getCourseGroupedEvals(courseId).flatMap(g => g.items || []);
+
+      let updatedCount = 0;
+      evalItems.forEach(it => {
+        const newVal = String(workingDates[it.id] || '').trim();
+        const prevVal = String(targetDates[it.id] || '').trim();
+        if (newVal) {
+          if (newVal !== prevVal) updatedCount++;
+          targetDates[it.id] = newVal;
+        } else if (explicitClears[it.id] || !preserveExisting) {
+          if (prevVal) updatedCount++;
+          delete targetDates[it.id];
+        }
+      });
+
+      courseDatesImporterState = null;
+      saveState();
+      closeModal();
+      renderCourse(document.getElementById('main-content'), courseId);
+      showToast(`${updatedCount} fecha(s) actualizadas en ${courseId} (ya visibles en el Calendario)`);
+      return updatedCount;
     }
 
     // Actualiza totales, estado y simulador SIN destruir los inputs de la tabla (mantiene el foco al usar Tab)
@@ -7182,6 +7778,8 @@
         lastTypedAuthPass = '';
         sessionStorage.removeItem('rumbo_gemini_key');
         sessionStorage.removeItem('rumbo_gemini_model');
+        sessionStorage.removeItem('rumbo_student_gemini_key');
+        sessionStorage.removeItem('rumbo_student_gemini_model');
         updateAuthGateUI(false);
         if (!window.guestMode) playRumboIntro(false);
         return;
@@ -7649,6 +8247,8 @@
         sessionStorage.removeItem(EPHEMERAL_SESSION_KEY);
         sessionStorage.removeItem('rumbo_gemini_key');
         sessionStorage.removeItem('rumbo_gemini_model');
+        sessionStorage.removeItem('rumbo_student_gemini_key');
+        sessionStorage.removeItem('rumbo_student_gemini_model');
         window.userCryptoKey = null;
         window.userEncSaltB64 = null;
         window.userCloudReady = false;
