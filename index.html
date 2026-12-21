@@ -1996,7 +1996,9 @@
       consultations: [],
       grades: { [INITIAL_REAL_SEM.periodKey]: {} },
       dates: { [INITIAL_REAL_SEM.periodKey]: {} },
-      customEvents: []
+      customEvents: [],
+      adminGeminiApiKey: '',
+      adminGeminiModel: 'gemini-2.5-flash'
     };
 
     // Sin profesores hardcodeados: /consultations en Firestore es la única fuente de verdad
@@ -2013,6 +2015,7 @@
     const CONSULTATIONS_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 
     let firestoreEmpty = false;
+    let catalogHydrated = false;
     let catalogUnsub = null;
     let catalogSemestersUnsub = null;
     let consultationsUnsub = null;
@@ -2225,19 +2228,48 @@
       return m ? m[0] : 'OTRO';
     }
 
-    function getCatalogForSemesterFrom(sourceState, semKeyOrPeriod) {
-      const baseList = Array.isArray(sourceState?.catalogBase) && sourceState.catalogBase.length > 0
-        ? sourceState.catalogBase
-        : initialCatalogData;
-
+    function resolveCatalogPeriodKeyFrom(sourceState, semKeyOrPeriod) {
       const isKnownSem = Boolean(sourceState?.semesters?.[semKeyOrPeriod]);
       let periodKey = '';
       if (isKnownSem) {
         const sem = sourceState.semesters[semKeyOrPeriod];
-        periodKey = normalizePeriodKey(sem.periodKey || inferSemesterPeriod(semKeyOrPeriod, sem.name).periodKey);
+        const explicit = normalizePeriodKey(sem.periodKey || '');
+        if (/^20\d{2}-(1|2|V)$/i.test(explicit)) {
+          periodKey = explicit;
+        } else {
+          const inferred = inferSemesterPeriod(semKeyOrPeriod, sem.name);
+          const normInf = normalizePeriodKey(inferred.periodKey || '');
+          if (/^20\d{2}-(1|2|V)$/i.test(normInf)) periodKey = normInf;
+        }
       } else {
-        periodKey = normalizePeriodKey(semKeyOrPeriod);
+        const direct = normalizePeriodKey(semKeyOrPeriod);
+        if (/^20\d{2}-(1|2|V)$/i.test(direct)) periodKey = direct;
       }
+
+      if (periodKey) return periodKey;
+
+      // Semestre con nombre libre sin año/periodo explícito (ej. "hgg"): usar el periodo más reciente configurado en catalogBySemester
+      const configuredPeriods = Object.keys(sourceState?.catalogBySemester || {})
+        .map(pk => normalizePeriodKey(pk))
+        .filter(pk => /^20\d{2}-(1|2|V)$/i.test(pk))
+        .sort(comparePeriodKeys);
+      if (configuredPeriods.length > 0) {
+        return configuredPeriods[configuredPeriods.length - 1];
+      }
+      return getCurrentRealSemesterInfo().periodKey;
+    }
+
+    function getCatalogForSemesterFrom(sourceState, semKeyOrPeriod) {
+      const periodKey = resolveCatalogPeriodKeyFrom(sourceState, semKeyOrPeriod);
+      const semSnap = periodKey ? sourceState?.catalogBySemester?.[periodKey] : null;
+      const isHydrated = catalogHydrated || firestoreEmpty || sourceState?.catalogHydrated === true || Boolean(semSnap);
+
+      // Si Firestore ya respondió (o existe configuración del periodo), nunca reinyectar initialCatalogData
+      const baseList = isHydrated
+        ? (Array.isArray(sourceState?.catalogBase) ? sourceState.catalogBase : [])
+        : (Array.isArray(sourceState?.catalogBase) && sourceState.catalogBase.length > 0
+          ? sourceState.catalogBase
+          : initialCatalogData);
 
       const byCourseKey = new Map();
       baseList.forEach(raw => {
@@ -2245,7 +2277,6 @@
         if (entry) byCourseKey.set(entry.courseKey, entry);
       });
 
-      const semSnap = periodKey ? sourceState?.catalogBySemester?.[periodKey] : null;
       if (semSnap && semSnap.courses) {
         const semVer = Number(semSnap.version) || 1;
         const semCoursesArr = Array.isArray(semSnap.courses)
@@ -2256,7 +2287,15 @@
           if (!raw) return;
           if (raw.deleted === true) {
             const delKey = String(raw.courseKey || raw.id || '').trim();
+            const delId = String(raw.id || '').toUpperCase().trim();
             if (delKey) byCourseKey.delete(delKey);
+            if (delId) {
+              for (const [k, existing] of Array.from(byCourseKey.entries())) {
+                if (existing && String(existing.id || '').toUpperCase().trim() === delId) {
+                  byCourseKey.delete(k);
+                }
+              }
+            }
             return;
           }
           const entry = normalizeCatalogCourseEntry(raw, raw.courseKey || raw.docId || raw.id, 'semester', semVer);
@@ -2443,12 +2482,16 @@
           ? (parsed.selectedProfSede === 'ALL' ? (normalizedUserSede || 'ALL') : (normalizeSedeValue(parsed.selectedProfSede) || 'ALL'))
           : (normalizedUserSede || 'ALL'),
         catalogBySemester: (parsed.catalogBySemester && typeof parsed.catalogBySemester === 'object') ? parsed.catalogBySemester : {},
-        catalogBase: Array.isArray(parsed.catalogBase) && parsed.catalogBase.length > 0
-          ? parsed.catalogBase
-          : (Array.isArray(state.catalogBase) && state.catalogBase.length > 0
-            ? state.catalogBase
-            : (Array.isArray(parsed.catalog) && parsed.catalog.length > 0 ? parsed.catalog : JSON.parse(JSON.stringify(initialCatalogData)))),
-        consultations: Array.isArray(state.consultations) ? state.consultations : []
+        catalogBase: (catalogHydrated || firestoreEmpty)
+          ? (Array.isArray(state.catalogBase) ? state.catalogBase : [])
+          : (Array.isArray(parsed.catalogBase) && parsed.catalogBase.length > 0
+            ? parsed.catalogBase
+            : (Array.isArray(state.catalogBase) && state.catalogBase.length > 0
+              ? state.catalogBase
+              : (Array.isArray(parsed.catalog) && parsed.catalog.length > 0 ? parsed.catalog : JSON.parse(JSON.stringify(initialCatalogData))))),
+        consultations: Array.isArray(state.consultations) ? state.consultations : [],
+        adminGeminiApiKey: window.isAdminUser(window.currentUser) ? String(parsed.adminGeminiApiKey || '').trim() : '',
+        adminGeminiModel: String(parsed.adminGeminiModel || 'gemini-2.5-flash').trim() || 'gemini-2.5-flash'
       };
 
       const semKeys = Object.keys(next.semesters);
@@ -2705,7 +2748,7 @@
         });
 
         sem.courses = sem.courses.map(c => {
-          if (c.isPersonalCourse) return c;
+          if (c.isPersonalCourse || isProtected) return c;
           const cKey = c.courseKey || c.docId || '';
           const fresh = (cKey && byCourseKey.get(cKey)) || byId.get(c.id) || byPrevId.get(c.id);
           if (!fresh) return c;
@@ -2763,6 +2806,24 @@
       renderSidebar();
 
       if (document.getElementById('catalogListContainer')) {
+        const periodMetaEl = document.getElementById('catalogPeriodMeta');
+        if (periodMetaEl) {
+          const resolvedPeriod = resolveCatalogPeriodKeyFrom(state, state.currentSemester);
+          periodMetaEl.innerHTML = `Catálogo del periodo <strong>${escapeHtml(resolvedPeriod)}</strong> · ${state.catalog.length} ${state.catalog.length === 1 ? 'ramo disponible' : 'ramos disponibles'}`;
+        }
+        const pillsEl = document.getElementById('catalogDeptPills');
+        if (pillsEl) {
+          const depts = Array.from(new Set(state.catalog.map(c => getCourseDepartmentPrefix(c.id)))).sort((a, b) => a.localeCompare(b));
+          if (selectedCatalogDept !== 'ALL' && !depts.includes(selectedCatalogDept)) selectedCatalogDept = 'ALL';
+          pillsEl.innerHTML = `
+            <button type="button" class="filter-pill ${selectedCatalogDept === 'ALL' ? 'active' : ''}" aria-pressed="${selectedCatalogDept === 'ALL'}" data-dept="ALL" onclick="filterCatalogByDept('ALL')">Todos (${state.catalog.length})</button>
+            ${depts.map(d => {
+              const cnt = state.catalog.filter(c => getCourseDepartmentPrefix(c.id) === d).length;
+              const isAct = selectedCatalogDept === d;
+              return `<button type="button" class="filter-pill ${isAct ? 'active' : ''}" aria-pressed="${isAct}" data-dept="${escapeHtml(d)}" onclick="filterCatalogByDept('${escapeHtml(d)}')">${escapeHtml(d)} (${cnt})</button>`;
+            }).join('')}
+          `;
+        }
         filterCatalog(document.getElementById('catalogSearchInput')?.value || '');
       }
 
@@ -2795,12 +2856,14 @@
         if (!entry) return;
         mapByKey.set(entry.courseKey, entry);
       });
+      catalogHydrated = true;
       if (mapByKey.size > 0) {
         firestoreEmpty = false;
         return Array.from(mapByKey.values()).sort((a, b) => a.id.localeCompare(b.id));
       }
       firestoreEmpty = true;
-      return JSON.parse(JSON.stringify(initialCatalogData));
+      // Nunca reinyectar initialCatalogData cuando Firestore respondió vacío
+      return [];
     }
 
     function parseCatalogSemestersSnapshot(snapshot) {
@@ -2864,6 +2927,8 @@
           (snapshot) => {
             state.catalogBase = parseCatalogBaseSnapshot(snapshot);
             writeLocalPublicCache(CATALOG_CACHE_KEY, {
+              hydrated: true,
+              firestoreEmpty,
               catalogBase: state.catalogBase,
               catalogBySemester: state.catalogBySemester || {}
             });
@@ -2880,7 +2945,10 @@
           collection(window.db, 'catalogSemesters'),
           (snapshot) => {
             state.catalogBySemester = parseCatalogSemestersSnapshot(snapshot);
+            catalogHydrated = true;
             writeLocalPublicCache(CATALOG_CACHE_KEY, {
+              hydrated: true,
+              firestoreEmpty,
               catalogBase: state.catalogBase,
               catalogBySemester: state.catalogBySemester || {}
             });
@@ -2906,7 +2974,9 @@
 
       if (!force) {
         const cached = readLocalPublicCache(CATALOG_CACHE_KEY, CATALOG_CACHE_TTL_MS);
-        if (cached && Array.isArray(cached.catalogBase) && cached.catalogBase.length > 0) {
+        if (cached && Array.isArray(cached.catalogBase) && (cached.hydrated === true || cached.catalogBase.length > 0)) {
+          catalogHydrated = true;
+          firestoreEmpty = cached.firestoreEmpty === true || cached.catalogBase.length === 0;
           state.catalogBase = cached.catalogBase;
           if (cached.catalogBySemester && typeof cached.catalogBySemester === 'object') {
             state.catalogBySemester = cached.catalogBySemester;
@@ -2926,7 +2996,10 @@
         .then(([catSnap, semSnap]) => {
           state.catalogBase = parseCatalogBaseSnapshot(catSnap);
           state.catalogBySemester = parseCatalogSemestersSnapshot(semSnap);
+          catalogHydrated = true;
           writeLocalPublicCache(CATALOG_CACHE_KEY, {
+            hydrated: true,
+            firestoreEmpty,
             catalogBase: state.catalogBase,
             catalogBySemester: state.catalogBySemester
           });
@@ -3395,7 +3468,7 @@
 
     function getCourseGroupedEvals(courseId, semKey = state.currentSemester) {
       const semCourse = state.semesters[semKey]?.courses?.find(c => c.id === courseId);
-      const catCourse = state.catalog.find(c => c.id === courseId);
+      const catCourse = getCatalogForSemester(semKey).find(c => c.id === courseId);
       const customGroups = semCourse?.evalGroups || catCourse?.evalGroups;
       if (Array.isArray(customGroups) && customGroups.length > 0) {
         return customGroups;
@@ -3944,8 +4017,8 @@
         ? prevTarget
         : (pendingEvals.length > 1 ? pendingEvals[1].id : pendingEvals[0].id);
 
-      if (pendingEvals.length > 1 && defaultSource === defaultTarget && (!prevTarget || !pendingEvals.some(e => e.id === prevSource))) {
-        defaultTarget = pendingEvals.find(e => e.id !== defaultSource)?.id || pendingEvals[0].id;
+      if (pendingEvals.length > 1 && defaultSource === defaultTarget && !prevTarget) {
+        defaultTarget = pendingEvals[1].id;
       }
 
       container.innerHTML = `
@@ -4532,8 +4605,6 @@
       state.selectedProfSede = 'ALL';
       state.selectedProfFilter = 'ALL';
       state.profSearchQuery = '';
-      const searchEl = document.getElementById('profSearchBar');
-      if (searchEl) searchEl.value = '';
       renderProfs(document.getElementById('main-content'));
     }
 
@@ -4618,10 +4689,15 @@
       const body = document.getElementById('modalBody');
       const isAdm = window.isAdminUser(window.currentAdminUser);
       selectedCatalogDept = 'ALL';
+      const resolvedPeriod = resolveCatalogPeriodKeyFrom(state, state.currentSemester);
+      state.catalog = getCatalogForSemester(state.currentSemester);
       const depts = Array.from(new Set(state.catalog.map(c => getCourseDepartmentPrefix(c.id)))).sort((a, b) => a.localeCompare(b));
 
       body.innerHTML = `
-        <h2 style="margin-bottom: 1rem;">Elegir del catálogo de asignaturas</h2>
+        <h2 style="margin-bottom: 0.35rem;">Elegir del catálogo de asignaturas</h2>
+        <p id="catalogPeriodMeta" style="font-size:0.84rem; color:var(--text-muted); margin-bottom:0.85rem;">
+          Catálogo del periodo <strong>${escapeHtml(resolvedPeriod)}</strong> · ${state.catalog.length} ${state.catalog.length === 1 ? 'ramo disponible' : 'ramos disponibles'}
+        </p>
         <div class="filter-pills" id="catalogDeptPills" style="margin-bottom:0.65rem;">
           <button type="button" class="filter-pill active" aria-pressed="true" data-dept="ALL" onclick="filterCatalogByDept('ALL')">Todos (${state.catalog.length})</button>
           ${depts.map(d => {
@@ -4635,7 +4711,7 @@
         </div>
         <div style="margin-top:1.25rem; display:flex; justify-content:space-between; gap:0.65rem; flex-wrap:wrap; flex-shrink:0;">
           <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-            ${isAdm ? `<button type="button" class="btn-primary" onclick="openDocumentImporterModal('admin', '${escapeHtml(getSemesterPeriodKey(state.currentSemester))}', 'course')">📄 Importar desde documentos</button>` : ''}
+            ${isAdm ? `<button type="button" class="btn-primary" onclick="openDocumentImporterModal('admin', '${escapeHtml(resolvedPeriod)}', 'course')">📄 Importar desde documentos</button>` : ''}
             <button type="button" class="btn-secondary" onclick="refreshCatalogFromCloud()">🔄 Actualizar catálogo</button>
           </div>
           <button type="button" class="btn-secondary" onclick="closeModal()">Cerrar</button>
@@ -4658,7 +4734,11 @@
     function renderCatalogItems(list) {
       const currentCourses = state.semesters[state.currentSemester]?.courses || [];
       if (list.length === 0) {
-        return '<p style="color:var(--text-muted); text-align:center; padding:1rem;">No se encontraron asignaturas.</p>';
+        if (state.catalog.length === 0) {
+          const resolvedPeriod = resolveCatalogPeriodKeyFrom(state, state.currentSemester);
+          return `<p style="color:var(--text-muted); text-align:center; padding:1.25rem;">0 ramos publicados en el catálogo de <strong>${escapeHtml(resolvedPeriod)}</strong> por ahora.</p>`;
+        }
+        return '<p style="color:var(--text-muted); text-align:center; padding:1rem;">No se encontraron asignaturas con ese filtro.</p>';
       }
 
       return list.map(c => {
@@ -5879,10 +5959,9 @@
           courses: nextCoursesMap
         }, { merge: true });
 
-        // 2) Actualizar también el catálogo base SOLO si es un ramo nuevo o si el periodo es el más reciente
-        const isLatestPeriod = targetPeriod === getLatestKnownCatalogPeriod();
+        // 2) Crear en catálogo base SOLO si nunca existió en base (evita sobrescribir periodos anteriores)
         const existsInBase = (state.catalogBase || []).some(c => c.courseKey === courseKey || c.id === ctx.oldSigla || c.id === sigla);
-        if (!existsInBase || isLatestPeriod) {
+        if (!existsInBase) {
           const targetDocId = ctx.existingDocId || courseKey;
           await setDoc(doc(window.db, 'catalog', targetDocId), {
             courseKey,
@@ -5900,12 +5979,19 @@
         }
 
         // Actualización optimista inmediata en memoria para mantener integridad de notas si cambió la sigla
+        catalogHydrated = true;
         state.catalogBySemester[targetPeriod] = {
           semesterId: targetPeriod,
           version: nextSemVersion,
           updatedAt: nowIso,
           courses: nextCoursesMap
         };
+        writeLocalPublicCache(CATALOG_CACHE_KEY, {
+          hydrated: true,
+          firestoreEmpty,
+          catalogBase: state.catalogBase,
+          catalogBySemester: state.catalogBySemester
+        });
         if (isEdit && ctx.oldSigla && ctx.oldSigla !== sigla) {
           Object.keys(state.semesters).forEach(sk => {
             if (!isSemesterClosedOrPast(sk) || getSemesterPeriodKey(sk) === targetPeriod) {
@@ -5969,9 +6055,22 @@
               courses: nextCoursesMap
             }, { merge: true });
 
-            if (item.catalogScope === 'base' && item.docId && period === getLatestKnownCatalogPeriod()) {
-              await deleteDoc(doc(window.db, 'catalog', item.docId));
-            }
+            // Actualizar estado en memoria y caché local de inmediato para que no resuciten ramos eliminados
+            catalogHydrated = true;
+            state.catalogBySemester[period] = {
+              semesterId: period,
+              version: nextVer,
+              updatedAt: nowIso,
+              courses: nextCoursesMap
+            };
+            writeLocalPublicCache(CATALOG_CACHE_KEY, {
+              hydrated: true,
+              firestoreEmpty,
+              catalogBase: state.catalogBase,
+              catalogBySemester: state.catalogBySemester
+            });
+            refreshUiAfterCatalogUpdate(true);
+
             showToast(`${item.id} quitado de ${period}`);
           } catch (error) {
             console.error('Error al eliminar en Firestore:', error);
@@ -6153,17 +6252,6 @@
             first.focus();
           }
         }
-      }
-    });
-
-    document.addEventListener('input', (e) => {
-      if (e.target && e.target.getAttribute && e.target.getAttribute('aria-invalid') === 'true') {
-        e.target.removeAttribute('aria-invalid');
-      }
-    });
-    document.addEventListener('change', (e) => {
-      if (e.target && e.target.getAttribute && e.target.getAttribute('aria-invalid') === 'true') {
-        e.target.removeAttribute('aria-invalid');
       }
     });
 
@@ -6453,7 +6541,7 @@
     }
 
     function buildSerializableUserState() {
-      return {
+      const base = {
         currentSemester: state.currentSemester,
         calYear: state.calYear,
         calMonth: state.calMonth,
@@ -6466,11 +6554,21 @@
         dates: state.dates,
         customEvents: state.customEvents
       };
+      if (window.isAdminUser(window.currentUser)) {
+        const key = String(state.adminGeminiApiKey || '').trim();
+        const model = String(state.adminGeminiModel || 'gemini-2.5-flash').trim() || 'gemini-2.5-flash';
+        if (key) base.adminGeminiApiKey = key;
+        base.adminGeminiModel = model;
+      }
+      return base;
     }
 
     function buildFreshDefaultUserState() {
       const realSem = getCurrentRealSemesterInfo();
       const semCatalog = getCatalogForSemester(realSem.periodKey);
+      const baseCatalog = Array.isArray(state.catalogBase)
+        ? state.catalogBase
+        : (catalogHydrated || firestoreEmpty ? [] : initialCatalogData);
       return {
         activeTab: 'dashboard',
         currentSemester: realSem.periodKey,
@@ -6488,13 +6586,15 @@
             courses: []
           }
         },
-        catalogBase: JSON.parse(JSON.stringify(state.catalogBase || initialCatalogData)),
+        catalogBase: JSON.parse(JSON.stringify(baseCatalog)),
         catalogBySemester: JSON.parse(JSON.stringify(state.catalogBySemester || {})),
-        catalog: JSON.parse(JSON.stringify(semCatalog || initialCatalogData)),
+        catalog: JSON.parse(JSON.stringify(Array.isArray(semCatalog) ? semCatalog : [])),
         consultations: Array.isArray(state.consultations) ? state.consultations : [],
         grades: { [realSem.periodKey]: {} },
         dates: { [realSem.periodKey]: {} },
-        customEvents: []
+        customEvents: [],
+        adminGeminiApiKey: '',
+        adminGeminiModel: 'gemini-2.5-flash'
       };
     }
 
@@ -6734,6 +6834,8 @@
         pendingRemoteSnapshot = null;
         hasPendingCloudSync = false;
         lastTypedAuthPass = '';
+        sessionStorage.removeItem('rumbo_gemini_key');
+        sessionStorage.removeItem('rumbo_gemini_model');
         updateAuthGateUI(false);
         if (!window.guestMode) playRumboIntro(false);
         return;
@@ -6806,7 +6908,7 @@
             state = migrateStateIfNeeded({
               ...decrypted,
               catalogBase: currentCatalogBase,
-              catalogBySemester: { ...(decrypted.catalogBySemester || {}), ...(currentCatalogBySem || {}) },
+              catalogBySemester: catalogHydrated ? (currentCatalogBySem || {}) : { ...(decrypted.catalogBySemester || {}), ...(currentCatalogBySem || {}) },
               consultations: currentConsultations
             });
             state.catalog = getCatalogForSemester(state.currentSemester);
@@ -7199,6 +7301,8 @@
           clearUserLocalArtifacts(uidToClear);
         }
         sessionStorage.removeItem(EPHEMERAL_SESSION_KEY);
+        sessionStorage.removeItem('rumbo_gemini_key');
+        sessionStorage.removeItem('rumbo_gemini_model');
         window.userCryptoKey = null;
         window.userEncSaltB64 = null;
         window.userCloudReady = false;
@@ -7232,11 +7336,13 @@
     }
 
     function exportUserBackupJson() {
+      const backupData = buildSerializableUserState();
+      delete backupData.adminGeminiApiKey;
       const payload = {
         app: 'rumbo-usm',
         backupVersion: 1,
         exportedAt: new Date().toISOString(),
-        data: buildSerializableUserState()
+        data: backupData
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -7529,6 +7635,69 @@
       return `${sedeSlug}__${ramoSlug}__${identitySlug}`;
     }
 
+    function getAdminGeminiVaultConfig() {
+      const isAdm = window.isAdminUser(window.currentUser);
+      const vaultKey = isAdm ? String(state.adminGeminiApiKey || '').trim() : '';
+      const sessionKey = sessionStorage.getItem('rumbo_gemini_key') || '';
+      const vaultModel = isAdm ? String(state.adminGeminiModel || '').trim() : '';
+      const sessionModel = sessionStorage.getItem('rumbo_gemini_model') || '';
+      return {
+        apiKey: vaultKey || sessionKey || '',
+        model: vaultModel || sessionModel || 'gemini-2.5-flash',
+        savedInVault: Boolean(vaultKey)
+      };
+    }
+
+    function syncAdminGeminiSettingsFromModal(forceCloudSync = false) {
+      const keyVal = (document.getElementById('docGeminiKeyInput')?.value || '').trim();
+      const modelVal = (document.getElementById('docGeminiModelInput')?.value || 'gemini-2.5-flash').trim() || 'gemini-2.5-flash';
+      const saveVault = Boolean(document.getElementById('docGeminiSaveVault')?.checked);
+
+      if (keyVal) sessionStorage.setItem('rumbo_gemini_key', keyVal);
+      else sessionStorage.removeItem('rumbo_gemini_key');
+      sessionStorage.setItem('rumbo_gemini_model', modelVal);
+
+      if (window.isAdminUser(window.currentUser)) {
+        const prevKey = String(state.adminGeminiApiKey || '');
+        const prevModel = String(state.adminGeminiModel || 'gemini-2.5-flash');
+        const nextKey = saveVault ? keyVal : '';
+        state.adminGeminiApiKey = nextKey;
+        state.adminGeminiModel = modelVal;
+        if (prevKey !== nextKey || prevModel !== modelVal || forceCloudSync) {
+          saveState();
+          if (forceCloudSync && window.userCloudReady && !window.guestMode) {
+            scheduleCloudUserSync(true);
+          }
+        }
+      }
+      const badge = document.getElementById('docGeminiSummaryStatus');
+      if (badge) {
+        badge.textContent = keyVal ? ' (Clave activa ✓)' : ' (opcional — para PDFs escaneados o imágenes)';
+      }
+    }
+
+    function clearSavedAdminGeminiKey() {
+      sessionStorage.removeItem('rumbo_gemini_key');
+      sessionStorage.removeItem('rumbo_gemini_model');
+      if (window.isAdminUser(window.currentUser)) {
+        state.adminGeminiApiKey = '';
+        state.adminGeminiModel = 'gemini-2.5-flash';
+        saveState();
+        if (window.userCloudReady && !window.guestMode) {
+          scheduleCloudUserSync(true);
+        }
+      }
+      const keyInp = document.getElementById('docGeminiKeyInput');
+      const modelInp = document.getElementById('docGeminiModelInput');
+      const chk = document.getElementById('docGeminiSaveVault');
+      const badge = document.getElementById('docGeminiSummaryStatus');
+      if (keyInp) keyInp.value = '';
+      if (modelInp) modelInp.value = 'gemini-2.5-flash';
+      if (chk) chk.checked = false;
+      if (badge) badge.textContent = ' (opcional — para PDFs escaneados o imágenes)';
+      showToast('API Key de Gemini borrada de tu bóveda y sesión');
+    }
+
     function openDocumentImporterModal(mode = 'admin', targetPeriod = null, docKind = 'course') {
       if (!window.isAdminUser(window.currentAdminUser)) {
         showToast('Solo el administrador puede importar o crear ramos desde documentos.', true);
@@ -7536,7 +7705,7 @@
       }
       importerMode = mode;
       importerDocKind = docKind === 'consultations' ? 'consultations' : 'course';
-      importerTargetSemester = normalizePeriodKey(targetPeriod || getAdminCatalogPeriod() || getSemesterPeriodKey(state.currentSemester)) || DEFAULT_SEMESTER_KEY;
+      importerTargetSemester = normalizePeriodKey(targetPeriod || getAdminCatalogPeriod() || resolveCatalogPeriodKeyFrom(state, state.currentSemester)) || DEFAULT_SEMESTER_KEY;
       importerTargetSede = (adminConsultSedeFilter && adminConsultSedeFilter !== 'ALL')
         ? adminConsultSedeFilter
         : (normalizeSedeValue(state.userSede) || (state.selectedProfSede && state.selectedProfSede !== 'ALL' ? state.selectedProfSede : 'Casa Central'));
@@ -7547,7 +7716,10 @@
       const knownPeriods = Array.from(new Set([...getAllKnownPeriods(), importerTargetSemester])).sort(comparePeriodKeys);
       const modal = document.getElementById('modalOverlay');
       const body = document.getElementById('modalBody');
-      const savedKey = sessionStorage.getItem('rumbo_gemini_key') || '';
+      const geminiCfg = getAdminGeminiVaultConfig();
+      const savedKey = geminiCfg.apiKey;
+      const savedModel = geminiCfg.model;
+      const savedInVault = geminiCfg.savedInVault;
       const isConsult = importerDocKind === 'consultations';
 
       body.innerHTML = `
@@ -7598,14 +7770,24 @@
           </div>
 
           <details style="margin-bottom:1rem; background:var(--surface-subtle); border:1px solid var(--border-color); border-radius:12px; padding:0.65rem 0.85rem;">
-            <summary style="cursor:pointer; font-size:0.82rem; font-weight:700; color:var(--usm-green-text);">🤖 Modo IA avanzado con Gemini (opcional — para PDFs escaneados o imágenes)</summary>
+            <summary style="cursor:pointer; font-size:0.82rem; font-weight:700; color:var(--usm-green-text);">🤖 Modo IA avanzado con Gemini<span id="docGeminiSummaryStatus">${savedKey ? ' (Clave activa ✓)' : ' (opcional — para PDFs escaneados o imágenes)'}</span></summary>
             <p style="font-size:0.76rem; color:var(--text-muted); margin:0.5rem 0;">
-              Si lo dejas vacío, se usa el lector automático integrado 100% gratis en tu navegador. Si ingresas tu propia API key de Google AI Studio, solo se guarda temporalmente en <em>sessionStorage</em> de esta pestaña (nunca se sube a Firebase ni a GitHub).
+              Si lo dejas vacío, se usa el lector automático integrado 100% gratis en tu navegador. Si ingresas tu API key de Google AI Studio, se usará automáticamente al analizar documentos y puedes guardarla cifrada con <strong>AES-GCM-256</strong> dentro de tu bóveda personal de administrador (nunca se sube en texto plano ni a GitHub).
             </p>
             <label class="form-label" for="docGeminiKeyInput" style="font-size:0.78rem;">API Key de Gemini (opcional)</label>
-            <input type="password" class="form-input" id="docGeminiKeyInput" placeholder="AIza... (opcional)" value="${escapeHtml(savedKey)}" oninput="sessionStorage.setItem('rumbo_gemini_key', this.value.trim())">
+            <div class="auth-pass-wrap">
+              <input type="password" class="form-input" id="docGeminiKeyInput" placeholder="AIza… (opcional)" spellcheck="false" autocapitalize="off" value="${escapeHtml(savedKey)}" oninput="syncAdminGeminiSettingsFromModal(false)">
+              <button type="button" class="auth-eye-btn" aria-label="Mostrar contraseña" aria-pressed="false" onclick="toggleAuthPassVis('docGeminiKeyInput', this)">👁️</button>
+            </div>
             <label class="form-label" for="docGeminiModelInput" style="font-size:0.78rem; margin-top:0.45rem;">Modelo Gemini</label>
-            <input type="text" class="form-input" id="docGeminiModelInput" placeholder="Modelo Gemini" value="gemini-2.5-flash" style="font-size:0.82rem;">
+            <input type="text" class="form-input" id="docGeminiModelInput" placeholder="gemini-2.5-flash" spellcheck="false" autocapitalize="off" value="${escapeHtml(savedModel)}" style="font-size:0.82rem;" oninput="syncAdminGeminiSettingsFromModal(false)">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap; margin-top:0.65rem;">
+              <label style="display:inline-flex; align-items:center; gap:0.45rem; font-size:0.78rem; font-weight:600; color:var(--text-main); cursor:pointer;">
+                <input type="checkbox" id="docGeminiSaveVault" ${savedInVault ? 'checked' : ''} onchange="syncAdminGeminiSettingsFromModal(true)" style="width:15px; height:15px; accent-color:var(--usm-green);">
+                <span>Guardar mi API Key en mi bóveda cifrada (solo visible para mí)</span>
+              </label>
+              <button type="button" class="btn-danger" id="docGeminiClearBtn" style="padding:0.32rem 0.65rem; font-size:0.75rem;" onclick="clearSavedAdminGeminiKey()">Borrar clave guardada</button>
+            </div>
           </details>
 
           <div id="importerStatusBox" class="alert-box alert-warn" role="status" aria-live="polite" style="display:none;"></div>
@@ -8204,8 +8386,13 @@ Usa para "sede" uno de: "Casa Central", "San Joaquín", "Vitacura", "Viña del M
     async function callGeminiSyllabusExtractor(apiKey, modelName, combinedText, imageFiles, defaultYear = null) {
       const targetYear = Number(defaultYear) || getActiveSemesterYear();
       const prompt = `Analiza este programa/cronograma universitario en español y devuelve SOLO JSON válido sin markdown con esta estructura exacta:
-{"sigla":"MAT071","sct":6,"evalGroups":[{"groupName":"Certámenes (75%)","items":[{"id":"c1","name":"Certamen 1 (C1)","shortName":"C1","weightPercent":25,"date":"${targetYear}-09-22","grade":null}]}]}
-Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de laboratorio con sus ponderaciones en % (que sumen 100 si aparecen), fechas en YYYY-MM-DD si aparecen (o "") y notas 0-100 si aparecen (o null). No inventes fechas de años anteriores ni el nombre del ramo.`;
+{"name":"Cálculo I","sigla":"MAT071","sct":6,"evalGroups":[{"groupName":"Certámenes (75%)","items":[{"id":"c1","name":"Certamen 1 (C1)","shortName":"C1","weightPercent":25,"date":"${targetYear}-09-22","grade":null}]}],"approvalRules":{"minFinalGrade":55,"minCertamenAvg":null,"minLabAvg":null,"exemptionGrade":null}}
+Reglas estrictas:
+1. Extrae "name" (nombre oficial de la asignatura si aparece en el documento; si no aparece, usa "").
+2. Extrae "sigla" en mayúsculas (ej. MAT071, FIS111) y "sct" (número entero de créditos SCT).
+3. Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de laboratorio en "evalGroups" con ponderaciones en % que sumen 100 si aparecen.
+4. Extrae fechas reales en formato YYYY-MM-DD usando el año del documento (o "" si no aparece fecha); nunca inventes fechas de años anteriores.
+5. Si el programa especifica reglas de aprobación adicionales (nota mínima final distinta de 55, promedio mínimo de certámenes, laboratorio independiente mínimo o nota de eximición), inclúyelas en "approvalRules"; de lo contrario deja minFinalGrade en 55 y las demás en null.`;
 
       const parts = [{ text: prompt + '\n\nCONTENIDO:\n' + combinedText.slice(0, 30000) }];
       for (const img of imageFiles) {
@@ -8281,8 +8468,15 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
 
         if (docKind === 'consultations') {
           if (apiKey) {
-            statusBox.textContent = 'Extrayendo y clasificando profesores con Gemini...';
-            importerParsedConsultations = await callGeminiConsultationsExtractor(apiKey, modelName, combinedText, imageFiles, targetSede);
+            statusBox.textContent = 'Extrayendo y clasificando profesores con Gemini…';
+            try {
+              importerParsedConsultations = await callGeminiConsultationsExtractor(apiKey, modelName, combinedText, imageFiles, targetSede);
+            } catch (aiErr) {
+              console.warn('Gemini falló al extraer horarios, usando lector local gratuito:', aiErr);
+              if (!combinedText.trim()) throw aiErr;
+              showToast('Gemini no respondió; se usó el lector local gratuito', true);
+              importerParsedConsultations = parseConsultationsFromDocumentBlocks(perFileBlocks, targetSede);
+            }
           } else {
             if (!combinedText.trim()) {
               throw new Error('No se encontró texto seleccionable en los archivos (puede ser un PDF escaneado o imagen). Activa el modo IA opcional con Gemini o pega el texto.');
@@ -8298,8 +8492,15 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
 
         let parsed = null;
         if (apiKey) {
-          statusBox.textContent = 'Analizando estructura con Gemini...';
-          parsed = await callGeminiSyllabusExtractor(apiKey, modelName, combinedText, imageFiles, targetYear);
+          statusBox.textContent = 'Analizando estructura con Gemini…';
+          try {
+            parsed = await callGeminiSyllabusExtractor(apiKey, modelName, combinedText, imageFiles, targetYear);
+          } catch (aiErr) {
+            console.warn('Gemini falló al analizar programa, usando lector local gratuito:', aiErr);
+            if (!combinedText.trim()) throw aiErr;
+            showToast('Gemini no respondió; se usó el lector local gratuito', true);
+            parsed = parseSyllabusTextSmart(combinedText, targetYear);
+          }
         } else {
           if (!combinedText.trim()) {
             throw new Error('No se encontró texto seleccionable en los archivos (puede ser un PDF escaneado). Activa el modo IA opcional o pega el texto.');
@@ -8308,16 +8509,19 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
         }
 
         const detectedSigla = String(parsed?.sigla || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+        const detectedName = String(parsed?.name || '').trim();
+        const detectedApprovalRules = normalizeApprovalRules(parsed?.approvalRules);
         const existingInTarget = getCatalogForSemester(targetPeriod).find(c => c.id === detectedSigla);
 
         importerParsedData = {
           sigla: detectedSigla,
-          name: existingInTarget?.name || '',
+          name: detectedName || existingInTarget?.name || '',
           sct: Number(parsed?.sct) || existingInTarget?.sct || 6,
           hex: safeHex(existingInTarget?.hex, '#1B4332'),
           year: Number(parsed?.year) || targetYear,
           sede: parsed?.sede || targetSede,
-          evalGroups: Array.isArray(parsed?.evalGroups) ? parsed.evalGroups : []
+          evalGroups: Array.isArray(parsed?.evalGroups) ? parsed.evalGroups : [],
+          approvalRules: detectedApprovalRules || existingInTarget?.approvalRules || null
         };
 
         // Detectar opcionalmente horarios de consulta embebidos en el programa
@@ -8494,12 +8698,24 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
         0
       );
 
-      step2.innerHTML = `
+        const detectedRulesSummary = (() => {
+          const r = normalizeApprovalRules(importerParsedData.approvalRules);
+          if (!r) return '';
+          const parts = [];
+          if (Math.abs(r.minFinalGrade - 55) > 1e-6) parts.push(`Final ≥ ${r.minFinalGrade}`);
+          if (r.minCertamenAvg !== null) parts.push(`Certámenes ≥ ${r.minCertamenAvg}`);
+          if (r.minLabAvg !== null) parts.push(`Lab ≥ ${r.minLabAvg}`);
+          if (r.exemptionGrade !== null) parts.push(`Eximición ≥ ${r.exemptionGrade}`);
+          return parts.join(' · ');
+        })();
+
+        step2.innerHTML = `
         <div class="doc-name-highlight">
           <label for="impCourseName" style="display:block; font-weight:800; color:var(--usm-green-text); font-size:0.95rem; margin-bottom:0.4rem;">
             ✅ ¡Listo! Destino: <strong>${escapeHtml(importerTargetSemester || getAdminCatalogPeriod())}</strong> · Confirma el nombre del ramo:
           </label>
           <input type="text" class="form-input" id="impCourseName" value="${escapeHtml(importerParsedData.name || '')}" placeholder="Ej: Física General Electromagnetismo" style="background:var(--surface-elevated); font-weight:600;">
+          ${detectedRulesSummary ? `<div style="font-size:0.78rem; color:var(--usm-green-text); font-weight:700; margin-top:0.45rem;">📋 Reglas de aprobación detectadas: ${escapeHtml(detectedRulesSummary)}</div>` : ''}
         </div>
         ${importerParsedConsultations.length > 0 ? `
           <div class="alert-box alert-warn" style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.75rem;">
@@ -8649,6 +8865,7 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
         const targetPeriod = normalizePeriodKey(importerTargetSemester || getAdminCatalogPeriod());
         const periodCatalog = getCatalogForSemester(targetPeriod);
         const existingIdx = periodCatalog.findIndex(c => c.id === sigla);
+        const existingEntry = existingIdx >= 0 ? periodCatalog[existingIdx] : null;
         const parsedDefaultDates = {};
         extraMeta.forEach(m => {
           if (m.date) parsedDefaultDates[m.id] = m.date;
@@ -8657,10 +8874,26 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
         // Si el ramo ya existe en el periodo destino, abrir en modo Edición preservando courseKey y notas de usuarios
         openCourseEditorModal(existingIdx >= 0 ? existingIdx : null, targetPeriod);
         if (adminCourseEditorCtx && Object.keys(parsedDefaultDates).length > 0) {
-          adminCourseEditorCtx.defaultDates = {
-            ...(adminCourseEditorCtx.defaultDates || {}),
-            ...parsedDefaultDates
-          };
+          if (!existingEntry || existingEntry.catalogScope === 'base') {
+            adminCourseEditorCtx.defaultDates = { ...parsedDefaultDates };
+          } else {
+            adminCourseEditorCtx.defaultDates = {
+              ...(adminCourseEditorCtx.defaultDates || {}),
+              ...parsedDefaultDates
+            };
+          }
+        }
+        const importedRules = normalizeApprovalRules(importerParsedData.approvalRules);
+        if (importedRules) {
+          if (adminCourseEditorCtx) adminCourseEditorCtx.approvalRules = JSON.parse(JSON.stringify(importedRules));
+          const minFinalEl = document.getElementById('ruleMinFinal');
+          const minCertEl = document.getElementById('ruleMinCertamen');
+          const minLabEl = document.getElementById('ruleMinLab');
+          const exempEl = document.getElementById('ruleExemption');
+          if (minFinalEl) minFinalEl.value = importedRules.minFinalGrade ?? 55;
+          if (minCertEl) minCertEl.value = importedRules.minCertamenAvg ?? '';
+          if (minLabEl) minLabEl.value = importedRules.minLabAvg ?? '';
+          if (exempEl) exempEl.value = importedRules.exemptionGrade ?? '';
         }
         adminBuilderGroups = cleanedGroups;
         document.getElementById('newCourseSigla').value = sigla;
