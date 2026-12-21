@@ -2256,7 +2256,15 @@
           if (!raw) return;
           if (raw.deleted === true) {
             const delKey = String(raw.courseKey || raw.id || '').trim();
+            const delId = String(raw.id || '').toUpperCase().trim();
             if (delKey) byCourseKey.delete(delKey);
+            if (delId) {
+              for (const [k, existing] of Array.from(byCourseKey.entries())) {
+                if (existing && String(existing.id || '').toUpperCase().trim() === delId) {
+                  byCourseKey.delete(k);
+                }
+              }
+            }
             return;
           }
           const entry = normalizeCatalogCourseEntry(raw, raw.courseKey || raw.docId || raw.id, 'semester', semVer);
@@ -2705,7 +2713,7 @@
         });
 
         sem.courses = sem.courses.map(c => {
-          if (c.isPersonalCourse) return c;
+          if (c.isPersonalCourse || isProtected) return c;
           const cKey = c.courseKey || c.docId || '';
           const fresh = (cKey && byCourseKey.get(cKey)) || byId.get(c.id) || byPrevId.get(c.id);
           if (!fresh) return c;
@@ -3395,7 +3403,7 @@
 
     function getCourseGroupedEvals(courseId, semKey = state.currentSemester) {
       const semCourse = state.semesters[semKey]?.courses?.find(c => c.id === courseId);
-      const catCourse = state.catalog.find(c => c.id === courseId);
+      const catCourse = getCatalogForSemester(semKey).find(c => c.id === courseId);
       const customGroups = semCourse?.evalGroups || catCourse?.evalGroups;
       if (Array.isArray(customGroups) && customGroups.length > 0) {
         return customGroups;
@@ -5877,10 +5885,9 @@
           courses: nextCoursesMap
         }, { merge: true });
 
-        // 2) Actualizar también el catálogo base SOLO si es un ramo nuevo o si el periodo es el más reciente
-        const isLatestPeriod = targetPeriod === getLatestKnownCatalogPeriod();
+        // 2) Crear en catálogo base SOLO si nunca existió en base (evita sobrescribir periodos anteriores)
         const existsInBase = (state.catalogBase || []).some(c => c.courseKey === courseKey || c.id === ctx.oldSigla || c.id === sigla);
-        if (!existsInBase || isLatestPeriod) {
+        if (!existsInBase) {
           const targetDocId = ctx.existingDocId || courseKey;
           await setDoc(doc(window.db, 'catalog', targetDocId), {
             courseKey,
@@ -5967,9 +5974,6 @@
               courses: nextCoursesMap
             }, { merge: true });
 
-            if (item.catalogScope === 'base' && item.docId && period === getLatestKnownCatalogPeriod()) {
-              await deleteDoc(doc(window.db, 'catalog', item.docId));
-            }
             showToast(`${item.id} quitado de ${period}`);
           } catch (error) {
             console.error('Error al eliminar en Firestore:', error);
@@ -8636,6 +8640,7 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
         const targetPeriod = normalizePeriodKey(importerTargetSemester || getAdminCatalogPeriod());
         const periodCatalog = getCatalogForSemester(targetPeriod);
         const existingIdx = periodCatalog.findIndex(c => c.id === sigla);
+        const existingEntry = existingIdx >= 0 ? periodCatalog[existingIdx] : null;
         const parsedDefaultDates = {};
         extraMeta.forEach(m => {
           if (m.date) parsedDefaultDates[m.id] = m.date;
@@ -8644,10 +8649,14 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
         // Si el ramo ya existe en el periodo destino, abrir en modo Edición preservando courseKey y notas de usuarios
         openCourseEditorModal(existingIdx >= 0 ? existingIdx : null, targetPeriod);
         if (adminCourseEditorCtx && Object.keys(parsedDefaultDates).length > 0) {
-          adminCourseEditorCtx.defaultDates = {
-            ...(adminCourseEditorCtx.defaultDates || {}),
-            ...parsedDefaultDates
-          };
+          if (!existingEntry || existingEntry.catalogScope === 'base') {
+            adminCourseEditorCtx.defaultDates = { ...parsedDefaultDates };
+          } else {
+            adminCourseEditorCtx.defaultDates = {
+              ...(adminCourseEditorCtx.defaultDates || {}),
+              ...parsedDefaultDates
+            };
+          }
         }
         adminBuilderGroups = cleanedGroups;
         document.getElementById('newCourseSigla').value = sigla;
