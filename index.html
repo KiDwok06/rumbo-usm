@@ -2063,26 +2063,29 @@
     function normalizePeriodKey(raw) {
       const s = String(raw || '').trim().toUpperCase();
       if (!s) return '';
-      const m = s.match(/^(20\d{2})[\s\-_\/]*(1|2|V)$/);
-      if (m) return `${m[1]}-${m[2]}`;
+      const m = s.match(/^(20\d{2})[\s\-_\/]*(1|2|PAE|VERANO|V)$/);
+      if (m) {
+        const term = (m[2] === 'PAE' || m[2] === 'VERANO' || m[2] === 'V') ? 'PAE' : m[2];
+        return `${m[1]}-${term}`;
+      }
       return s.replace(/[^A-Z0-9_-]/g, '');
     }
 
     function inferSemesterPeriod(semKey, semName = '') {
       const source = `${semKey || ''} ${semName || ''}`.toLowerCase();
-      const keyMatch = String(semKey || '').match(/^(20\d{2})[-_\s]*(1|2|v|verano)\b/i);
+      const keyMatch = String(semKey || '').match(/^(20\d{2})[-_\s]*(1|2|pae|verano|v)\b/i);
       if (keyMatch) {
         const year = Number(keyMatch[1]);
         const rawT = keyMatch[2].toUpperCase();
-        const term = rawT.startsWith('V') ? 'V' : rawT;
+        const term = (rawT === 'PAE' || rawT.startsWith('V')) ? 'PAE' : rawT;
         return { year, term, periodKey: `${year}-${term}` };
       }
 
       const yearMatch = source.match(/\b(20\d{2})\b/);
       const year = yearMatch ? Number(yearMatch[1]) : null;
       let term = '';
-      if (/\b(?:verano|estival|curso\s+de\s+verano)\b/i.test(source)) {
-        term = 'V';
+      if (/\b(?:pae|verano|estival|curso\s+de\s+verano)\b/i.test(source)) {
+        term = 'PAE';
       } else if (/\b(?:1\s*[°ºo]?\s*(?:sem|s)?|primer(?:o)?\s+semestre|s1|i\s+semestre)\b/i.test(source) || /(?:^|[\s\-_\/])1(?:$|[\s\-_\/])/.test(String(semName || '').replace(/20\d{2}/g, ''))) {
         term = '1';
       } else if (/\b(?:2\s*[°ºo]?\s*(?:sem|s)?|segundo\s+semestre|s2|ii\s+semestre)\b/i.test(source) || /(?:^|[\s\-_\/])2(?:$|[\s\-_\/])/.test(String(semName || '').replace(/20\d{2}/g, ''))) {
@@ -2090,15 +2093,20 @@
       }
 
       if (year && term) return { year, term, periodKey: `${year}-${term}` };
+      if (!year && term === 'PAE') {
+        const now = new Date();
+        const inferredPaeYear = now.getMonth() >= 10 ? now.getFullYear() + 1 : now.getFullYear();
+        return { year: inferredPaeYear, term: 'PAE', periodKey: `${inferredPaeYear}-PAE` };
+      }
       if (year) return { year, term: '1', periodKey: `${year}-1` };
       return { year: null, term: '', periodKey: String(semKey || DEFAULT_SEMESTER_KEY) };
     }
 
     function comparePeriodKeys(a, b) {
       const parse = (k) => {
-        const m = String(k || '').match(/^(20\d{2})-(V|1|2)$/i);
+        const m = String(k || '').match(/^(20\d{2})-(PAE|V|1|2)$/i);
         if (!m) return null;
-        const order = { V: 0, '1': 1, '2': 2 };
+        const order = { PAE: 0, V: 0, '1': 1, '2': 2 };
         return Number(m[1]) * 10 + (order[m[2].toUpperCase()] ?? 1);
       };
       const pa = parse(a);
@@ -2113,7 +2121,7 @@
       if (!semKey) return DEFAULT_SEMESTER_KEY;
       const sem = state.semesters?.[semKey];
       if (sem) {
-        if (sem.periodKey && /^20\d{2}-(1|2|V)$/i.test(sem.periodKey)) {
+        if (sem.periodKey && /^20\d{2}-(1|2|PAE|V)$/i.test(sem.periodKey)) {
           return normalizePeriodKey(sem.periodKey);
         }
         const inferred = inferSemesterPeriod(semKey, sem.name);
@@ -2141,7 +2149,7 @@
       let latest = null;
       keys.forEach(sk => {
         const pk = getSemesterPeriodKey(sk);
-        if (!/^20\d{2}-(1|2|V)$/i.test(pk)) return;
+        if (!/^20\d{2}-(1|2|PAE)$/i.test(pk)) return;
         if (!latest || comparePeriodKeys(pk, latest) > 0) latest = pk;
       });
       return latest || getSemesterPeriodKey(state.currentSemester);
@@ -2153,7 +2161,7 @@
       if (sem.closed === true) return true;
       const thisPk = getSemesterPeriodKey(semKey);
       const latestPk = getLatestSemesterPeriodKey();
-      if (/^20\d{2}-(1|2|V)$/i.test(thisPk) && /^20\d{2}-(1|2|V)$/i.test(latestPk)) {
+      if (/^20\d{2}-(1|2|PAE)$/i.test(thisPk) && /^20\d{2}-(1|2|PAE)$/i.test(latestPk)) {
         return comparePeriodKeys(thisPk, latestPk) < 0;
       }
       return false;
@@ -2241,16 +2249,16 @@
       if (isKnownSem) {
         const sem = sourceState.semesters[semKeyOrPeriod];
         const explicit = normalizePeriodKey(sem.periodKey || '');
-        if (/^20\d{2}-(1|2|V)$/i.test(explicit)) {
+        if (/^20\d{2}-(1|2|PAE)$/i.test(explicit)) {
           periodKey = explicit;
         } else {
           const inferred = inferSemesterPeriod(semKeyOrPeriod, sem.name);
           const normInf = normalizePeriodKey(inferred.periodKey || '');
-          if (/^20\d{2}-(1|2|V)$/i.test(normInf)) periodKey = normInf;
+          if (/^20\d{2}-(1|2|PAE)$/i.test(normInf)) periodKey = normInf;
         }
       } else {
         const direct = normalizePeriodKey(semKeyOrPeriod);
-        if (/^20\d{2}-(1|2|V)$/i.test(direct)) periodKey = direct;
+        if (/^20\d{2}-(1|2|PAE)$/i.test(direct)) periodKey = direct;
       }
 
       if (periodKey) return periodKey;
@@ -2258,7 +2266,7 @@
       // Semestre con nombre libre sin año/periodo explícito (ej. "hgg"): usar el periodo más reciente configurado en catalogBySemester
       const configuredPeriods = Object.keys(sourceState?.catalogBySemester || {})
         .map(pk => normalizePeriodKey(pk))
-        .filter(pk => /^20\d{2}-(1|2|V)$/i.test(pk))
+        .filter(pk => /^20\d{2}-(1|2|PAE)$/i.test(pk))
         .sort(comparePeriodKeys);
       if (configuredPeriods.length > 0) {
         return configuredPeriods[configuredPeriods.length - 1];
@@ -2269,14 +2277,17 @@
     function getCatalogForSemesterFrom(sourceState, semKeyOrPeriod) {
       const periodKey = resolveCatalogPeriodKeyFrom(sourceState, semKeyOrPeriod);
       const semSnap = periodKey ? sourceState?.catalogBySemester?.[periodKey] : null;
+      const isPaePeriod = /-PAE$/i.test(String(periodKey || ''));
       const isHydrated = catalogHydrated || firestoreEmpty || sourceState?.catalogHydrated === true || Boolean(semSnap);
 
-      // Si Firestore ya respondió (o existe configuración del periodo), nunca reinyectar initialCatalogData
-      const baseList = isHydrated
-        ? (Array.isArray(sourceState?.catalogBase) ? sourceState.catalogBase : [])
-        : (Array.isArray(sourceState?.catalogBase) && sourceState.catalogBase.length > 0
-          ? sourceState.catalogBase
-          : initialCatalogData);
+      // Periodos PAE son 100% independientes del catálogo base; si Firestore ya respondió, nunca reinyectar initialCatalogData
+      const baseList = isPaePeriod
+        ? []
+        : (isHydrated
+          ? (Array.isArray(sourceState?.catalogBase) ? sourceState.catalogBase : [])
+          : (Array.isArray(sourceState?.catalogBase) && sourceState.catalogBase.length > 0
+            ? sourceState.catalogBase
+            : initialCatalogData));
 
       const byCourseKey = new Map();
       baseList.forEach(raw => {
@@ -2362,20 +2373,20 @@
     }
 
     function getAllKnownPeriods() {
-      const set = new Set(['2026-2', '2027-1', '2027-2']);
+      const set = new Set(['2026-2', '2027-PAE', '2027-1', '2027-2']);
       Object.keys(state.catalogBySemester || {}).forEach(pk => {
         const norm = normalizePeriodKey(pk);
         if (norm) set.add(norm);
       });
       Object.keys(state.semesters || {}).forEach(sk => {
         const pk = getSemesterPeriodKey(sk);
-        if (pk && /^20\d{2}-(1|2|V)$/i.test(pk)) set.add(pk);
+        if (pk && /^20\d{2}-(1|2|PAE)$/i.test(pk)) set.add(pk);
       });
       return Array.from(set).sort(comparePeriodKeys);
     }
 
     function getLatestKnownCatalogPeriod() {
-      const periods = getAllKnownPeriods().filter(pk => /^20\d{2}-(1|2|V)$/i.test(pk));
+      const periods = getAllKnownPeriods().filter(pk => /^20\d{2}-(1|2|PAE)$/i.test(pk));
       if (periods.length === 0) return DEFAULT_SEMESTER_KEY;
       return periods[periods.length - 1];
     }
@@ -3187,7 +3198,7 @@
         state.calYear = nextYear;
         if (nextPeriod.term === '1') state.calMonth = 2;
         else if (nextPeriod.term === '2') state.calMonth = 7;
-        else if (nextPeriod.term === 'V') state.calMonth = 0;
+        else if (nextPeriod.term === 'PAE' || nextPeriod.term === 'V') state.calMonth = 0;
       }
       state.catalog = getCatalogForSemester(val);
       syncCatalogToSemesters();
@@ -5809,7 +5820,7 @@ Reglas estrictas:
         <h2 style="margin-bottom: 1rem;">Crear Nuevo Semestre</h2>
         <div class="form-group">
           <label class="form-label" for="newSemesterNameInput">Nombre del semestre</label>
-          <input type="text" class="form-input" id="newSemesterNameInput" placeholder="Ej: 2027 - 1° Semestre">
+          <input type="text" class="form-input" id="newSemesterNameInput" placeholder="Ej: 2027 - 1° Semestre o PAE 2027">
         </div>
         <div id="newSemesterErr" class="alert-box alert-error" role="alert" style="display:none;">Ingresa un nombre válido.</div>
         <div style="display:flex; justify-content:flex-end; gap:0.75rem;">
@@ -5853,7 +5864,7 @@ Reglas estrictas:
         state.calYear = period.year;
         if (period.term === '1') state.calMonth = 2;
         else if (period.term === '2') state.calMonth = 7;
-        else if (period.term === 'V') state.calMonth = 0;
+        else if (period.term === 'PAE' || period.term === 'V') state.calMonth = 0;
       }
       state.catalog = getCatalogForSemester(key);
 
@@ -5924,12 +5935,12 @@ Reglas estrictas:
       const body = document.getElementById('modalBody');
       body.innerHTML = `
         <h2 style="margin-bottom:0.75rem;">Nuevo Periodo de Catálogo</h2>
-        <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:1rem;">Crea una versión independiente del catálogo para un semestre específico (ej. <code>2027-1</code>, <code>2027-2</code> o <code>2027-V</code>).</p>
+        <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:1rem;">Crea una versión independiente del catálogo para un semestre específico (ej. <code>2027-1</code>, <code>2027-2</code> o <code>2027-PAE</code>).</p>
         <div class="form-group">
           <label class="form-label" for="newAdminPeriodInput">Código de periodo</label>
-          <input type="text" class="form-input" id="newAdminPeriodInput" placeholder="2027-1" spellcheck="false">
+          <input type="text" class="form-input" id="newAdminPeriodInput" placeholder="2027-PAE" spellcheck="false">
         </div>
-        <div id="newAdminPeriodErr" class="alert-box alert-error" role="alert" style="display:none;">Usa formato AAAA-1, AAAA-2 o AAAA-V (ej: 2027-1).</div>
+        <div id="newAdminPeriodErr" class="alert-box alert-error" role="alert" style="display:none;">Usa formato AAAA-1, AAAA-2 o AAAA-PAE (ej: 2027-PAE).</div>
         <div style="display:flex; justify-content:flex-end; gap:0.65rem;">
           <button type="button" class="btn-secondary" onclick="closeModal()">Cancelar</button>
           <button type="button" class="btn-primary" onclick="confirmAddAdminPeriod()">Seleccionar periodo</button>
@@ -5942,8 +5953,8 @@ Reglas estrictas:
       const raw = normalizePeriodKey(document.getElementById('newAdminPeriodInput')?.value || '');
       const err = document.getElementById('newAdminPeriodErr');
       clearFormInvalidStates(['newAdminPeriodInput']);
-      if (!/^20\d{2}-(1|2|V)$/i.test(raw)) {
-        setFormErrorState(err, 'Usa formato AAAA-1, AAAA-2 o AAAA-V (ej: 2027-1).', 'newAdminPeriodInput');
+      if (!/^20\d{2}-(1|2|PAE)$/i.test(raw)) {
+        setFormErrorState(err, 'Usa formato AAAA-1, AAAA-2 o AAAA-PAE (ej: 2027-PAE).', 'newAdminPeriodInput');
         return;
       }
       adminCatalogSemester = raw;
@@ -6901,9 +6912,10 @@ Reglas estrictas:
           courses: nextCoursesMap
         }, { merge: true });
 
-        // 2) Crear en catálogo base SOLO si nunca existió en base (evita sobrescribir periodos anteriores)
+        // 2) Crear en catálogo base SOLO si NO es periodo PAE y nunca existió en base (evita sobrescribir periodos anteriores o filtrar ramos de PAE a semestres regulares)
+        const isPaePeriod = /-PAE$/i.test(targetPeriod);
         const existsInBase = (state.catalogBase || []).some(c => c.courseKey === courseKey || c.id === ctx.oldSigla || c.id === sigla);
-        if (!existsInBase) {
+        if (!isPaePeriod && !existsInBase) {
           const targetDocId = ctx.existingDocId || courseKey;
           await setDoc(doc(window.db, 'catalog', targetDocId), {
             courseKey,
@@ -8890,7 +8902,7 @@ Reglas estrictas:
       if (isoYear) return Number(isoYear[1]);
       const slashYear = text.match(/\b\d{1,2}\/\d{1,2}\/(202[5-9]|203\d)\b/);
       if (slashYear) return Number(slashYear[1]);
-      const anyPeriod = text.match(/\b(202[5-9]|203\d)[-\/](?:1|2|V)\b/i);
+      const anyPeriod = text.match(/\b(202[5-9]|203\d)[-\/](?:1|2|PAE|V)\b/i);
       if (anyPeriod) return Number(anyPeriod[1]);
       return fallbackYear || getActiveSemesterYear();
     }
@@ -8949,7 +8961,7 @@ Reglas estrictas:
         .replace(/\b(?:bloques?|blq\.?|m[oó]dulos?|semanas?|sem\.?|cap[ií]tulos?|cap\.?|unidades?|p[aá]gs?\.?|paralelos?|par\.?|salas?|aulas?|oficinas?|of\.?|pisos?|edif(?:icios?)?\.?|secci[oó]n(?:es)?)\s*:?\s*[A-Z]?\s*\d{1,3}\s*[-–—]\s*\d{1,3}[A-Z]?\b/gi, ' ')
         .replace(/\b\d{1,2}:\d{2}\s*(?:a|-|–|hasta)\s*\d{1,2}:\d{2}\b/gi, ' ')
         .replace(/\b(?:escala|puntaje|nota|rango)\s*(?:de\s*)?\d{1,3}\s*[-–—a]\s*\d{1,3}\b/gi, ' ')
-        .replace(/\b20\d{2}[-–](?:1|2|V)\b/gi, ' ')
+        .replace(/\b20\d{2}[-–](?:1|2|PAE|V)\b/gi, ' ')
         .replace(/\b[A-Z]{1,4}[-–]\d{1,3}[A-Z]?\b/g, ' ')
         .replace(/\b(?:peso|ponderaci[oó]n|equivale|vale|nota|puntaje|escala|fracci[oó]n)\s*[:=]?\s*\d{1,2}\/\d{1,2}\b/gi, ' ');
 
