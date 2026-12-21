@@ -8061,15 +8061,60 @@
 
     function detectCourseSigla(text) {
       const src = String(text || '');
-      for (const sm of src.matchAll(/\b([A-Z]{2,4})[-\s]?(\d{3})\b/g)) {
-        const prefix = sm[1];
-        if (SYLLABUS_IGNORED_PREFIXES.has(prefix)) continue;
-        const start = sm.index || 0;
-        const before = src.slice(Math.max(0, start - 20), start);
+      const isValidMatch = (prefix, fullText, index) => {
+        if (!prefix || SYLLABUS_IGNORED_PREFIXES.has(prefix.toUpperCase())) return false;
+        const before = fullText.slice(Math.max(0, index - 22), index);
         if (/\b(?:sala|aula|oficina|of\.?|edif(?:icio)?\.?|laboratorio|auditorio|piso|anexo|tel[eé]fono|fono|box)\s*[:#]?\s*$/i.test(before)) {
-          continue;
+          return false;
         }
-        return `${prefix}${sm[2]}`;
+        return true;
+      };
+
+      // 1) Prioridad máxima: sigla explícita junto a la etiqueta "Sigla"
+      for (const sm of src.matchAll(/(?:^|[\n\|;:\t])\s*sigla(?:\s+de\s+la\s+asignatura)?\s*[:\|\t\-]*\s*([A-Z]{2,4})[-\s]?(\d{3,5})\b/gi)) {
+        const prefix = sm[1].toUpperCase();
+        if (!SYLLABUS_IGNORED_PREFIXES.has(prefix)) {
+          return `${prefix}${sm[2]}`;
+        }
+      }
+
+      // 2) Sección "Identificación de la asignatura" (antes de Prerrequisitos / Correquisitos)
+      const idSecMatch = src.match(/identificaci[oó]n\s+de\s+la\s+asignatura([\s\S]{0,900})/i);
+      if (idSecMatch) {
+        const idSlice = idSecMatch[1].split(/\b(?:pre[-\s]?requisitos?|co[-\s]?requisitos?|requisitos?\s+de\s+entrada|descripci[oó]n|objetivos?)\b/i)[0] || '';
+        for (const sm of idSlice.matchAll(/\b([A-Z]{2,4})[-\s]?(\d{3,5})\b/g)) {
+          if (isValidMatch(sm[1], idSlice, sm.index || 0)) {
+            return `${sm[1].toUpperCase()}${sm[2]}`;
+          }
+        }
+      }
+
+      // 3) Escaneo general ignorando líneas/bloques de Prerrequisitos y Correquisitos
+      const withoutPrereq = src.replace(/^[^\n]*\b(?:pre[-\s]?requisitos?|co[-\s]?requisitos?|requisitos?\s+de\s+entrada)\b[^\n]*$/gim, ' ');
+      for (const sm of withoutPrereq.matchAll(/\b([A-Z]{2,4})[-\s]?(\d{3,5})\b/g)) {
+        if (isValidMatch(sm[1], withoutPrereq, sm.index || 0)) {
+          return `${sm[1].toUpperCase()}${sm[2]}`;
+        }
+      }
+      return '';
+    }
+
+    function detectCourseName(text) {
+      const src = String(text || '').replace(/\r/g, '\n');
+      const patterns = [
+        /(?:^|\n|\|)\s*(?:nombre\s+de\s+la\s+asignatura|asignatura)\s*[:\|\t]\s*([^\|\t\n]{3,110})/i,
+        /(?:^|\n)\s*(?:nombre\s+de\s+la\s+asignatura|asignatura)\s*\n\s*([^\|\t\n]{3,110})/i
+      ];
+      for (const re of patterns) {
+        const m = src.match(re);
+        if (!m) continue;
+        let candidate = String(m[1] || '')
+          .split(/\b(?:sigla|c[oó]digo|departamento|cr[eé]ditos|sct|prerrequisitos?|correquisitos?)\b/i)[0]
+          .replace(/^[\s:\-|–—]+|[\s:\-|–—]+$/g, '')
+          .trim();
+        if (candidate.length >= 3 && !/^(?:de\s+la\s+asignatura|identificaci[oó]n|programa)$/i.test(candidate)) {
+          return candidate;
+        }
       }
       return '';
     }
@@ -8177,29 +8222,87 @@
       return Array.from(merged.values());
     }
 
-    async function callGeminiConsultationsExtractor(apiKey, modelName, combinedText, imageFiles, defaultSede = 'Casa Central') {
-      const prompt = `Analiza estos documentos universitarios USM en español y extrae TODOS los horarios de consulta / atención de profesores. Devuelve SOLO JSON válido sin markdown con esta estructura exacta:
-{"consultations":[{"nombre":"Alejandra Orellana","email":"alejandra.orellanac@usm.cl","ramo":"MAT070","sede":"${defaultSede}","oficina":"A-157","horario":"Lunes 12:30 a 13:40 (Bloques 7-8)"}]}
-Usa para "sede" uno de: "Casa Central", "San Joaquín", "Vitacura", "Viña del Mar", "Concepción" (si el archivo o sección menciona otra sede, respétala; si no aparece, usa "${defaultSede}"). Extrae la sigla del ramo en mayúsculas (ej. MAT070, FIS111, INF129) para cada profesor.`;
+    const MAX_GEMINI_PDF_BYTES = 15 * 1024 * 1024;
 
-      const parts = [{ text: prompt + '\n\nCONTENIDO:\n' + combinedText.slice(0, 30000) }];
-      for (const img of imageFiles) {
-        const b64 = await fileToBase64(img);
-        parts.push({ inline_data: { mime_type: img.type || 'image/jpeg', data: b64 } });
+    async function buildGeminiBinaryParts(binaryFiles) {
+      const extraParts = [];
+      for (const f of (binaryFiles || [])) {
+        if (!f) continue;
+        const lowerName = String(f.name || '').toLowerCase();
+        const isPdf = lowerName.endsWith('.pdf') || f.type === 'application/pdf';
+        if (isPdf && Number(f.size) > MAX_GEMINI_PDF_BYTES) continue;
+        const b64 = await fileToBase64(f);
+        extraParts.push({
+          inline_data: {
+            mime_type: isPdf ? 'application/pdf' : (f.type || 'image/jpeg'),
+            data: b64
+          }
+        });
       }
+      return extraParts;
+    }
+
+    async function buildGeminiApiError(res) {
+      const status = res?.status || 0;
+      let apiMsg = '';
+      try {
+        const raw = await res.text();
+        if (raw) {
+          try {
+            const parsed = JSON.parse(raw);
+            apiMsg = parsed?.error?.message || parsed?.message || raw.slice(0, 220);
+          } catch (e) {
+            apiMsg = raw.slice(0, 220);
+          }
+        }
+      } catch (e) {}
+
+      let hint = '';
+      if (status === 400) hint = 'API Key inválida o solicitud rechazada';
+      else if (status === 403) hint = 'Permiso denegado (revisa restricciones de dominio/API en Google AI Studio)';
+      else if (status === 404) hint = 'Modelo no encontrado (prueba gemini-2.5-flash)';
+      else if (status === 429) hint = 'Cuota o límite de peticiones excedido';
+      const detail = apiMsg ? `: ${apiMsg}` : '';
+      const hintPart = hint ? ` (${hint})` : '';
+      return new Error(`Error API Gemini (HTTP ${status})${detail}${hintPart}`);
+    }
+
+    async function requestGeminiJson(apiKey, modelName, parts) {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName || 'gemini-2.5-flash')}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts }],
-          generationConfig: { responseMimeType: 'application/json' }
-        })
-      });
-      if (!res.ok) throw new Error(`Error API Gemini (${res.status}). Verifica tu clave y nombre de modelo.`);
+      let res;
+      try {
+        res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts }],
+            generationConfig: { responseMimeType: 'application/json' }
+          })
+        });
+      } catch (netErr) {
+        const reason = netErr?.message ? ` (${netErr.message})` : '';
+        throw new Error(`No se pudo conectar con Gemini por error de red o bloqueo del navegador (ej. Brave Shields / AdBlock)${reason}.`);
+      }
+      if (!res.ok) {
+        throw await buildGeminiApiError(res);
+      }
       const json = await res.json();
       const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      const parsed = JSON.parse(rawText.replace(/```json|```/g, '').trim());
+      if (!rawText.trim()) {
+        throw new Error('Gemini respondió sin contenido JSON utilizable.');
+      }
+      return JSON.parse(rawText.replace(/```json|```/g, '').trim());
+    }
+
+    async function callGeminiConsultationsExtractor(apiKey, modelName, combinedText, binaryFiles, defaultSede = 'Casa Central') {
+      const prompt = `Analiza estos documentos universitarios USM en español y extrae TODOS los horarios de consulta / atención de profesores. Devuelve SOLO JSON válido sin markdown con esta estructura exacta:
+{"consultations":[{"nombre":"Alejandra Orellana","email":"alejandra.orellanac@usm.cl","ramo":"MAT070","sede":"${defaultSede}","oficina":"A-157","horario":"Lunes 12:30 a 13:40 (Bloques 7-8)"}]}
+Usa para "sede" uno de: "Casa Central", "San Joaquín", "Vitacura", "Viña del Mar", "Concepción" (si el archivo o sección menciona otra sede, respétala; si no aparece, usa "${defaultSede}"). Extrae la sigla del ramo en mayúsculas (3 a 5 dígitos, ej. MAT070, MAT00225, FIS111, INF129) para cada profesor.`;
+
+      const parts = [{ text: prompt + (combinedText ? '\n\nCONTENIDO:\n' + combinedText.slice(0, 30000) : '') }];
+      const binParts = await buildGeminiBinaryParts(binaryFiles);
+      parts.push(...binParts);
+      const parsed = await requestGeminiJson(apiKey, modelName, parts);
       const rawList = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.consultations) ? parsed.consultations : []);
       const dedup = new Map();
       rawList.forEach(item => {
@@ -8226,16 +8329,21 @@ Usa para "sede" uno de: "Casa Central", "San Joaquín", "Vitacura", "Viña del M
       const sede = detectSedeFromText(text, importerTargetSede || normalizeSedeValue(state.userSede) || 'Casa Central');
 
       const sigla = detectCourseSigla(text);
-      const sctMatch = text.match(/(\d{1,2})\s*(?:cr[eé]ditos\s*)?sct\b/i) || text.match(/\bsct\s*[:=\-]?\s*(\d{1,2})\b/i);
+      const name = detectCourseName(text);
+      const sctMatch = text.match(/(\d{1,2})\s*(?:cr[eé]ditos\s*)?sct\b/i) || text.match(/\bsct\s*[:=\-\|\t]?\s*(\d{1,2})\b/i);
       const sct = sctMatch ? Math.min(20, Math.max(1, Number(sctMatch[1]))) : 6;
 
       const buckets = {
-        certamen: { title: 'Certámenes', totalWeight: null, items: [] },
-        control_lab: { title: 'Controles de Laboratorio', totalWeight: null, items: [] },
-        lab: { title: 'Laboratorios', totalWeight: null, items: [] },
-        control: { title: 'Controles', totalWeight: null, items: [] },
-        tarea: { title: 'Tareas', totalWeight: null, items: [] },
-        proyecto: { title: 'Proyectos / Talleres', totalWeight: null, items: [] }
+        certamen: { title: 'Certámenes', totalWeight: null, rangeCount: null, items: [] },
+        control_lab: { title: 'Controles de Laboratorio', totalWeight: null, rangeCount: null, items: [] },
+        lab: { title: 'Laboratorios', totalWeight: null, rangeCount: null, items: [] },
+        control: { title: 'Controles', totalWeight: null, rangeCount: null, items: [] },
+        tarea: { title: 'Tareas', totalWeight: null, rangeCount: null, items: [] },
+        taller: { title: 'Talleres', totalWeight: null, rangeCount: null, items: [] },
+        proyecto: { title: 'Proyectos / Presentaciones', totalWeight: null, rangeCount: null, items: [] },
+        ayudantia: { title: 'Ayudantías', totalWeight: null, rangeCount: null, items: [] },
+        asistencia: { title: 'Asistencia / Participación', totalWeight: null, rangeCount: null, items: [] },
+        examen: { title: 'Examen', totalWeight: null, rangeCount: null, items: [] }
       };
 
       const detectKind = (line) => {
@@ -8244,7 +8352,23 @@ Usa para "sede" uno de: "Casa Central", "San Joaquín", "Vitacura", "Viña del M
         if (/laboratorio(?:s)?|\blab\s*\d+\b/i.test(line)) return 'lab';
         if (/control(?:es)?|quiz(?:zes)?|\bq\s*\d+\b|\bctr\s*\d+\b/i.test(line)) return 'control';
         if (/tarea(?:s)?|\bt\s*\d+\b/i.test(line)) return 'tarea';
-        if (/proyecto(?:s)?|taller(?:es)?|exposici[oó]n/i.test(line)) return 'proyecto';
+        if (/taller(?:es)?/i.test(line)) return 'taller';
+        if (/proyecto(?:s)?|exposici[oó]n(?:es)?|presentaci[oó]n(?:es)?/i.test(line)) return 'proyecto';
+        if (/ayudant[ií]a(?:s)?/i.test(line)) return 'ayudantia';
+        if (/asistencia|participaci[oó]n/i.test(line)) return 'asistencia';
+        if (/\bex[aá]men(?:es)?\b|\bexamen\s+final\b/i.test(line)) return 'examen';
+        return null;
+      };
+
+      const detectFormulaTermKind = (term) => {
+        const direct = detectKind(term);
+        if (direct) return direct;
+        if (/\b(?:nc|n_?c|prom\.?\s*c)\b/i.test(term)) return 'certamen';
+        if (/\b(?:ncont|n_?cont|nq|n_?q|nctrl)\b/i.test(term)) return 'control';
+        if (/\b(?:nl|nlab|n_?lab)\b/i.test(term)) return 'lab';
+        if (/\b(?:nt|n_?t)\b/i.test(term)) return 'tarea';
+        if (/\b(?:na|nas|n_?as)\b/i.test(term)) return 'asistencia';
+        if (/\b(?:ne|nex|n_?ex)\b/i.test(term)) return 'examen';
         return null;
       };
 
@@ -8254,18 +8378,91 @@ Usa para "sede" uno de: "Casa Central", "San Joaquín", "Vitacura", "Viña del M
         lab: { id: 'l', label: 'Laboratorio', short: 'L' },
         control: { id: 'q', label: 'Control', short: 'Q' },
         tarea: { id: 't', label: 'Tarea', short: 'T' },
-        proyecto: { id: 'p', label: 'Proyecto', short: 'P' }
+        taller: { id: 'tl', label: 'Taller', short: 'TL' },
+        proyecto: { id: 'p', label: 'Proyecto', short: 'P' },
+        ayudantia: { id: 'ay', label: 'Ayudantía', short: 'AY' },
+        asistencia: { id: 'as', label: 'Asistencia', short: 'AS' },
+        examen: { id: 'ex', label: 'Examen', short: 'EX' }
+      };
+
+      const extractLineWeightPct = (line) => {
+        // 1) Porcentaje explícito con signo %
+        const pctMatch = line.match(/(\d{1,3}(?:[.,]\d{1,2})?)\s*%/);
+        if (pctMatch) {
+          const v = parseFloat(pctMatch[1].replace(',', '.'));
+          if (v > 0 && v <= 100) return v;
+        }
+        // 2) Tabla USM sin signo % (última columna tras | o tabulador, o tras 2+ espacios)
+        const pipeNum = line.match(/[\|\t]\s*(\d{1,3}(?:[.,]\d{1,2})?)\s*$/);
+        if (pipeNum) {
+          const v = parseFloat(pipeNum[1].replace(',', '.'));
+          if (v >= 1 && v <= 100) return v;
+        }
+        const spacedNum = line.match(/\s{2,}(\d{1,3}(?:[.,]\d{1,2})?)\s*$/);
+        if (spacedNum) {
+          const v = parseFloat(spacedNum[1].replace(',', '.'));
+          if (v >= 1 && v <= 100) return v;
+        }
+        // 3) Factor decimal simple en línea de evaluación (ej. 0,75 o 0.25)
+        const decMatch = line.match(/(?:^|[^\d])0[.,](\d{1,2})(?!\d)/);
+        if (decMatch) {
+          const frac = parseFloat(`0.${decMatch[1]}`);
+          const v = Number((frac * 100).toFixed(2));
+          if (v > 0 && v <= 100) return v;
+        }
+        return null;
+      };
+
+      const extractRangeCount = (line) => {
+        const rm = line.match(/\(\s*(\d{1,2})\s*(?:a|-|–|hasta)\s*(\d{1,2})\s*\)/i)
+          || line.match(/(?:entre|de)\s+(\d{1,2})\s*(?:a|y|-|–)\s*(\d{1,2})\s*(?:cert[aá]menes|controles(?:\s+de\s+laboratorio)?|laboratorios|labs|tareas|talleres|proyectos|ayudant[ií]as|evaluaciones)/i);
+        if (rm) {
+          const hi = Math.max(Number(rm[1]), Number(rm[2]));
+          if (hi >= 1 && hi <= 15) return Math.min(12, hi);
+        }
+        const countMatch = line.match(/(\d{1,2})\s*(?:cert[aá]menes|controles(?:\s+de\s+laboratorio)?|laboratorios|labs|tareas|talleres|proyectos|ayudant[ií]as)/i);
+        if (countMatch) {
+          const c = Number(countMatch[1]);
+          if (c >= 1 && c <= 15) return Math.min(12, c);
+        }
+        return null;
       };
 
       const seenItemKeys = new Set();
 
       lines.forEach(line => {
+        // Ignorar líneas de metadatos/prerrequisitos/aprobación del documento
+        if (/^\s*(?:pre[-\s]?requisitos?|co[-\s]?requisitos?|fecha\s+de\s+aprobaci[oó]n|actualizado|vigencia|horas\s+semanales|cr[eé]ditos\s+sct)\b/i.test(line)) {
+          return;
+        }
+
+        // Soporte para fórmulas decimales compuestas en una sola línea (ej. NS = 0,75(...) + 0,25(...))
+        if (/(?:^|\b)(?:NS|NF|NP|N[_\s]?final)\s*=|\b0[.,]\d{1,2}\s*\*?\s*\([^)]+\)\s*\+/i.test(line)) {
+          const rhs = line.includes('=') ? line.split('=').slice(1).join('=') : line;
+          const terms = rhs.split('+').map(t => t.trim()).filter(Boolean);
+          let matchedFormulaTerms = 0;
+          terms.forEach(term => {
+            const dec = term.match(/(?:^|[^\d])0[.,](\d{1,2})(?!\d)/);
+            if (!dec) return;
+            const termKind = detectFormulaTermKind(term);
+            if (!termKind) return;
+            const wPct = Number((parseFloat(`0.${dec[1]}`) * 100).toFixed(2));
+            if (wPct > 0 && wPct <= 100) {
+              if (buckets[termKind].totalWeight === null) buckets[termKind].totalWeight = wPct;
+              const rc = extractRangeCount(term);
+              if (rc && !buckets[termKind].rangeCount) buckets[termKind].rangeCount = rc;
+              matchedFormulaTerms++;
+            }
+          });
+          if (matchedFormulaTerms > 0) return;
+        }
+
         const kind = detectKind(line);
         if (!kind) return;
 
-        const pctMatch = line.match(/(\d{1,3}(?:[.,]\d{1,2})?)\s*%/);
-        const pct = pctMatch ? parseFloat(pctMatch[1].replace(',', '.')) : null;
-        const date = normalizeSpanishDate(line, semYear);
+        const pct = extractLineWeightPct(line);
+        const isDocMetaDate = /aprobaci[oó]n\s+del\s+programa|fecha\s+de\s+aprobaci[oó]n|actualizaci[oó]n|vigente/i.test(line);
+        const date = isDocMetaDate ? '' : normalizeSpanishDate(line, semYear);
         const room = extractRoomFromLine(line, sigla);
 
         // Solo extraer nota explícita de evaluación (evita confundir "puntaje máximo: 100" o "nota de aprobación: 55")
@@ -8278,14 +8475,16 @@ Usa para "sede" uno de: "Casa Central", "San Joaquín", "Vitacura", "Viña del M
           }
         }
 
-        const numMatch = line.match(/(?:cert[aá]men|control(?:\s+de\s+laboratorio)?|laboratorio|lab|quiz|tarea|proyecto|taller|\bcl|\bctr|\bc|\bl|\bq|\bt)\s*#?\s*(\d{1,2})\b/i);
+        // Evitar que "(2 a 3)" se confunda con un número de ítem individual ("Certamen 2")
+        const lineWithoutRange = line.replace(/\(\s*\d{1,2}\s*(?:a|-|–|hasta)\s*\d{1,2}\s*\)/gi, ' ');
+        const numMatch = lineWithoutRange.match(/(?:cert[aá]men|control(?:\s+de\s+laboratorio)?|laboratorio|lab|quiz|tarea|taller|proyecto|ayudant[ií]a|examen|\bcl|\bctr|\bc|\bl|\bq|\bt)\s*#?\s*(\d{1,2})\b/i);
 
+        const rangeCount = extractRangeCount(line);
         if (!numMatch && pct !== null && pct > 0 && pct <= 100) {
           buckets[kind].totalWeight = pct;
-          const countMatch = line.match(/(\d{1,2})\s*(?:cert[aá]menes|controles(?:\s+de\s+laboratorio)?|laboratorios|labs|tareas|proyectos|talleres)/i);
-          if (countMatch && buckets[kind].items.length === 0) {
-            const count = Math.min(15, Number(countMatch[1]));
-            for (let n = 1; n <= count; n++) {
+          if (rangeCount) buckets[kind].rangeCount = rangeCount;
+          if (rangeCount && buckets[kind].items.length === 0) {
+            for (let n = 1; n <= rangeCount; n++) {
               const p = prefixMap[kind];
               const key = `${p.id}${n}`;
               if (!seenItemKeys.has(key)) {
@@ -8340,24 +8539,35 @@ Usa para "sede" uno de: "Casa Central", "San Joaquín", "Vitacura", "Viña del M
         if (b.items.length === 0 && b.totalWeight === null) return;
         if (b.items.length === 0 && b.totalWeight !== null) {
           const p = prefixMap[k];
-          b.items.push({
-            id: `${p.id}1`,
-            name: `${p.label} 1 (${p.short}1)`,
-            shortName: `${p.short}1`,
-            weightPercent: b.totalWeight,
-            date: '',
-            room: '',
-            grade: null
-          });
+          const count = b.rangeCount || (k === 'certamen' ? 3 : (k === 'control' ? 4 : 1));
+          for (let n = 1; n <= count; n++) {
+            b.items.push({
+              id: `${p.id}${n}`,
+              name: count === 1 ? p.label : `${p.label} ${n} (${p.short}${n})`,
+              shortName: count === 1 ? p.short : `${p.short}${n}`,
+              weightPercent: null,
+              date: '',
+              room: '',
+              grade: null
+            });
+          }
         }
         b.items.sort((a, bItem) => a.id.localeCompare(bItem.id, undefined, { numeric: true }));
 
         const missingWeights = b.items.filter(it => it.weightPercent === null);
         if (missingWeights.length > 0 && b.totalWeight !== null) {
           const assigned = b.items.reduce((s, it) => s + (it.weightPercent || 0), 0);
-          const rem = Math.max(0, b.totalWeight - assigned);
-          const per = rem / missingWeights.length;
-          missingWeights.forEach(it => { it.weightPercent = Number(per.toFixed(2)); });
+          const rem = Math.max(0, Number((b.totalWeight - assigned).toFixed(2)));
+          const per = Number((rem / missingWeights.length).toFixed(2));
+          let running = 0;
+          missingWeights.forEach((it, idx) => {
+            if (idx === missingWeights.length - 1) {
+              it.weightPercent = Math.max(0, Number((rem - running).toFixed(2)));
+            } else {
+              it.weightPercent = per;
+              running = Number((running + per).toFixed(2));
+            }
+          });
         } else {
           missingWeights.forEach(it => { it.weightPercent = 0; });
         }
@@ -8369,50 +8579,26 @@ Usa para "sede" uno de: "Casa Central", "San Joaquín", "Vitacura", "Viña del M
         });
       });
 
-      if (evalGroups.length === 0) {
-        evalGroups.push({
-          groupName: 'Certámenes (75%)',
-          items: [
-            { id: 'c1', name: 'Certamen 1 (C1)', shortName: 'C1', weightPercent: 25, date: '', room: '', grade: null },
-            { id: 'c2', name: 'Certamen 2 (C2)', shortName: 'C2', weightPercent: 25, date: '', room: '', grade: null },
-            { id: 'c3', name: 'Certamen 3 (C3)', shortName: 'C3', weightPercent: 25, date: '', room: '', grade: null }
-          ]
-        });
-      }
-
-      return { sigla, sct, year: semYear, sede, evalGroups };
+      const usedFallback = evalGroups.length === 0;
+      return { sigla, name, sct, year: semYear, sede, evalGroups, usedFallback };
     }
 
-    async function callGeminiSyllabusExtractor(apiKey, modelName, combinedText, imageFiles, defaultYear = null) {
+    async function callGeminiSyllabusExtractor(apiKey, modelName, combinedText, binaryFiles, defaultYear = null) {
       const targetYear = Number(defaultYear) || getActiveSemesterYear();
-      const prompt = `Analiza este programa/cronograma universitario en español y devuelve SOLO JSON válido sin markdown con esta estructura exacta:
-{"name":"Cálculo I","sigla":"MAT071","sct":6,"evalGroups":[{"groupName":"Certámenes (75%)","items":[{"id":"c1","name":"Certamen 1 (C1)","shortName":"C1","weightPercent":25,"date":"${targetYear}-09-22","grade":null}]}],"approvalRules":{"minFinalGrade":55,"minCertamenAvg":null,"minLabAvg":null,"exemptionGrade":null}}
+      const prompt = `Analiza este programa/cronograma universitario oficial (USM / UTFSM) en español y devuelve SOLO JSON válido sin markdown con esta estructura exacta:
+{"name":"Cálculo en Varias Variables","sigla":"MAT00225","sct":6,"evalGroups":[{"groupName":"Certámenes (75%)","items":[{"id":"c1","name":"Certamen 1 (C1)","shortName":"C1","weightPercent":25,"date":"","grade":null},{"id":"c2","name":"Certamen 2 (C2)","shortName":"C2","weightPercent":25,"date":"","grade":null},{"id":"c3","name":"Certamen 3 (C3)","shortName":"C3","weightPercent":25,"date":"","grade":null}]},{"groupName":"Controles (25%)","items":[{"id":"q1","name":"Control 1 (Q1)","shortName":"Q1","weightPercent":6.25,"date":"","grade":null},{"id":"q2","name":"Control 2 (Q2)","shortName":"Q2","weightPercent":6.25,"date":"","grade":null},{"id":"q3","name":"Control 3 (Q3)","shortName":"Q3","weightPercent":6.25,"date":"","grade":null},{"id":"q4","name":"Control 4 (Q4)","shortName":"Q4","weightPercent":6.25,"date":"","grade":null}]}],"approvalRules":{"minFinalGrade":55,"minCertamenAvg":null,"minLabAvg":null,"exemptionGrade":null}}
 Reglas estrictas:
-1. Extrae "name" (nombre oficial de la asignatura si aparece en el documento; si no aparece, usa "").
-2. Extrae "sigla" en mayúsculas (ej. MAT071, FIS111) y "sct" (número entero de créditos SCT).
-3. Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de laboratorio en "evalGroups" con ponderaciones en % que sumen 100 si aparecen.
-4. Extrae fechas reales en formato YYYY-MM-DD usando el año del documento (o "" si no aparece fecha); nunca inventes fechas de años anteriores.
-5. Si el programa especifica reglas de aprobación adicionales (nota mínima final distinta de 55, promedio mínimo de certámenes, laboratorio independiente mínimo o nota de eximición), inclúyelas en "approvalRules"; de lo contrario deja minFinalGrade en 55 y las demás en null.`;
+1. Extrae "name" (nombre oficial de la asignatura desde "Identificación de la asignatura" o "Asignatura"; si no aparece, usa "").
+2. Extrae la "sigla" oficial del ramo en mayúsculas (3 a 5 dígitos, ej. MAT00225, MAT071, FIS111) desde "Identificación de la asignatura" e IGNORA cualquier sigla que aparezca en "Prerrequisitos" o "Correquisitos".
+3. Extrae "sct" (entero de créditos SCT).
+4. Extrae TODOS los componentes evaluativos que sumen 100%: certámenes, controles, controles de laboratorio, laboratorios, tareas, talleres, proyectos, ayudantías, asistencia, participación, presentaciones y exámenes (incluyendo tablas sin signo "%" y fórmulas decimales como NS = 0,75(...) + 0,25(...)). Si el programa indica un rango de cantidad (ej. "Certámenes (2 a 3): 75%", "Controles (2 a 6): 25%"), genera la cantidad superior o estándar (ej. 3 certámenes de 25% y 4 o 6 controles que sumen 25%) para que siempre sumen exactamente 100%.
+5. Extrae fechas reales de evaluaciones en formato YYYY-MM-DD (del periodo ${targetYear} si aplica, o "" si no hay fechas de evaluaciones). NO confundas fechas de aprobación/actualización del documento de años anteriores con fechas de evaluaciones.
+6. Si el programa especifica reglas de aprobación adicionales (nota mínima final distinta de 55, promedio mínimo de certámenes, laboratorio independiente mínimo o nota de eximición), inclúyelas en "approvalRules"; de lo contrario deja minFinalGrade en 55 y las demás en null.`;
 
-      const parts = [{ text: prompt + '\n\nCONTENIDO:\n' + combinedText.slice(0, 30000) }];
-      for (const img of imageFiles) {
-        const b64 = await fileToBase64(img);
-        parts.push({ inline_data: { mime_type: img.type || 'image/jpeg', data: b64 } });
-      }
-
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName || 'gemini-2.5-flash')}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts }],
-          generationConfig: { responseMimeType: 'application/json' }
-        })
-      });
-      if (!res.ok) throw new Error(`Error API Gemini (${res.status}). Verifica tu clave y nombre de modelo.`);
-      const json = await res.json();
-      const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      return JSON.parse(rawText.replace(/```json|```/g, '').trim());
+      const parts = [{ text: prompt + (combinedText ? '\n\nCONTENIDO EXTRAÍDO:\n' + combinedText.slice(0, 30000) : '') }];
+      const binParts = await buildGeminiBinaryParts(binaryFiles);
+      parts.push(...binParts);
+      return await requestGeminiJson(apiKey, modelName, parts);
     }
 
     async function runDocumentImporter() {
@@ -8439,22 +8625,37 @@ Reglas estrictas:
       try {
         let combinedText = extraText ? `[TEXTO PEGADO]\n${extraText}\n\n` : '';
         const perFileBlocks = extraText ? [{ name: 'texto_pegado.txt', text: extraText }] : [];
-        const imageFiles = [];
+        const binaryFilesForGemini = [];
+        let geminiFallbackWarning = '';
 
         for (let i = 0; i < importerFiles.length; i++) {
           const f = importerFiles[i];
-          statusBox.textContent = `Leyendo archivo ${i + 1} de ${importerFiles.length}: ${f.name}...`;
+          const lowerName = String(f.name || '').toLowerCase();
+          const isPdf = lowerName.endsWith('.pdf') || f.type === 'application/pdf';
+          statusBox.textContent = `Leyendo archivo ${i + 1} de ${importerFiles.length}: ${f.name}…`;
           if ((f.type || '').startsWith('image/')) {
-            imageFiles.push(f);
+            binaryFilesForGemini.push(f);
             continue;
           }
-          const txt = await extractTextFromFile(f);
-          combinedText += `\n[ARCHIVO: ${f.name}]\n${txt}\n`;
-          perFileBlocks.push({ name: f.name, text: txt });
+          if (isPdf && Number(f.size) <= MAX_GEMINI_PDF_BYTES) {
+            binaryFilesForGemini.push(f);
+          }
+          try {
+            const txt = await extractTextFromFile(f);
+            if (txt && txt.trim()) {
+              combinedText += `\n[ARCHIVO: ${f.name}]\n${txt}\n`;
+              perFileBlocks.push({ name: f.name, text: txt });
+            }
+          } catch (extractErr) {
+            // Si hay API Key y el PDF se adjuntó de forma nativa para Gemini, continuar sin abortar
+            if (!(apiKey && isPdf && Number(f.size) <= MAX_GEMINI_PDF_BYTES)) {
+              throw extractErr;
+            }
+          }
         }
 
-        if (imageFiles.length > 0 && !apiKey) {
-          statusBox.textContent = 'Las imágenes solo pueden leerse activando el modo IA opcional con tu propia API key de Gemini. Procesando el resto del texto...';
+        if (binaryFilesForGemini.some(f => (f.type || '').startsWith('image/')) && !apiKey) {
+          statusBox.textContent = 'Las imágenes solo pueden leerse activando el modo IA opcional con tu propia API key de Gemini. Procesando el resto del texto…';
         }
 
         const targetPeriod = normalizePeriodKey(document.getElementById('impTargetSemSelect')?.value || importerTargetSemester || getAdminCatalogPeriod());
@@ -8470,11 +8671,14 @@ Reglas estrictas:
           if (apiKey) {
             statusBox.textContent = 'Extrayendo y clasificando profesores con Gemini…';
             try {
-              importerParsedConsultations = await callGeminiConsultationsExtractor(apiKey, modelName, combinedText, imageFiles, targetSede);
+              importerParsedConsultations = await callGeminiConsultationsExtractor(apiKey, modelName, combinedText, binaryFilesForGemini, targetSede);
             } catch (aiErr) {
-              console.warn('Gemini falló al extraer horarios, usando lector local gratuito:', aiErr);
+              const aiMsg = aiErr?.message || 'Error al llamar a Gemini.';
+              console.warn('Gemini falló al extraer horarios:', aiErr);
+              errBox.textContent = aiMsg;
+              errBox.style.display = 'block';
+              showToast(aiMsg, true);
               if (!combinedText.trim()) throw aiErr;
-              showToast('Gemini no respondió; se usó el lector local gratuito', true);
               importerParsedConsultations = parseConsultationsFromDocumentBlocks(perFileBlocks, targetSede);
             }
           } else {
@@ -8494,11 +8698,15 @@ Reglas estrictas:
         if (apiKey) {
           statusBox.textContent = 'Analizando estructura con Gemini…';
           try {
-            parsed = await callGeminiSyllabusExtractor(apiKey, modelName, combinedText, imageFiles, targetYear);
+            parsed = await callGeminiSyllabusExtractor(apiKey, modelName, combinedText, binaryFilesForGemini, targetYear);
           } catch (aiErr) {
-            console.warn('Gemini falló al analizar programa, usando lector local gratuito:', aiErr);
+            const aiMsg = aiErr?.message || 'Error al llamar a Gemini.';
+            console.warn('Gemini falló al analizar programa:', aiErr);
+            geminiFallbackWarning = aiMsg;
+            errBox.textContent = `${aiMsg} — Se usó el lector local como respaldo.`;
+            errBox.style.display = 'block';
+            showToast(aiMsg, true);
             if (!combinedText.trim()) throw aiErr;
-            showToast('Gemini no respondió; se usó el lector local gratuito', true);
             parsed = parseSyllabusTextSmart(combinedText, targetYear);
           }
         } else {
@@ -8521,7 +8729,9 @@ Reglas estrictas:
           year: Number(parsed?.year) || targetYear,
           sede: parsed?.sede || targetSede,
           evalGroups: Array.isArray(parsed?.evalGroups) ? parsed.evalGroups : [],
-          approvalRules: detectedApprovalRules || existingInTarget?.approvalRules || null
+          approvalRules: detectedApprovalRules || existingInTarget?.approvalRules || null,
+          usedFallback: Boolean(parsed?.usedFallback),
+          geminiFallbackWarning
         };
 
         // Detectar opcionalmente horarios de consulta embebidos en el programa
@@ -8534,9 +8744,11 @@ Reglas estrictas:
 
         renderImporterStep2();
       } catch (err) {
-        errBox.textContent = err?.message || 'Ocurrió un error al leer los documentos.';
+        const msg = err?.message || 'Ocurrió un error al leer los documentos.';
+        errBox.textContent = msg;
         errBox.style.display = 'block';
         statusBox.style.display = 'none';
+        showToast(msg, true);
       } finally {
         btn.disabled = false;
         btn.textContent = 'Analizar documentos';
@@ -8709,14 +8921,29 @@ Reglas estrictas:
           return parts.join(' · ');
         })();
 
+        const noEvalsDetected = importerParsedData.usedFallback || importerParsedData.evalGroups.length === 0;
+        const step2HeaderText = noEvalsDetected
+          ? `⚠️ Revisión manual · Destino: <strong>${escapeHtml(importerTargetSemester || getAdminCatalogPeriod())}</strong> · Confirma el nombre del ramo:`
+          : `✅ ¡Listo! Destino: <strong>${escapeHtml(importerTargetSemester || getAdminCatalogPeriod())}</strong> · Confirma el nombre del ramo:`;
+
         step2.innerHTML = `
         <div class="doc-name-highlight">
           <label for="impCourseName" style="display:block; font-weight:800; color:var(--usm-green-text); font-size:0.95rem; margin-bottom:0.4rem;">
-            ✅ ¡Listo! Destino: <strong>${escapeHtml(importerTargetSemester || getAdminCatalogPeriod())}</strong> · Confirma el nombre del ramo:
+            ${step2HeaderText}
           </label>
           <input type="text" class="form-input" id="impCourseName" value="${escapeHtml(importerParsedData.name || '')}" placeholder="Ej: Física General Electromagnetismo" style="background:var(--surface-elevated); font-weight:600;">
           ${detectedRulesSummary ? `<div style="font-size:0.78rem; color:var(--usm-green-text); font-weight:700; margin-top:0.45rem;">📋 Reglas de aprobación detectadas: ${escapeHtml(detectedRulesSummary)}</div>` : ''}
         </div>
+        ${importerParsedData.geminiFallbackWarning ? `
+          <div class="alert-box alert-error" role="alert" style="margin-bottom:0.75rem;">
+            ⚠️ <strong>Gemini no pudo analizar el archivo:</strong> ${escapeHtml(importerParsedData.geminiFallbackWarning)} · Se aplicó el lector local como respaldo.
+          </div>
+        ` : ''}
+        ${noEvalsDetected ? `
+          <div class="alert-box alert-warn" role="status" aria-live="polite" style="margin-bottom:0.75rem;">
+            No se detectaron evaluaciones automáticamente en el texto del programa. Usa <strong>+ Agregar evaluación</strong> abajo para cargarlas manualmente o activa el modo IA con Gemini.
+          </div>
+        ` : ''}
         ${importerParsedConsultations.length > 0 ? `
           <div class="alert-box alert-warn" style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.75rem;">
             <span style="font-size:0.8rem;">También se detectaron <strong>${importerParsedConsultations.length}</strong> horario(s) de consulta en este documento.</span>
@@ -8741,7 +8968,10 @@ Reglas estrictas:
 
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.6rem;">
           <span style="font-weight:800; font-size:0.88rem;">Evaluaciones detectadas · Suma: <span id="impWeightSum" style="color:${Math.abs(totalW - 100) < 0.2 ? 'var(--status-approved-text)' : 'var(--warn-text)'};">${totalW.toFixed(2)}%</span></span>
-          <button type="button" class="btn-secondary" style="font-size:0.76rem; padding:0.3rem 0.65rem;" onclick="normalizeImporterWeights()">Ajustar suma a 100%</button>
+          <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+            <button type="button" class="btn-secondary" id="impAddEvalBtn" style="font-size:0.76rem; padding:0.3rem 0.65rem;" onclick="addImporterEvalRow()">+ Agregar evaluación</button>
+            <button type="button" class="btn-secondary" style="font-size:0.76rem; padding:0.3rem 0.65rem;" onclick="normalizeImporterWeights()">Ajustar suma a 100%</button>
+          </div>
         </div>
 
         <div style="max-height:36vh; overflow-y:auto; padding-right:0.25rem; margin-bottom:0.85rem;">
@@ -8772,6 +9002,52 @@ Reglas estrictas:
       setTimeout(() => document.getElementById('impCourseName')?.focus(), 80);
     }
 
+    function syncImporterStep2MetaFromDom() {
+      if (!importerParsedData) return;
+      const nameEl = document.getElementById('impCourseName');
+      const siglaEl = document.getElementById('impCourseSigla');
+      const sctEl = document.getElementById('impCourseSct');
+      const hexEl = document.getElementById('impCourseHex');
+      if (nameEl) importerParsedData.name = nameEl.value;
+      if (siglaEl) importerParsedData.sigla = siglaEl.value.toUpperCase().trim();
+      if (sctEl) importerParsedData.sct = parseInt(sctEl.value, 10) || 6;
+      if (hexEl) importerParsedData.hex = safeHex(hexEl.value, '#1B4332');
+    }
+
+    function addImporterEvalRow() {
+      if (!importerParsedData) return;
+      syncImporterStep2MetaFromDom();
+      const currentTotal = importerParsedData.evalGroups.reduce(
+        (s, g) => s + g.items.reduce((a, it) => a + (Number(it.weightPercent) || 0), 0),
+        0
+      );
+      const remaining = Math.max(0, Number((100 - currentTotal).toFixed(2)));
+      if (importerParsedData.evalGroups.length === 0) {
+        importerParsedData.evalGroups.push({ groupName: 'Evaluaciones', items: [] });
+      }
+      const targetGroup = importerParsedData.evalGroups[importerParsedData.evalGroups.length - 1];
+      const nextNum = targetGroup.items.length + 1;
+      targetGroup.items.push({
+        id: `ev_${Date.now()}_${nextNum}`,
+        name: `Evaluación ${nextNum}`,
+        shortName: `E${nextNum}`,
+        weightPercent: remaining,
+        date: '',
+        room: '',
+        grade: null
+      });
+      importerParsedData.usedFallback = false;
+      renderImporterStep2();
+      setTimeout(() => {
+        const rows = document.querySelectorAll('#importerStep2 .doc-preview-row');
+        const lastRowInput = rows[rows.length - 1]?.querySelector('input[type="text"]');
+        if (lastRowInput) {
+          lastRowInput.focus();
+          lastRowInput.select();
+        }
+      }, 90);
+    }
+
     function updateImporterWeight(gIdx, iIdx, val) {
       importerParsedData.evalGroups[gIdx].items[iIdx].weightPercent = Number(val) || 0;
       const total = importerParsedData.evalGroups.reduce((s, g) => s + g.items.reduce((a, it) => a + (Number(it.weightPercent) || 0), 0), 0);
@@ -8783,12 +9059,14 @@ Reglas estrictas:
     }
 
     function removeImporterItem(gIdx, iIdx) {
+      syncImporterStep2MetaFromDom();
       importerParsedData.evalGroups[gIdx].items.splice(iIdx, 1);
       importerParsedData.evalGroups = importerParsedData.evalGroups.filter(g => g.items.length > 0);
       renderImporterStep2();
     }
 
     function normalizeImporterWeights() {
+      syncImporterStep2MetaFromDom();
       const total = importerParsedData.evalGroups.reduce((s, g) => s + g.items.reduce((a, it) => a + (Number(it.weightPercent) || 0), 0), 0);
       if (total <= 0) return;
       let sum = 0;
