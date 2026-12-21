@@ -1998,8 +1998,15 @@
       dates: { [INITIAL_REAL_SEM.periodKey]: {} },
       customEvents: [],
       adminGeminiApiKey: '',
-      adminGeminiModel: 'gemini-2.5-flash'
+      adminGeminiModel: 'gemini-3.5-flash-lite'
     };
+
+    const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+    function normalizeGeminiModel(model) {
+      const clean = String(model || '').trim();
+      if (!clean || clean.toLowerCase() === 'gemini-2.5-flash') return DEFAULT_GEMINI_MODEL;
+      return clean;
+    }
 
     // Sin profesores hardcodeados: /consultations en Firestore es la única fuente de verdad
     const defaultProfesoresConsulta = [];
@@ -2491,7 +2498,7 @@
               : (Array.isArray(parsed.catalog) && parsed.catalog.length > 0 ? parsed.catalog : JSON.parse(JSON.stringify(initialCatalogData))))),
         consultations: Array.isArray(state.consultations) ? state.consultations : [],
         adminGeminiApiKey: window.isAdminUser(window.currentUser) ? String(parsed.adminGeminiApiKey || '').trim() : '',
-        adminGeminiModel: String(parsed.adminGeminiModel || 'gemini-2.5-flash').trim() || 'gemini-2.5-flash'
+        adminGeminiModel: normalizeGeminiModel(parsed.adminGeminiModel)
       };
 
       const semKeys = Object.keys(next.semesters);
@@ -3145,6 +3152,9 @@
       const norm = normalizeSedeValue(val);
       state.userSede = norm;
       state.selectedProfSede = norm || 'ALL';
+      if (state.activeTab === 'profs') {
+        state.selectedProfFilter = 'ALL';
+      }
       renderUserSedeUI();
       saveState();
       if (state.activeTab === 'profs') {
@@ -3877,7 +3887,10 @@
         <div class="course-grid">
           <div>
             <div class="card" style="padding:0; overflow:hidden;">
-              <h2 style="padding:1.2rem 1.5rem 0.75rem; font-size:1.1rem; font-weight:800; color:var(--usm-green-text);">Evaluaciones y Ponderaciones</h2>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap; padding:1.2rem 1.5rem 0.75rem;">
+                <h2 style="font-size:1.1rem; font-weight:800; color:var(--usm-green-text); margin:0;">Evaluaciones y Ponderaciones${course.customWeights ? ' <span style="font-size:0.75rem; font-weight:700; color:var(--text-muted);">(personalizado)</span>' : ''}</h2>
+                <button type="button" class="btn-secondary" id="editCourseEvalsBtn" style="padding:0.35rem 0.75rem; font-size:0.8rem;" onclick="openStudentEvalEditorModal('${escapeHtml(courseId)}')">✏️ Ajustar evaluaciones</button>
+              </div>
               ${renderGroupedTables(courseId, evalGroups)}
             </div>
 
@@ -3915,6 +3928,286 @@
       `;
 
       renderSimulatorControls(courseId, evalGroups);
+    }
+
+    // ============ EDITOR PERSONAL DE EVALUACIONES DEL ESTUDIANTE ============
+    let studentEvalEditorState = null;
+
+    function getStudentEvalTotalWeight() {
+      if (!studentEvalEditorState || !Array.isArray(studentEvalEditorState.groups)) return 0;
+      return studentEvalEditorState.groups.reduce(
+        (sum, g) => sum + (g.items || []).reduce((a, it) => a + (Number(it.weightPercent) || 0), 0),
+        0
+      );
+    }
+
+    function openStudentEvalEditorModal(courseId) {
+      const semKey = state.currentSemester;
+      const sem = state.semesters?.[semKey];
+      const course = sem?.courses?.find(c => c.id === courseId);
+      if (!course) return;
+
+      const currentGroups = getCourseGroupedEvals(courseId);
+      studentEvalEditorState = {
+        courseId,
+        semKey,
+        groups: JSON.parse(JSON.stringify(currentGroups || []))
+      };
+
+      renderStudentEvalEditorBody();
+      openModalOverlay();
+    }
+
+    function updateStudentEvalWeightSummaryUI() {
+      const total = getStudentEvalTotalWeight();
+      const itemCount = (studentEvalEditorState?.groups || []).reduce((s, g) => s + (g.items?.length || 0), 0);
+      const isExact = itemCount > 0 && Math.abs(total - 100) < 0.05;
+      const statusEl = document.getElementById('studentEvalWeightStatus');
+      const saveBtn = document.getElementById('studentEvalSaveBtn');
+
+      if (statusEl) {
+        if (itemCount === 0) {
+          statusEl.style.color = 'var(--status-danger-text, #DC2626)';
+          statusEl.textContent = 'Agrega al menos una evaluación (suma actual: 0.00% · faltan 100.00 pts)';
+        } else if (isExact) {
+          statusEl.style.color = 'var(--status-approved-text)';
+          statusEl.textContent = `Suma total: ${total.toFixed(2)}% ✓ Lista para guardar`;
+        } else if (total < 100) {
+          statusEl.style.color = 'var(--status-danger-text, #DC2626)';
+          statusEl.textContent = `Suma total: ${total.toFixed(2)}% · Faltan ${(100 - total).toFixed(2)} pts para llegar a 100%`;
+        } else {
+          statusEl.style.color = 'var(--status-danger-text, #DC2626)';
+          statusEl.textContent = `Suma total: ${total.toFixed(2)}% · Sobran ${(total - 100).toFixed(2)} pts sobre 100%`;
+        }
+      }
+      if (saveBtn) {
+        saveBtn.disabled = !isExact;
+      }
+    }
+
+    function renderStudentEvalEditorBody() {
+      if (!studentEvalEditorState) return;
+      const body = document.getElementById('modalBody');
+      const { courseId, groups } = studentEvalEditorState;
+      const sem = state.semesters?.[studentEvalEditorState.semKey];
+      const course = sem?.courses?.find(c => c.id === courseId);
+      const courseLabel = course ? `${course.id} · ${course.name}` : courseId;
+
+      body.innerHTML = `
+        <h2 style="margin-bottom:0.35rem;">✏️ Ajustar evaluaciones</h2>
+        <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:0.85rem;">
+          Personaliza las evaluaciones de <strong>${escapeHtml(courseLabel)}</strong> solo en tu semestre actual. Las notas y fechas ya ingresadas se conservan.
+        </p>
+
+        <div id="studentEvalWeightStatus" role="status" aria-live="polite" style="font-size:0.86rem; font-weight:800; margin-bottom:0.75rem; padding:0.55rem 0.75rem; border-radius:10px; background:var(--surface-subtle); border:1px solid var(--border-color);"></div>
+
+        <div style="max-height:42vh; overflow-y:auto; padding-right:0.25rem; margin-bottom:0.85rem;">
+          ${groups.map((g, gIdx) => {
+            const gTotal = (g.items || []).reduce((s, it) => s + (Number(it.weightPercent) || 0), 0);
+            return `
+            <div style="background:var(--surface-subtle); border:1px solid var(--border-color); border-radius:12px; padding:0.7rem; margin-bottom:0.65rem;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:0.4rem; flex-wrap:wrap; margin-bottom:0.5rem;">
+                <span style="font-weight:800; font-size:0.84rem; color:var(--usm-green-text);">${escapeHtml(g.groupName)} <span id="studentEvalGroupSum_${gIdx}" style="font-weight:700; color:var(--text-muted);">(${gTotal.toFixed(2)}%)</span></span>
+                <div style="display:flex; gap:0.35rem; flex-wrap:wrap;">
+                  <button type="button" class="btn-secondary" style="padding:0.25rem 0.55rem; font-size:0.74rem;" onclick="distributeStudentEvalGroup(${gIdx})">Repartir parejo en el grupo</button>
+                  <button type="button" class="btn-secondary" style="padding:0.25rem 0.55rem; font-size:0.74rem;" onclick="addStudentEvalItem(${gIdx})">+ Agregar</button>
+                </div>
+              </div>
+              ${(g.items || []).length === 0 ? `<p style="font-size:0.78rem; color:var(--text-muted); margin:0.25rem 0;">Sin evaluaciones en este grupo.</p>` : (g.items || []).map((it, iIdx) => `
+                <div style="display:grid; grid-template-columns:1fr 96px auto; gap:0.4rem; align-items:center; margin-bottom:0.4rem;">
+                  <input type="text" class="form-input" aria-label="Nombre de evaluación" style="padding:0.38rem 0.55rem; font-size:0.82rem;" value="${escapeHtml(it.name || '')}" placeholder="Nombre evaluación" oninput="updateStudentEvalItemName(${gIdx}, ${iIdx}, this.value)">
+                  <input type="number" step="0.01" min="0" max="100" class="form-input" aria-label="Ponderación en porcentaje" style="padding:0.38rem 0.5rem; font-size:0.82rem;" value="${Number(it.weightPercent) || 0}" placeholder="%" oninput="updateStudentEvalItemWeight(${gIdx}, ${iIdx}, this.value)">
+                  <button type="button" class="btn-danger" style="padding:0.35rem 0.55rem;" title="Eliminar evaluación" aria-label="Eliminar ${escapeHtml(it.name || `evaluación ${iIdx + 1}`)}" onclick="removeStudentEvalItem(${gIdx}, ${iIdx})">×</button>
+                </div>
+              `).join('')}
+            </div>
+            `;
+          }).join('')}
+        </div>
+
+        <div id="studentEvalErrorBox" class="alert-box alert-error" role="alert" style="display:none; margin-bottom:0.7rem;"></div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+          <button type="button" class="btn-secondary" id="studentEvalRestoreBtn" style="font-size:0.8rem; padding:0.45rem 0.8rem;" onclick="restoreOfficialCourseEvals('${escapeHtml(courseId)}')">Restaurar programa oficial</button>
+          <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+            <button type="button" class="btn-secondary" onclick="closeModal()">Cancelar</button>
+            <button type="button" class="btn-primary" id="studentEvalSaveBtn" onclick="saveStudentEvalEditor()">Guardar cambios</button>
+          </div>
+        </div>
+      `;
+
+      updateStudentEvalWeightSummaryUI();
+    }
+
+    function updateStudentEvalItemName(gIdx, iIdx, val) {
+      if (!studentEvalEditorState?.groups?.[gIdx]?.items?.[iIdx]) return;
+      studentEvalEditorState.groups[gIdx].items[iIdx].name = val;
+    }
+
+    function updateStudentEvalItemWeight(gIdx, iIdx, val) {
+      if (!studentEvalEditorState?.groups?.[gIdx]?.items?.[iIdx]) return;
+      const num = parseFloat(val);
+      studentEvalEditorState.groups[gIdx].items[iIdx].weightPercent = Number.isFinite(num) && num >= 0 ? num : 0;
+      const gSumEl = document.getElementById(`studentEvalGroupSum_${gIdx}`);
+      if (gSumEl) {
+        const gTotal = studentEvalEditorState.groups[gIdx].items.reduce((s, it) => s + (Number(it.weightPercent) || 0), 0);
+        gSumEl.textContent = `(${gTotal.toFixed(2)}%)`;
+      }
+      updateStudentEvalWeightSummaryUI();
+    }
+
+    function addStudentEvalItem(gIdx) {
+      if (!studentEvalEditorState?.groups?.[gIdx]) return;
+      const g = studentEvalEditorState.groups[gIdx];
+      const nextNum = (g.items?.length || 0) + 1;
+      const baseLabel = String(g.groupName || 'Evaluación').replace(/\s*\([^)]*\)\s*$/, '').trim() || 'Evaluación';
+      const prefix = baseLabel.toLowerCase().includes('cert') ? 'c'
+        : (baseLabel.toLowerCase().includes('control') ? 'q'
+        : (baseLabel.toLowerCase().includes('lab') ? 'l'
+        : (baseLabel.toLowerCase().includes('tarea') ? 't' : 'ev')));
+      const existingIds = new Set(studentEvalEditorState.groups.flatMap(gr => (gr.items || []).map(it => it.id)));
+      let idNum = nextNum;
+      let newId = `${prefix}${idNum}`;
+      while (existingIds.has(newId) || newId === 'global') {
+        idNum++;
+        newId = `${prefix}${idNum}`;
+      }
+      g.items.push({
+        id: newId,
+        name: `${baseLabel.replace(/es$/i, '').replace(/s$/i, '') || 'Evaluación'} ${nextNum}`,
+        shortName: newId.toUpperCase(),
+        weightPercent: 0
+      });
+      renderStudentEvalEditorBody();
+    }
+
+    function removeStudentEvalItem(gIdx, iIdx) {
+      if (!studentEvalEditorState?.groups?.[gIdx]?.items) return;
+      studentEvalEditorState.groups[gIdx].items.splice(iIdx, 1);
+      renderStudentEvalEditorBody();
+    }
+
+    function distributeStudentEvalGroup(gIdx) {
+      if (!studentEvalEditorState?.groups?.[gIdx]) return;
+      const g = studentEvalEditorState.groups[gIdx];
+      const count = g.items?.length || 0;
+      if (count === 0) return;
+
+      let targetGroupTotal = g.items.reduce((s, it) => s + (Number(it.weightPercent) || 0), 0);
+      if (targetGroupTotal <= 0) {
+        const m = String(g.groupName || '').match(/(\d+(?:[.,]\d+)?)\s*%/);
+        if (m) targetGroupTotal = parseFloat(m[1].replace(',', '.')) || 0;
+      }
+      if (targetGroupTotal <= 0) {
+        const otherSum = studentEvalEditorState.groups.reduce(
+          (sum, gr, idx) => idx === gIdx ? sum : sum + (gr.items || []).reduce((a, it) => a + (Number(it.weightPercent) || 0), 0),
+          0
+        );
+        targetGroupTotal = Math.max(0, Number((100 - otherSum).toFixed(2)));
+      }
+
+      const per = Number((targetGroupTotal / count).toFixed(2));
+      let running = 0;
+      g.items.forEach((it, idx) => {
+        if (idx === count - 1) {
+          it.weightPercent = Math.max(0, Number((targetGroupTotal - running).toFixed(2)));
+        } else {
+          it.weightPercent = per;
+          running = Number((running + per).toFixed(2));
+        }
+      });
+      renderStudentEvalEditorBody();
+    }
+
+    function saveStudentEvalEditor() {
+      if (!studentEvalEditorState) return false;
+      const { courseId, semKey, groups } = studentEvalEditorState;
+      const errBox = document.getElementById('studentEvalErrorBox');
+      if (errBox) errBox.style.display = 'none';
+
+      const total = getStudentEvalTotalWeight();
+      const nonEmptyGroups = groups.filter(g => Array.isArray(g.items) && g.items.length > 0);
+      if (nonEmptyGroups.length === 0) {
+        if (errBox) {
+          errBox.textContent = 'Debe existir al menos una evaluación en el ramo.';
+          errBox.style.display = 'block';
+        }
+        return false;
+      }
+      if (Math.abs(total - 100) >= 0.05) {
+        if (errBox) {
+          errBox.textContent = `La suma de ponderaciones debe ser exactamente 100% (actualmente ${total.toFixed(2)}%).`;
+          errBox.style.display = 'block';
+        }
+        updateStudentEvalWeightSummaryUI();
+        return false;
+      }
+
+      const sem = state.semesters?.[semKey];
+      const course = sem?.courses?.find(c => c.id === courseId);
+      if (!course) return false;
+
+      const seenIds = new Set(['global']);
+      const cleanedGroups = nonEmptyGroups.map((g, gIdx) => {
+        const cleanedItems = g.items.map((it, iIdx) => {
+          let baseId = String(it.id || it.shortName || `ev_${gIdx}_${iIdx}`).toLowerCase().replace(/[^a-z0-9_]/g, '') || `ev_${gIdx}_${iIdx}`;
+          if (baseId === 'global') baseId = 'ev_global';
+          let itemId = baseId;
+          let suffix = 1;
+          while (seenIds.has(itemId)) {
+            itemId = `${baseId}_${suffix++}`;
+          }
+          seenIds.add(itemId);
+          return {
+            id: itemId,
+            name: String(it.name || `Evaluación ${iIdx + 1}`).trim() || `Evaluación ${iIdx + 1}`,
+            shortName: String(it.shortName || itemId.toUpperCase()).trim() || itemId.toUpperCase(),
+            weightPercent: Number(Number(it.weightPercent || 0).toFixed(2))
+          };
+        });
+        const gSum = cleanedItems.reduce((s, it) => s + it.weightPercent, 0);
+        const cleanTitle = String(g.groupName || `Grupo ${gIdx + 1}`).replace(/\s*\(\d+(?:[.,]\d+)?%\)\s*$/, '').trim();
+        return {
+          groupName: `${cleanTitle} (${Number(gSum.toFixed(2))}%)`,
+          items: cleanedItems
+        };
+      });
+
+      course.evalGroups = cleanedGroups;
+      course.customWeights = true;
+      studentEvalEditorState = null;
+
+      saveState();
+      closeModal();
+      renderCourse(document.getElementById('main-content'), courseId);
+      showToast(`Evaluaciones de ${course.id} guardadas (100%)`);
+      return true;
+    }
+
+    function restoreOfficialCourseEvals(courseId) {
+      const semKey = studentEvalEditorState?.semKey || state.currentSemester;
+      const sem = state.semesters?.[semKey];
+      const course = sem?.courses?.find(c => c.id === courseId);
+      if (!course) return false;
+
+      const periodCatalog = getCatalogForSemester(sem?.periodKey || semKey);
+      const official = periodCatalog.find(c =>
+        (course.courseKey && c.courseKey && c.courseKey === course.courseKey) || c.id === course.id
+      );
+
+      if (official && Array.isArray(official.evalGroups) && official.evalGroups.length > 0) {
+        course.evalGroups = JSON.parse(JSON.stringify(official.evalGroups));
+      } else {
+        course.evalGroups = JSON.parse(JSON.stringify(getDefaultGroupedEvals(course.id)));
+      }
+      course.customWeights = false;
+      studentEvalEditorState = null;
+
+      saveState();
+      closeModal();
+      renderCourse(document.getElementById('main-content'), courseId);
+      showToast(`Programa oficial restaurado para ${course.id}`);
+      return true;
     }
 
     // Actualiza totales, estado y simulador SIN destruir los inputs de la tabla (mantiene el foco al usar Tab)
@@ -4527,7 +4820,11 @@
     function renderProfs(container) {
       const allProfs = getConsultationsList();
       const activeFilter = state.selectedProfFilter || 'ALL';
-      const activeSede = state.selectedProfSede || 'ALL';
+      const lockedUserSede = normalizeSedeValue(state.userSede || '');
+      const activeSede = lockedUserSede || state.selectedProfSede || 'ALL';
+      if (lockedUserSede && state.selectedProfSede !== lockedUserSede) {
+        state.selectedProfSede = lockedUserSede;
+      }
 
       const sedesPresent = Array.from(new Set([
         ...USM_SEDES,
@@ -4547,20 +4844,21 @@
       ])).sort((a, b) => a.localeCompare(b));
 
       const countFor = (cat) => cat === 'ALL' ? bySede.length : bySede.filter(p => p.ramo === cat).length;
+      const visibleCount = lockedUserSede ? bySede.length : allProfs.length;
       const statusSubtitle = (!consultationsHydrated && consultationsFetchInFlight)
         ? 'Cargando horarios de consulta…'
-        : `${allProfs.length} ${allProfs.length === 1 ? 'profesor publicado' : 'profesores publicados'}`;
+        : `${visibleCount} ${visibleCount === 1 ? 'profesor publicado' : 'profesores publicados'}`;
       const currentSearch = state.profSearchQuery || '';
+      const sedeScopeLabel = lockedUserSede ? getSedeFullLabel(lockedUserSede) : 'UTFSM Multi-Sede';
 
-      container.innerHTML = `
-        <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.75rem; flex-wrap:wrap; margin-bottom:0.8rem;">
-            <div>
-              <h1 class="view-title" style="margin-bottom: 0.3rem; font-weight: 800;">👨‍🏫 Horarios de Consulta</h1>
-              <p style="color: var(--text-muted); font-size: 0.9rem;">Atención de Alumnos · UTFSM Multi-Sede (${escapeHtml(statusSubtitle)})</p>
-            </div>
+      const sedeSelectorHtml = lockedUserSede
+        ? `
+          <div id="profsLockedSedeBanner" style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.65rem; padding:0.5rem 0.75rem; border-radius:10px; background:var(--surface-subtle); border:1px solid var(--border-color);">
+            <span style="font-size:0.84rem; font-weight:700; color:var(--usm-green-text);">📍 Mostrando horarios de <strong>${escapeHtml(getSedeFullLabel(lockedUserSede))}</strong> (${bySede.length})</span>
+            <button type="button" class="btn-secondary" id="profsShowAllSedesBtn" style="padding:0.28rem 0.65rem; font-size:0.78rem;" onclick="changeUserSede('')">Ver todas las sedes (Multi-Sede)</button>
           </div>
-
+        `
+        : `
           <div class="filter-pills" style="margin-bottom:0.65rem;">
             <button type="button" class="filter-pill ${activeSede === 'ALL' ? 'active' : ''}" aria-pressed="${activeSede === 'ALL' ? 'true' : 'false'}" onclick="filterProfsBySede('ALL')">Todas las sedes (${countForSede('ALL')})</button>
             ${sedesPresent.map(sede => {
@@ -4568,6 +4866,18 @@
               return `<button type="button" class="filter-pill ${activeSede === sede ? 'active' : ''}" aria-pressed="${activeSede === sede ? 'true' : 'false'}" onclick="filterProfsBySede('${escapeHtml(sede)}')">📍 ${escapeHtml(getSedeFullLabel(sede))} (${cnt})</button>`;
             }).join('')}
           </div>
+        `;
+
+      container.innerHTML = `
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.75rem; flex-wrap:wrap; margin-bottom:0.8rem;">
+            <div>
+              <h1 class="view-title" style="margin-bottom: 0.3rem; font-weight: 800;">👨‍🏫 Horarios de Consulta</h1>
+              <p style="color: var(--text-muted); font-size: 0.9rem;">Atención de Alumnos · ${escapeHtml(sedeScopeLabel)} (${escapeHtml(statusSubtitle)})</p>
+            </div>
+          </div>
+
+          ${sedeSelectorHtml}
 
           <div class="filter-pills">
             <button type="button" class="filter-pill ${activeFilter === 'ALL' ? 'active' : ''}" aria-pressed="${activeFilter === 'ALL' ? 'true' : 'false'}" onclick="filterProfsByCategory('ALL')">Todos (${countFor('ALL')})</button>
@@ -4602,7 +4912,8 @@
     }
 
     function resetProfsFilters() {
-      state.selectedProfSede = 'ALL';
+      const lockedUserSede = normalizeSedeValue(state.userSede || '');
+      state.selectedProfSede = lockedUserSede || 'ALL';
       state.selectedProfFilter = 'ALL';
       state.profSearchQuery = '';
       renderProfs(document.getElementById('main-content'));
@@ -4610,7 +4921,8 @@
 
     function getFilteredProfs() {
       const cat = state.selectedProfFilter || 'ALL';
-      const sede = state.selectedProfSede || 'ALL';
+      const lockedUserSede = normalizeSedeValue(state.userSede || '');
+      const sede = lockedUserSede || state.selectedProfSede || 'ALL';
       const rawSearch = document.getElementById('profSearchBar')?.value ?? (state.profSearchQuery || '');
       const search = normalizeSearchText(rawSearch.trim());
 
@@ -5604,11 +5916,33 @@
       }
     }
 
+    const COURSE_COLOR_PALETTE = [
+      '#1B4332', '#1D4ED8', '#B91C1C', '#7C3AED',
+      '#0F766E', '#C2410C', '#0369A1', '#BE185D',
+      '#4338CA', '#15803D', '#B45309', '#6D28D9',
+      '#0E7490', '#9F1239', '#374151', '#4D7C0F'
+    ];
+
+    function pickNextAvailableCourseColor(periodKey, excludeCourseKey = null) {
+      const periodCatalog = getCatalogForSemester(periodKey);
+      const used = new Set(
+        periodCatalog
+          .filter(c => !excludeCourseKey || (c.courseKey || c.docId || c.id) !== excludeCourseKey)
+          .map(c => safeHex(c.hex, '').toUpperCase())
+          .filter(Boolean)
+      );
+      const free = COURSE_COLOR_PALETTE.find(hex => !used.has(hex.toUpperCase()));
+      return free || COURSE_COLOR_PALETTE[periodCatalog.length % COURSE_COLOR_PALETTE.length];
+    }
+
     function openCourseEditorModal(catalogIdx, targetPeriod = null) {
       const period = normalizePeriodKey(targetPeriod || getAdminCatalogPeriod());
       const periodCatalog = getCatalogForSemester(period);
       const existing = catalogIdx !== null && catalogIdx !== undefined ? periodCatalog[catalogIdx] : null;
       const isEdit = Boolean(existing);
+      const initialHex = existing
+        ? safeHex(existing.hex, '#1B4332')
+        : pickNextAvailableCourseColor(period);
 
       adminCourseEditorCtx = {
         isEdit,
@@ -5666,7 +6000,7 @@
           </div>
           <div class="form-group" style="flex:1; min-width:120px;">
             <label class="form-label" for="newCourseHex">Color Distintivo</label>
-            <input type="color" class="form-input" id="newCourseHex" value="${safeHex(existing?.hex, '#2563EB')}" style="height:43px; padding:0.25rem;">
+            <input type="color" class="form-input" id="newCourseHex" value="${initialHex}" style="height:43px; padding:0.25rem;">
           </div>
         </div>
 
@@ -5858,6 +6192,18 @@
       const conflict = periodCatalog.find(c => c.id === sigla && c.courseKey !== courseKey);
       if (conflict) {
         errBox.textContent = `Ya existe otro ramo (${conflict.name}) con la sigla ${sigla} en el periodo ${targetPeriod}.`;
+        errBox.style.display = 'block';
+        return;
+      }
+
+      const normalizedHex = hex.toUpperCase();
+      const colorConflict = periodCatalog.find(c =>
+        (c.courseKey || c.docId || c.id) !== courseKey &&
+        safeHex(c.hex, '').toUpperCase() === normalizedHex
+      );
+      if (colorConflict) {
+        const suggestedHex = pickNextAvailableCourseColor(targetPeriod, courseKey);
+        errBox.innerHTML = `El color <strong>${escapeHtml(normalizedHex)}</strong> ya está usado por <strong>${escapeHtml(colorConflict.id)} (${escapeHtml(colorConflict.name)})</strong> en el periodo ${escapeHtml(targetPeriod)}. <button type="button" class="btn-secondary" style="margin-left:0.4rem; padding:0.2rem 0.55rem; font-size:0.76rem;" onclick="const el=document.getElementById('newCourseHex'); if(el){ el.value='${escapeHtml(suggestedHex)}'; } const eb=document.getElementById('courseFormError'); if(eb){ eb.style.display='none'; }">Usar color libre (${escapeHtml(suggestedHex)})</button>`;
         errBox.style.display = 'block';
         return;
       }
@@ -6556,7 +6902,7 @@
       };
       if (window.isAdminUser(window.currentUser)) {
         const key = String(state.adminGeminiApiKey || '').trim();
-        const model = String(state.adminGeminiModel || 'gemini-2.5-flash').trim() || 'gemini-2.5-flash';
+        const model = normalizeGeminiModel(state.adminGeminiModel);
         if (key) base.adminGeminiApiKey = key;
         base.adminGeminiModel = model;
       }
@@ -6594,7 +6940,7 @@
         dates: { [realSem.periodKey]: {} },
         customEvents: [],
         adminGeminiApiKey: '',
-        adminGeminiModel: 'gemini-2.5-flash'
+        adminGeminiModel: DEFAULT_GEMINI_MODEL
       };
     }
 
@@ -7639,18 +7985,26 @@
       const isAdm = window.isAdminUser(window.currentUser);
       const vaultKey = isAdm ? String(state.adminGeminiApiKey || '').trim() : '';
       const sessionKey = sessionStorage.getItem('rumbo_gemini_key') || '';
-      const vaultModel = isAdm ? String(state.adminGeminiModel || '').trim() : '';
-      const sessionModel = sessionStorage.getItem('rumbo_gemini_model') || '';
+      const rawVaultModel = isAdm ? String(state.adminGeminiModel || '').trim() : '';
+      const rawSessionModel = sessionStorage.getItem('rumbo_gemini_model') || '';
+      const vaultModel = rawVaultModel ? normalizeGeminiModel(rawVaultModel) : '';
+      const sessionModel = rawSessionModel ? normalizeGeminiModel(rawSessionModel) : '';
+      if (isAdm && rawVaultModel && vaultModel !== rawVaultModel) {
+        state.adminGeminiModel = vaultModel;
+      }
+      if (rawSessionModel && sessionModel !== rawSessionModel) {
+        sessionStorage.setItem('rumbo_gemini_model', sessionModel);
+      }
       return {
         apiKey: vaultKey || sessionKey || '',
-        model: vaultModel || sessionModel || 'gemini-2.5-flash',
+        model: vaultModel || sessionModel || DEFAULT_GEMINI_MODEL,
         savedInVault: Boolean(vaultKey)
       };
     }
 
     function syncAdminGeminiSettingsFromModal(forceCloudSync = false) {
       const keyVal = (document.getElementById('docGeminiKeyInput')?.value || '').trim();
-      const modelVal = (document.getElementById('docGeminiModelInput')?.value || 'gemini-2.5-flash').trim() || 'gemini-2.5-flash';
+      const modelVal = normalizeGeminiModel(document.getElementById('docGeminiModelInput')?.value);
       const saveVault = Boolean(document.getElementById('docGeminiSaveVault')?.checked);
 
       if (keyVal) sessionStorage.setItem('rumbo_gemini_key', keyVal);
@@ -7659,7 +8013,7 @@
 
       if (window.isAdminUser(window.currentUser)) {
         const prevKey = String(state.adminGeminiApiKey || '');
-        const prevModel = String(state.adminGeminiModel || 'gemini-2.5-flash');
+        const prevModel = normalizeGeminiModel(state.adminGeminiModel);
         const nextKey = saveVault ? keyVal : '';
         state.adminGeminiApiKey = nextKey;
         state.adminGeminiModel = modelVal;
@@ -7681,7 +8035,7 @@
       sessionStorage.removeItem('rumbo_gemini_model');
       if (window.isAdminUser(window.currentUser)) {
         state.adminGeminiApiKey = '';
-        state.adminGeminiModel = 'gemini-2.5-flash';
+        state.adminGeminiModel = DEFAULT_GEMINI_MODEL;
         saveState();
         if (window.userCloudReady && !window.guestMode) {
           scheduleCloudUserSync(true);
@@ -7692,7 +8046,7 @@
       const chk = document.getElementById('docGeminiSaveVault');
       const badge = document.getElementById('docGeminiSummaryStatus');
       if (keyInp) keyInp.value = '';
-      if (modelInp) modelInp.value = 'gemini-2.5-flash';
+      if (modelInp) modelInp.value = DEFAULT_GEMINI_MODEL;
       if (chk) chk.checked = false;
       if (badge) badge.textContent = ' (opcional — para PDFs escaneados o imágenes)';
       showToast('API Key de Gemini borrada de tu bóveda y sesión');
@@ -7780,7 +8134,7 @@
               <button type="button" class="auth-eye-btn" aria-label="Mostrar contraseña" aria-pressed="false" onclick="toggleAuthPassVis('docGeminiKeyInput', this)">👁️</button>
             </div>
             <label class="form-label" for="docGeminiModelInput" style="font-size:0.78rem; margin-top:0.45rem;">Modelo Gemini</label>
-            <input type="text" class="form-input" id="docGeminiModelInput" placeholder="gemini-2.5-flash" spellcheck="false" autocapitalize="off" value="${escapeHtml(savedModel)}" style="font-size:0.82rem;" oninput="syncAdminGeminiSettingsFromModal(false)">
+            <input type="text" class="form-input" id="docGeminiModelInput" placeholder="gemini-3.5-flash-lite" spellcheck="false" autocapitalize="off" value="${escapeHtml(savedModel)}" style="font-size:0.82rem;" oninput="syncAdminGeminiSettingsFromModal(false)">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap; margin-top:0.65rem;">
               <label style="display:inline-flex; align-items:center; gap:0.45rem; font-size:0.78rem; font-weight:600; color:var(--text-main); cursor:pointer;">
                 <input type="checkbox" id="docGeminiSaveVault" ${savedInVault ? 'checked' : ''} onchange="syncAdminGeminiSettingsFromModal(true)" style="width:15px; height:15px; accent-color:var(--usm-green);">
@@ -8260,7 +8614,7 @@
       let hint = '';
       if (status === 400) hint = 'API Key inválida o solicitud rechazada';
       else if (status === 403) hint = 'Permiso denegado (revisa restricciones de dominio/API en Google AI Studio)';
-      else if (status === 404) hint = 'Modelo no encontrado (prueba gemini-2.5-flash)';
+      else if (status === 404) hint = 'Modelo no encontrado (prueba gemini-3.5-flash-lite)';
       else if (status === 429) hint = 'Cuota o límite de peticiones excedido';
       const detail = apiMsg ? `: ${apiMsg}` : '';
       const hintPart = hint ? ` (${hint})` : '';
@@ -8268,7 +8622,7 @@
     }
 
     async function requestGeminiJson(apiKey, modelName, parts) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName || 'gemini-2.5-flash')}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(normalizeGeminiModel(modelName))}:generateContent?key=${encodeURIComponent(apiKey)}`;
       let res;
       try {
         res = await fetch(url, {
@@ -8592,8 +8946,9 @@ Reglas estrictas:
 2. Extrae la "sigla" oficial del ramo en mayúsculas (3 a 5 dígitos, ej. MAT00225, MAT071, FIS111) desde "Identificación de la asignatura" e IGNORA cualquier sigla que aparezca en "Prerrequisitos" o "Correquisitos".
 3. Extrae "sct" (entero de créditos SCT).
 4. Extrae TODOS los componentes evaluativos que sumen 100%: certámenes, controles, controles de laboratorio, laboratorios, tareas, talleres, proyectos, ayudantías, asistencia, participación, presentaciones y exámenes (incluyendo tablas sin signo "%" y fórmulas decimales como NS = 0,75(...) + 0,25(...)). Si el programa indica un rango de cantidad (ej. "Certámenes (2 a 3): 75%", "Controles (2 a 6): 25%"), genera la cantidad superior o estándar (ej. 3 certámenes de 25% y 4 o 6 controles que sumen 25%) para que siempre sumen exactamente 100%.
-5. Extrae fechas reales de evaluaciones en formato YYYY-MM-DD (del periodo ${targetYear} si aplica, o "" si no hay fechas de evaluaciones). NO confundas fechas de aprobación/actualización del documento de años anteriores con fechas de evaluaciones.
-6. Si el programa especifica reglas de aprobación adicionales (nota mínima final distinta de 55, promedio mínimo de certámenes, laboratorio independiente mínimo o nota de eximición), inclúyelas en "approvalRules"; de lo contrario deja minFinalGrade en 55 y las demás en null.`;
+5. Si el ramo combina porcentajes anidados (ej. 80% Cátedra [75% Certámenes, 15% Tareas, 10% Controles] + 20% Laboratorio [50% Controles Lab, 50% Informes]), multiplica los porcentajes reales para que la suma plana de todas las evaluaciones en "evalGroups" sea exactamente 100%.
+6. Extrae fechas reales de evaluaciones en formato YYYY-MM-DD (del periodo ${targetYear} si aplica, o "" si no hay fechas de evaluaciones). NO confundas fechas de aprobación/actualización del documento de años anteriores con fechas de evaluaciones.
+7. Si el programa especifica reglas de aprobación adicionales (nota mínima final distinta de 55, promedio mínimo de certámenes, laboratorio independiente mínimo o nota de eximición), inclúyelas en "approvalRules"; de lo contrario deja minFinalGrade en 55 y las demás en null.`;
 
       const parts = [{ text: prompt + (combinedText ? '\n\nCONTENIDO EXTRAÍDO:\n' + combinedText.slice(0, 30000) : '') }];
       const binParts = await buildGeminiBinaryParts(binaryFiles);
@@ -8607,7 +8962,7 @@ Reglas estrictas:
       const statusBox = document.getElementById('importerStatusBox');
       const btn = document.getElementById('importerAnalyzeBtn');
       const apiKey = (document.getElementById('docGeminiKeyInput')?.value || '').trim();
-      const modelName = (document.getElementById('docGeminiModelInput')?.value || 'gemini-2.5-flash').trim();
+      const modelName = normalizeGeminiModel(document.getElementById('docGeminiModelInput')?.value);
 
       errBox.style.display = 'none';
       statusBox.style.display = 'none';
@@ -8725,7 +9080,7 @@ Reglas estrictas:
           sigla: detectedSigla,
           name: detectedName || existingInTarget?.name || '',
           sct: Number(parsed?.sct) || existingInTarget?.sct || 6,
-          hex: safeHex(existingInTarget?.hex, '#1B4332'),
+          hex: existingInTarget ? safeHex(existingInTarget.hex, '#1B4332') : pickNextAvailableCourseColor(targetPeriod),
           year: Number(parsed?.year) || targetYear,
           sede: parsed?.sede || targetSede,
           evalGroups: Array.isArray(parsed?.evalGroups) ? parsed.evalGroups : [],
