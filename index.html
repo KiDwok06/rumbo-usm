@@ -18,6 +18,8 @@
     })();
   </script>
   <title>Rumbo USM - Calculadora y Planificador Sansano</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -40,7 +42,11 @@
       --text-main: #1B4332;
       --text-secondary: #2D4A3E;
       --text-subtle: #415F53;
-      --text-muted: #52796F;
+      --text-muted: #476960;
+      --input-border: #8E8473;
+      --focus-ring: #1B4332;
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
       --danger-bg: #FDE8E8;
       --danger-text: #9B1C1C;
       --warn-bg: #FEF3C7;
@@ -76,8 +82,8 @@
       --card-hover-shadow: 0 6px 16px rgba(27, 67, 50, 0.11);
       --badge-mat070: #1B4332;
       --badge-mat061: #6B46C1;
-      --badge-fis111: #059669;
-      --badge-inf129: #D97706;
+      --badge-fis111: #047857;
+      --badge-inf129: #B45309;
       --badge-mat071: #2563EB;
       --badge-personal: #111827;
     }
@@ -90,8 +96,10 @@
       --surface-subtle: #13251D;
       --surface-muted: #213A2F;
       --usm-green: #2D6A4F;
-      --usm-green-light: #40916C;
+      --usm-green-light: #357A5B;
       --usm-green-text: #74C69D;
+      --input-border: #5E907A;
+      --focus-ring: #74C69D;
       --brand-accent: #52B788;
       --usm-mint: #1D3B2E;
       --soft-green-bg: #1E3B2E;
@@ -144,6 +152,42 @@
     body { background-color: var(--bg-main); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; transition: background-color 0.2s ease, color 0.2s ease; }
 
     button { font-family: inherit; }
+    button, a, input, select, textarea, summary, [role="button"] { touch-action: manipulation; }
+
+    .skip-link {
+      position: fixed;
+      top: 0.65rem;
+      left: 0.75rem;
+      z-index: 2100;
+      background: var(--usm-green);
+      color: #FFFFFF;
+      padding: 0.6rem 1rem;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-decoration: none;
+      box-shadow: var(--card-hover-shadow);
+      transform: translateY(-160%);
+      transition: transform 160ms var(--ease-out);
+    }
+    .skip-link:focus,
+    .skip-link:focus-visible {
+      transform: translateY(0);
+    }
+
+    :is(button, a, input, select, textarea, summary, [tabindex], [role="button"]):focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+      scroll-margin-top: 5.5rem;
+    }
+    main:focus { outline: none; }
+
+    .view-title { font-size: 1.5rem; font-weight: 800; line-height: 1.2; }
+    .section-h2 { font-size: 1.17rem; font-weight: 800; line-height: 1.25; }
+
+    .hero-score, .required-number, .input-grade, .global-input, .sim-grade, td {
+      font-variant-numeric: tabular-nums;
+    }
 
     header {
       background-color: var(--surface-white);
@@ -167,6 +211,7 @@
 
     .menu-toggle {
       display: none;
+      position: relative;
       align-items: center;
       justify-content: center;
       width: 40px;
@@ -178,6 +223,12 @@
       font-size: 1.2rem;
       cursor: pointer;
       flex-shrink: 0;
+      transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), transform 140ms var(--ease-out);
+    }
+    .menu-toggle::after {
+      content: "";
+      position: absolute;
+      inset: -2px;
     }
 
     .brand {
@@ -219,12 +270,16 @@
     .semester-select {
       padding: 0.5rem 0.9rem;
       border-radius: 20px;
-      border: 1px solid var(--border-color);
+      border: 1px solid var(--input-border);
       font-weight: 700;
       font-size: 0.85rem;
       background: var(--surface-elevated);
       color: var(--text-main);
       max-width: 240px;
+    }
+
+    .sidebar-mobile-controls {
+      display: none;
     }
 
     .layout { display: flex; flex: 1; position: relative; }
@@ -246,13 +301,24 @@
       inset: 0;
       background: rgba(0, 0, 0, 0.45);
       z-index: 105;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 200ms var(--ease-out), visibility 0s linear 200ms;
     }
-    .sidebar-backdrop.open { display: block; }
+    .sidebar-backdrop.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transition: opacity 260ms var(--ease-out), visibility 0s linear 0s;
+    }
 
+    .sidebar-nav { display: flex; flex-direction: column; gap: 1.5rem; }
     .nav-group { display: flex; flex-direction: column; gap: 0.4rem; }
     .nav-label { font-size: 0.7rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.4rem; display: flex; justify-content: space-between; align-items: center; }
 
     .btn-icon-add {
+      position: relative;
       background: var(--soft-green-bg);
       color: var(--usm-green-text);
       border: none;
@@ -266,6 +332,12 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), transform 140ms var(--ease-out);
+    }
+    .btn-icon-add::after {
+      content: "";
+      position: absolute;
+      inset: -9px;
     }
     .btn-icon-add:hover { background: var(--usm-green); color: white; }
 
@@ -283,7 +355,7 @@
       cursor: pointer;
       width: 100%;
       text-align: left;
-      transition: all 0.2s;
+      transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), transform 140ms var(--ease-out);
     }
     .nav-btn:hover { background-color: var(--accent-cream); color: var(--usm-green-text); }
     .nav-btn.active { background-color: var(--usm-green); color: white; }
@@ -296,7 +368,7 @@
       padding: 0.6rem 0.8rem;
       border-radius: 8px;
       cursor: pointer;
-      transition: background 0.2s;
+      transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), transform 140ms var(--ease-out);
       font-size: 0.85rem;
       font-weight: 600;
       border: none;
@@ -392,6 +464,7 @@
       cursor: pointer;
       backdrop-filter: blur(5px);
       white-space: nowrap;
+      transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), transform 140ms var(--ease-out);
     }
     .rules-btn:hover { background: rgba(255,255,255,0.28); }
 
@@ -454,12 +527,18 @@
     .global-tag.active { color: var(--status-approved-text); background: var(--status-approved-bg); }
     .global-desc { font-size: 0.85rem; color: var(--text-subtle); line-height: 1.45; margin-bottom: 1rem; }
     .global-input-box {
-      border: 1px solid var(--border-color);
+      border: 1px solid var(--input-border);
       border-radius: 10px;
       padding: 0.75rem 1rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      transition: border-color 160ms var(--ease-out);
+    }
+    .global-input-box:focus-within {
+      border-color: var(--focus-ring);
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 1px;
     }
     .global-input {
       border: none;
@@ -470,6 +549,7 @@
       width: 90px;
       color: var(--text-main);
     }
+    .global-input:focus-visible { outline: none; }
 
     .eval-group-header {
       background: var(--surface-subtle);
@@ -492,7 +572,7 @@
     .input-grade {
       width: 82px;
       padding: 0.5rem;
-      border: 1px solid var(--border-color);
+      border: 1px solid var(--input-border);
       border-radius: 8px;
       background: var(--surface-elevated);
       color: var(--text-main);
@@ -500,9 +580,10 @@
       text-align: center;
       font-size: 0.95rem;
     }
-    .input-grade:focus, .input-date:focus, .global-input:focus {
-      outline: 2px solid var(--usm-green);
-      border-color: var(--usm-green);
+    .input-grade:focus-visible, .input-date:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 1px;
+      border-color: var(--focus-ring);
     }
     .date-input-wrap {
       display: flex;
@@ -512,7 +593,7 @@
     }
     .input-date {
       padding: 0.4rem 0.5rem;
-      border: 1px solid var(--border-color);
+      border: 1px solid var(--input-border);
       border-radius: 6px;
       background: var(--surface-elevated);
       color: var(--text-main);
@@ -520,6 +601,7 @@
       max-width: 150px;
     }
     .btn-delete-date {
+      position: relative;
       background: var(--surface-muted);
       border: none;
       color: var(--text-muted);
@@ -532,6 +614,12 @@
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+      transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), transform 140ms var(--ease-out);
+    }
+    .btn-delete-date::after {
+      content: "";
+      position: absolute;
+      inset: -9px;
     }
     .btn-delete-date:hover { background: var(--danger-bg); color: var(--danger-text); }
 
@@ -563,12 +651,12 @@
       flex-shrink: 0;
     }
     .sim-needed { font-size: 0.92rem; font-weight: 600; color: var(--text-main); flex: 1; min-width: 180px; }
-    .btn-try { background: var(--sim-btn-bg); color: var(--sim-title); border: none; padding: 0.45rem 1rem; border-radius: 8px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+    .btn-try { background: var(--sim-btn-bg); color: var(--sim-title); border: none; padding: 0.45rem 1rem; border-radius: 8px; font-weight: 700; cursor: pointer; flex-shrink: 0; transition: background-color 160ms var(--ease-out), transform 140ms var(--ease-out); }
     .btn-try:hover { background: var(--sim-btn-hover); }
 
     .cal-header-bar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
     .cal-nav-actions { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
-    .cal-nav-btn { background: var(--surface-elevated); border: 1px solid var(--border-color); padding: 0.5rem 0.9rem; border-radius: 8px; font-weight: 700; cursor: pointer; color: var(--text-main); font-size: 0.85rem; }
+    .cal-nav-btn { background: var(--surface-elevated); border: 1px solid var(--border-color); padding: 0.5rem 0.9rem; border-radius: 8px; font-weight: 700; cursor: pointer; color: var(--text-main); font-size: 0.85rem; transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), transform 140ms var(--ease-out); }
     .cal-nav-btn:hover { background: var(--accent-cream); border-color: var(--usm-green); }
 
     .calendar-scroll { width: 100%; overflow-x: auto; padding-bottom: 0.25rem; }
@@ -581,7 +669,7 @@
       border-radius: 10px;
       padding: 0.4rem;
       cursor: pointer;
-      transition: all 0.2s;
+      transition: border-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out), background-color 160ms var(--ease-out), transform 140ms var(--ease-out);
       text-align: left;
       display: flex;
       flex-direction: column;
@@ -593,7 +681,8 @@
     .cal-event-tag { font-size: 0.65rem; font-weight: 700; color: white; padding: 0.2rem 0.4rem; border-radius: 4px; margin-bottom: 0.2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .filter-pills { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
-    .filter-pill { padding: 0.4rem 0.9rem; border-radius: 20px; border: 1px solid var(--border-color); background: var(--surface-elevated); font-size: 0.8rem; font-weight: 700; cursor: pointer; color: var(--text-muted); }
+    .filter-pill { padding: 0.4rem 0.9rem; border-radius: 20px; border: 1px solid var(--border-color); background: var(--surface-elevated); font-size: 0.8rem; font-weight: 700; cursor: pointer; color: var(--text-muted); transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), border-color 160ms var(--ease-out), transform 140ms var(--ease-out); }
+    .filter-pill:hover:not(.active) { background: var(--accent-cream); color: var(--usm-green-text); }
     .filter-pill.active { background: var(--usm-green); color: white; border-color: var(--usm-green); }
 
     .modal-overlay {
@@ -606,10 +695,16 @@
       padding: 1rem;
       z-index: 1000;
       opacity: 0;
+      visibility: hidden;
       pointer-events: none;
-      transition: opacity 0.2s;
+      transition: opacity 160ms var(--ease-out), visibility 0s linear 160ms;
     }
-    .modal-overlay.open { opacity: 1; pointer-events: auto; }
+    .modal-overlay.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transition: opacity 220ms var(--ease-out), visibility 0s linear 0s;
+    }
     .modal-content {
       background: var(--surface-white);
       border: 1px solid var(--border-color);
@@ -620,8 +715,16 @@
       width: 100%;
       max-height: 88vh;
       overflow-y: auto;
+      overscroll-behavior: contain;
       display: flex;
       flex-direction: column;
+      transform: translateY(8px) scale(0.96);
+      transform-origin: center;
+      transition: transform 160ms var(--ease-out);
+    }
+    .modal-overlay.open .modal-content {
+      transform: translateY(0) scale(1);
+      transition: transform 240ms var(--ease-out);
     }
 
     .prof-card {
@@ -638,17 +741,66 @@
     .prof-name { font-weight: 700; color: var(--usm-green-text); }
     .prof-meta { font-size: 0.8rem; color: var(--text-muted); }
 
-    .btn-primary { background: var(--usm-green); color: white; border: none; padding: 0.65rem 1.25rem; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 0.9rem; }
+    .btn-primary { background: var(--usm-green); color: white; border: none; padding: 0.65rem 1.25rem; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 0.9rem; transition: background-color 160ms var(--ease-out), transform 140ms var(--ease-out); }
     .btn-primary:hover { background: var(--usm-green-light); }
-    .btn-secondary { background: var(--btn-sec-bg); color: var(--btn-sec-text); border: none; padding: 0.65rem 1.25rem; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 0.9rem; }
+    .btn-secondary { background: var(--btn-sec-bg); color: var(--btn-sec-text); border: none; padding: 0.65rem 1.25rem; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 0.9rem; transition: background-color 160ms var(--ease-out), transform 140ms var(--ease-out); }
     .btn-secondary:hover { background: var(--btn-sec-hover); }
-    .btn-danger { background: var(--danger-bg); color: var(--danger-text); border: none; padding: 0.5rem 0.9rem; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.85rem; }
+    .btn-danger { background: var(--danger-bg); color: var(--danger-text); border: none; padding: 0.5rem 0.9rem; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.85rem; transition: background-color 160ms var(--ease-out), filter 160ms var(--ease-out), transform 140ms var(--ease-out); }
+    .btn-danger:hover:not(:disabled) { filter: brightness(0.96); }
 
-    .search-bar { width: 100%; padding: 0.75rem 1rem; border: 1px solid var(--border-color); border-radius: 10px; margin-bottom: 1.25rem; font-size: 0.95rem; background: var(--surface-elevated); color: var(--text-main); }
+    :is(.btn-primary, .btn-secondary, .btn-danger, .cal-nav-btn, .filter-pill, .rules-btn, .btn-try, .nav-btn, .course-nav-item, .menu-toggle, .btn-icon-add, .btn-delete-date):not(:disabled):active {
+      transform: scale(0.97);
+    }
+    .auth-tab-btn:not(:disabled):active,
+    .cal-day-cell:not(.cal-day-empty):active {
+      transform: scale(0.985);
+    }
+
+    .btn-icon-remove-course {
+      position: relative;
+      background: none;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1rem;
+      min-width: 34px;
+      min-height: 34px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background-color 160ms var(--ease-out), transform 140ms var(--ease-out);
+    }
+    .btn-icon-remove-course:hover { background: var(--danger-bg); }
+    .btn-icon-remove-course:active { transform: scale(0.95); }
+
+    .btn-chip-remove {
+      position: relative;
+      border: none;
+      background: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 0.95rem;
+      line-height: 1;
+      color: var(--danger-text);
+      min-width: 24px;
+      min-height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn-chip-remove::after {
+      content: "";
+      position: absolute;
+      inset: -6px;
+    }
+
+    .search-bar { width: 100%; padding: 0.75rem 1rem; border: 1px solid var(--input-border); border-radius: 10px; margin-bottom: 1.25rem; font-size: 0.95rem; background: var(--surface-elevated); color: var(--text-main); }
 
     .form-group { margin-bottom: 1rem; }
     .form-label { display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.4rem; color: var(--text-main); }
-    .form-input, .form-select, .form-textarea { width: 100%; padding: 0.65rem 0.75rem; border: 1px solid var(--border-color); border-radius: 10px; font-size: 0.92rem; font-weight: 600; background: var(--surface-elevated); color: var(--text-main); }
+    .form-input, .form-select, .form-textarea { width: 100%; padding: 0.65rem 0.75rem; border: 1px solid var(--input-border); border-radius: 10px; font-size: 0.92rem; font-weight: 600; background: var(--surface-elevated); color: var(--text-main); }
 
     .alert-box {
       padding: 0.75rem 1rem;
@@ -698,7 +850,7 @@
       opacity: 0;
       transform: translateY(12px);
       pointer-events: none;
-      transition: all 0.25s ease;
+      transition: opacity 240ms var(--ease-out), transform 240ms var(--ease-out);
     }
     .toast.show { opacity: 1; transform: translateY(0); }
     .toast.error { background: #9B1C1C; }
@@ -708,10 +860,25 @@
     }
 
     @media (max-width: 900px) {
-      header { padding: 0.75rem 1rem; }
+      header { padding: 0.7rem 0.95rem; gap: 0.5rem; flex-wrap: nowrap; }
+      .header-actions { gap: 0.45rem; flex-wrap: nowrap; }
       .menu-toggle { display: inline-flex; }
       .brand-sub { display: none; }
-      .semester-select { max-width: 155px; font-size: 0.8rem; padding: 0.45rem 0.7rem; }
+      .header-desktop-select { display: none !important; }
+      .sidebar-backdrop { display: block; }
+      .sidebar-mobile-controls {
+        display: flex;
+        flex-direction: column;
+        gap: 0.55rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid var(--border-color);
+      }
+      .sidebar-mobile-controls .semester-select {
+        max-width: 100%;
+        width: 100%;
+        font-size: 0.84rem;
+        padding: 0.55rem 0.8rem;
+      }
 
       aside.sidebar {
         position: fixed;
@@ -722,11 +889,15 @@
         max-width: 82vw;
         z-index: 130;
         transform: translateX(-100%);
-        transition: transform 0.25s ease;
+        transition: transform 200ms var(--ease-out);
         overflow-y: auto;
+        overscroll-behavior: contain;
         box-shadow: 4px 0 24px rgba(0,0,0,0.15);
       }
-      aside.sidebar.open { transform: translateX(0); }
+      aside.sidebar.open {
+        transform: translateX(0);
+        transition: transform 280ms var(--ease-drawer);
+      }
 
       main { padding: 1rem; }
       .hero-card { padding: 1.35rem; }
@@ -748,6 +919,7 @@
       justify-content: center;
       padding: 1.25rem;
       overflow-y: auto;
+      overscroll-behavior: contain;
       background:
         radial-gradient(circle at 15% 20%, rgba(82, 183, 136, 0.22), transparent 42%),
         radial-gradient(circle at 85% 80%, rgba(45, 106, 79, 0.28), transparent 45%),
@@ -851,7 +1023,7 @@
       font-weight: 700;
       color: var(--text-muted);
       cursor: pointer;
-      transition: all 0.18s ease;
+      transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), box-shadow 160ms var(--ease-out), transform 120ms var(--ease-out);
     }
     .auth-tab-btn.active {
       background: var(--surface-elevated);
@@ -867,12 +1039,18 @@
     .auth-pass-wrap .form-input { padding-right: 2.75rem; }
     .auth-eye-btn {
       position: absolute;
-      right: 0.65rem;
+      right: 0.35rem;
       border: none;
+      border-radius: 8px;
       background: transparent;
       cursor: pointer;
       font-size: 1rem;
       color: var(--text-muted);
+      min-width: 36px;
+      min-height: 36px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       padding: 0.25rem;
       line-height: 1;
     }
@@ -977,7 +1155,7 @@
       padding: 1.5rem 1rem;
       text-align: center;
       cursor: pointer;
-      transition: all 0.2s ease;
+      transition: background-color 180ms var(--ease-out), border-color 180ms var(--ease-out), transform 180ms var(--ease-out);
     }
     .doc-dropzone.dragover {
       background: var(--usm-mint);
@@ -1014,12 +1192,50 @@
       align-items: center;
       margin-bottom: 0.45rem;
     }
+    .imp-step1-grid {
+      display: grid;
+      grid-template-columns: 1.3fr 0.85fr 0.95fr;
+      gap: 0.6rem;
+      margin-bottom: 0.85rem;
+    }
+    .imp-step2-meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 0.6fr 0.55fr;
+      gap: 0.65rem;
+      margin-bottom: 0.9rem;
+    }
+    .imp-consult-row-grid {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 0.65rem;
+      margin-bottom: 0.55rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.45rem;
+    }
 
     @media (max-width: 600px) {
+      header { padding: 0.65rem 0.75rem; }
+      .brand-title { font-size: 1.22rem; }
+      .brand-logo { width: 36px; height: 36px; }
       .auth-gate { align-items: flex-start; padding: 1rem 0.85rem; }
       .auth-bento-card { padding: 1.45rem 1.2rem; border-radius: 22px; margin: 0.25rem auto; }
-      .user-chip-btn { max-width: 140px; font-size: 0.76rem; padding: 0.44rem 0.68rem; }
+      .user-chip-btn { max-width: 118px; font-size: 0.75rem; padding: 0.42rem 0.58rem; }
+      #adminHeaderBtn { font-size: 0.75rem !important; padding: 0.42rem 0.58rem !important; white-space: nowrap; }
       .doc-preview-row { grid-template-columns: 1fr 1fr; }
+      .imp-step1-grid,
+      .imp-step2-meta-grid,
+      .imp-consult-row-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 420px) {
+      #adminHeaderBtn .admin-btn-text { display: none; }
+    }
+    @media (pointer: coarse) {
+      .auth-eye-btn { min-width: 42px; min-height: 42px; right: 0.2rem; }
+      .btn-icon-remove-course { min-width: 44px; min-height: 44px; }
     }
   
     /* ============ MODO OSCURO: BOTÓN Y AJUSTES FINOS ============ */
@@ -1055,6 +1271,11 @@
       height: 38px;
       padding: 0;
       border-radius: 12px;
+    }
+    .auth-theme-toggle::after {
+      content: "";
+      position: absolute;
+      inset: -3px;
     }
 
     html[data-theme="dark"] .hero-card {
@@ -1291,6 +1512,19 @@
     @media (prefers-reduced-motion: reduce) {
       .rumbo-intro-overlay { display: none !important; }
       .auth-bento-card.is-entering { animation: none !important; }
+      .modal-content,
+      .modal-overlay.open .modal-content,
+      aside.sidebar,
+      aside.sidebar.open,
+      .toast,
+      .toast.show,
+      .doc-dropzone.dragover {
+        transition-duration: 0.01ms !important;
+      }
+      .modal-content { transform: none !important; }
+      :is(.btn-primary, .btn-secondary, .btn-danger, .cal-nav-btn, .filter-pill, .rules-btn, .btn-try, .nav-btn, .course-nav-item, .menu-toggle, .btn-icon-add, .btn-delete-date, .auth-tab-btn, .cal-day-cell, .btn-theme-toggle):active {
+        transform: none !important;
+      }
     }
   </style>
 
@@ -1363,6 +1597,7 @@
   </script>
 </head>
 <body>
+  <a href="#main-content" class="skip-link">Saltar al contenido principal</a>
 
   <!-- INTRO OPCIÓN 2: DIAL + ESTELA LÍQUIDA -->
   <div id="rumboIntroOverlay" class="rumbo-intro-overlay" aria-hidden="true">
@@ -1416,7 +1651,7 @@
   </div>
 
   <!-- PANTALLA DE LOGIN / REGISTRO (FUSIÓN OPCIÓN 2 + OPCIÓN 3) -->
-  <div id="authGateOverlay" class="auth-gate" role="dialog" aria-modal="true" aria-label="Acceso a Rumbo USM">
+  <div id="authGateOverlay" class="auth-gate" role="dialog" aria-modal="true" aria-labelledby="authBrandTitle">
     <div class="auth-bento-card" id="authBentoCard">
       <button type="button" class="btn-theme-toggle auth-theme-toggle" id="authThemeToggleBtn" aria-label="Activar modo oscuro" title="Cambiar tema" onclick="toggleTheme()">🌙</button>
       <div class="auth-brand-center">
@@ -1430,7 +1665,7 @@
             <circle cx="32" cy="32" r="3.1" fill="#1B4332"/>
           </svg>
         </div>
-        <div class="auth-brand-title">rumbo<span>.</span></div>
+        <div class="auth-brand-title" id="authBrandTitle">rumbo<span>.</span></div>
         <div class="auth-brand-sub" id="authBrandSub">UTFSM · Multi-Sede</div>
       </div>
 
@@ -1445,62 +1680,66 @@
       </div>
 
       <div id="authNormalView">
-        <div class="auth-tabs" role="tablist">
-          <button type="button" class="auth-tab-btn active" id="authTabLogin" role="tab" aria-selected="true" onclick="switchAuthTab('login')">Iniciar sesión</button>
-          <button type="button" class="auth-tab-btn" id="authTabRegister" role="tab" aria-selected="false" onclick="switchAuthTab('register')">Crear cuenta</button>
+        <div class="auth-tabs" role="tablist" aria-label="Modo de acceso">
+          <button type="button" class="auth-tab-btn active" id="authTabLogin" role="tab" aria-selected="true" aria-controls="authTabPanel" tabindex="0" onclick="switchAuthTab('login')" onkeydown="handleAuthTabKeydown(event)">Iniciar sesión</button>
+          <button type="button" class="auth-tab-btn" id="authTabRegister" role="tab" aria-selected="false" aria-controls="authTabPanel" tabindex="-1" onclick="switchAuthTab('register')" onkeydown="handleAuthTabKeydown(event)">Crear cuenta</button>
         </div>
 
-        <div class="auth-note-box">
-          🔐 <strong>Clave exclusiva de Rumbo USM:</strong> no uses la contraseña de tu Portal USM ni la de tu correo. Tus ramos y notas se cifran en tu navegador antes de guardarse en la nube.
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="authEmailInput">Correo electrónico</label>
-          <input type="email" class="form-input" id="authEmailInput" placeholder="tu-correo@usm.cl" autocomplete="email">
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="authPassInput">Contraseña de Rumbo USM</label>
-          <div class="auth-pass-wrap">
-            <input type="password" class="form-input" id="authPassInput" placeholder="Mínimo 8 caracteres" autocomplete="current-password" oninput="updateAuthPassStrength()">
-            <button type="button" class="auth-eye-btn" aria-label="Mostrar u ocultar contraseña" onclick="toggleAuthPassVis('authPassInput', this)">👁️</button>
+        <div id="authTabPanel" role="tabpanel" aria-labelledby="authTabLogin">
+          <div class="auth-note-box">
+            🔐 <strong>Clave exclusiva de Rumbo USM:</strong> no uses la contraseña de tu Portal USM ni la de tu correo. Tus ramos y notas se cifran en tu navegador antes de guardarse en la nube.
           </div>
-          <div class="strength-wrap" id="authStrengthWrap" style="display:none;">
-            <div class="strength-bars">
-              <div class="strength-seg" id="strSeg1"></div>
-              <div class="strength-seg" id="strSeg2"></div>
-              <div class="strength-seg" id="strSeg3"></div>
-              <div class="strength-seg" id="strSeg4"></div>
+
+          <form onsubmit="event.preventDefault(); submitAuthForm();" novalidate>
+            <div class="form-group">
+              <label class="form-label" for="authEmailInput">Correo electrónico</label>
+              <input type="email" class="form-input" id="authEmailInput" placeholder="tu-correo@usm.cl" autocomplete="email">
             </div>
-            <div class="strength-label" id="authStrengthLabel">Escribe al menos 8 caracteres</div>
+
+            <div class="form-group">
+              <label class="form-label" for="authPassInput">Contraseña de Rumbo USM</label>
+              <div class="auth-pass-wrap">
+                <input type="password" class="form-input" id="authPassInput" placeholder="Mínimo 8 caracteres" autocomplete="current-password" oninput="updateAuthPassStrength()">
+                <button type="button" class="auth-eye-btn" aria-label="Mostrar u ocultar contraseña" onclick="toggleAuthPassVis('authPassInput', this)">👁️</button>
+              </div>
+              <div class="strength-wrap" id="authStrengthWrap" style="display:none;">
+                <div class="strength-bars">
+                  <div class="strength-seg" id="strSeg1"></div>
+                  <div class="strength-seg" id="strSeg2"></div>
+                  <div class="strength-seg" id="strSeg3"></div>
+                  <div class="strength-seg" id="strSeg4"></div>
+                </div>
+                <div class="strength-label" id="authStrengthLabel">Escribe al menos 8 caracteres</div>
+              </div>
+            </div>
+
+            <div class="form-group" id="authConfirmGroup" style="display:none;">
+              <label class="form-label" for="authPassConfirmInput">Confirmar contraseña</label>
+              <div class="auth-pass-wrap">
+                <input type="password" class="form-input" id="authPassConfirmInput" placeholder="Repite tu contraseña" autocomplete="new-password">
+                <button type="button" class="auth-eye-btn" aria-label="Mostrar u ocultar confirmación" onclick="toggleAuthPassVis('authPassConfirmInput', this)">👁️</button>
+              </div>
+            </div>
+
+            <label class="auth-remember-row" for="authRememberDevice">
+              <input type="checkbox" id="authRememberDevice">
+              <span>Recuérdame en este dispositivo</span>
+            </label>
+
+            <div id="authErrorBox" class="alert-box alert-error" style="display:none;"></div>
+            <div id="authInfoBox" class="alert-box alert-warn" style="display:none;"></div>
+
+            <button type="submit" class="btn-primary auth-submit-btn" id="authSubmitBtn">Entrar a Rumbo USM</button>
+          </form>
+
+          <div class="auth-links-row">
+            <button type="button" class="auth-link-btn" id="authForgotBtn" onclick="requestAuthPasswordReset()">¿Olvidaste tu contraseña?</button>
+            <span style="font-size:0.74rem; color:var(--text-muted);" id="authModeHint">¿Cuenta nueva? Cambia a «Crear cuenta».</span>
           </div>
-        </div>
 
-        <div class="form-group" id="authConfirmGroup" style="display:none;">
-          <label class="form-label" for="authPassConfirmInput">Confirmar contraseña</label>
-          <div class="auth-pass-wrap">
-            <input type="password" class="form-input" id="authPassConfirmInput" placeholder="Repite tu contraseña" autocomplete="new-password">
-            <button type="button" class="auth-eye-btn" aria-label="Mostrar u ocultar confirmación" onclick="toggleAuthPassVis('authPassConfirmInput', this)">👁️</button>
+          <div class="auth-guest-divider">
+            <button type="button" class="auth-link-btn" style="color:var(--text-muted);" onclick="continueAsGuestLocal()">Probar sin cuenta (solo en este dispositivo)</button>
           </div>
-        </div>
-
-        <label class="auth-remember-row" for="authRememberDevice">
-          <input type="checkbox" id="authRememberDevice">
-          <span>Recuérdame en este dispositivo</span>
-        </label>
-
-        <div id="authErrorBox" class="alert-box alert-error" style="display:none;"></div>
-        <div id="authInfoBox" class="alert-box alert-warn" style="display:none;"></div>
-
-        <button type="button" class="btn-primary auth-submit-btn" id="authSubmitBtn" onclick="submitAuthForm()">Entrar a Rumbo USM</button>
-
-        <div class="auth-links-row">
-          <button type="button" class="auth-link-btn" id="authForgotBtn" onclick="requestAuthPasswordReset()">¿Olvidaste tu contraseña?</button>
-          <span style="font-size:0.74rem; color:var(--text-muted);" id="authModeHint">¿Cuenta nueva? Cambia a «Crear cuenta».</span>
-        </div>
-
-        <div class="auth-guest-divider">
-          <button type="button" class="auth-link-btn" style="color:var(--text-muted);" onclick="continueAsGuestLocal()">Probar sin cuenta (solo en este dispositivo)</button>
         </div>
       </div>
 
@@ -1509,15 +1748,17 @@
         <div class="auth-note-box">
           🔓 Tu sesión sigue activa como <strong id="unlockEmailLabel"></strong>. Por privacidad, ingresa tu contraseña de Rumbo USM para descifrar tus ramos y notas en este dispositivo.
         </div>
-        <div class="form-group">
-          <label class="form-label" for="unlockPassInput">Contraseña de Rumbo USM</label>
-          <div class="auth-pass-wrap">
-            <input type="password" class="form-input" id="unlockPassInput" placeholder="••••••••" autocomplete="current-password">
-            <button type="button" class="auth-eye-btn" aria-label="Mostrar u ocultar contraseña" onclick="toggleAuthPassVis('unlockPassInput', this)">👁️</button>
+        <form onsubmit="event.preventDefault(); submitVaultUnlock();" novalidate>
+          <div class="form-group">
+            <label class="form-label" for="unlockPassInput">Contraseña de Rumbo USM</label>
+            <div class="auth-pass-wrap">
+              <input type="password" class="form-input" id="unlockPassInput" placeholder="••••••••" autocomplete="current-password">
+              <button type="button" class="auth-eye-btn" aria-label="Mostrar u ocultar contraseña" onclick="toggleAuthPassVis('unlockPassInput', this)">👁️</button>
+            </div>
           </div>
-        </div>
-        <div id="unlockErrorBox" class="alert-box alert-error" style="display:none;"></div>
-        <button type="button" class="btn-primary auth-submit-btn" id="unlockSubmitBtn" onclick="submitVaultUnlock()">Descifrar mis datos</button>
+          <div id="unlockErrorBox" class="alert-box alert-error" style="display:none;"></div>
+          <button type="submit" class="btn-primary auth-submit-btn" id="unlockSubmitBtn">Descifrar mis datos</button>
+        </form>
         <div class="auth-links-row" style="justify-content:center; flex-direction:column; gap:0.45rem;">
           <button type="button" class="auth-link-btn" onclick="logoutUser()">Cerrar sesión / cambiar cuenta</button>
           <button type="button" class="auth-link-btn" style="color:var(--danger-text); font-size:0.75rem;" onclick="confirmResetEncryptedVault()">¿Cambiaste tu clave? Reiniciar bóveda vacía</button>
@@ -1526,9 +1767,9 @@
     </div>
   </div>
 
-  <header>
+  <header id="appHeader">
     <div class="header-left">
-      <button type="button" class="menu-toggle" aria-label="Abrir menú" onclick="toggleSidebar()">☰</button>
+      <button type="button" class="menu-toggle" id="menuToggleBtn" aria-label="Abrir menú" aria-expanded="false" aria-controls="appSidebar" onclick="toggleSidebar()">☰</button>
       <button type="button" class="brand" onclick="navigate('dashboard')">
         <div class="brand-logo">
           <svg class="rumbo-mark-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -1551,36 +1792,42 @@
         <span id="themeToggleIcon">🌙</span>
         <span class="theme-label" id="themeToggleLabel">Oscuro</span>
       </button>
-      <select id="userSedeSelect" class="semester-select" aria-label="Seleccionar sede USM" onchange="changeUserSede(this.value)"></select>
-      <select id="semesterSelect" class="semester-select" aria-label="Seleccionar semestre" onchange="changeSemester(this.value)"></select>
+      <select id="userSedeSelect" class="semester-select header-desktop-select" aria-label="Seleccionar sede USM" onchange="changeUserSede(this.value)"></select>
+      <select id="semesterSelect" class="semester-select header-desktop-select" aria-label="Seleccionar semestre" onchange="changeSemester(this.value)"></select>
       <button type="button" class="btn-secondary user-chip-btn" id="accountHeaderBtn" onclick="openAccountModal()">👤 Cuenta</button>
-      <button type="button" class="btn-secondary" id="adminHeaderBtn" style="font-size: 0.85rem; padding: 0.5rem 0.9rem;" onclick="openAdminAccess()">⚙️ Administrador</button>
+      <button type="button" class="btn-secondary" id="adminHeaderBtn" aria-label="Acceso Administrador" style="font-size: 0.85rem; padding: 0.5rem 0.9rem;" onclick="openAdminAccess()">⚙️ <span class="admin-btn-text">Administrador</span></button>
     </div>
   </header>
 
-  <div class="layout">
-    <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeSidebar()"></div>
-    <aside class="sidebar" id="appSidebar">
-      <div class="nav-group">
-        <div class="nav-label">General</div>
-        <button type="button" class="nav-btn active" id="btn-nav-dashboard" onclick="navigate('dashboard')">📊 Mis Notas</button>
-        <button type="button" class="nav-btn" id="btn-nav-calendar" onclick="navigate('calendar')">📅 Calendario</button>
-        <button type="button" class="nav-btn" id="btn-nav-profs" onclick="navigate('profs')">👨‍🏫 Horarios de Consulta</button>
-        <button type="button" class="nav-btn" id="btn-nav-library" onclick="navigate('library')">📚 Biblioteca Semestres</button>
+  <div class="layout" id="appLayout">
+    <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeSidebar()" aria-hidden="true"></div>
+    <aside class="sidebar" id="appSidebar" aria-label="Menú lateral">
+      <div class="sidebar-mobile-controls" role="group" aria-label="Sede y semestre">
+        <select id="mobileUserSedeSelect" class="semester-select" aria-label="Seleccionar sede USM" onchange="changeUserSede(this.value)"></select>
+        <select id="mobileSemesterSelect" class="semester-select" aria-label="Seleccionar semestre" onchange="changeSemester(this.value)"></select>
       </div>
-
-      <div class="nav-group">
-        <div class="nav-label">
-          <span>Mis Asignaturas</span>
-          <div style="display:flex; gap:0.35rem;">
-            <button type="button" class="btn-icon-add" title="Agregar asignatura del catálogo" aria-label="Agregar asignatura" onclick="openCatalogModal()">+</button>
-          </div>
+      <nav class="sidebar-nav" aria-label="Navegación principal">
+        <div class="nav-group">
+          <div class="nav-label">General</div>
+          <button type="button" class="nav-btn active" id="btn-nav-dashboard" aria-current="page" onclick="navigate('dashboard')">📊 Mis Notas</button>
+          <button type="button" class="nav-btn" id="btn-nav-calendar" onclick="navigate('calendar')">📅 Calendario</button>
+          <button type="button" class="nav-btn" id="btn-nav-profs" onclick="navigate('profs')">👨‍🏫 Horarios de Consulta</button>
+          <button type="button" class="nav-btn" id="btn-nav-library" onclick="navigate('library')">📚 Biblioteca Semestres</button>
         </div>
-        <div id="sidebar-courses"></div>
-      </div>
+
+        <div class="nav-group">
+          <div class="nav-label">
+            <span>Mis Asignaturas</span>
+            <div style="display:flex; gap:0.35rem;">
+              <button type="button" class="btn-icon-add" title="Agregar asignatura del catálogo" aria-label="Agregar asignatura del catálogo" onclick="openCatalogModal()">+</button>
+            </div>
+          </div>
+          <div id="sidebar-courses"></div>
+        </div>
+      </nav>
     </aside>
 
-    <main id="main-content"></main>
+    <main id="main-content" tabindex="-1"></main>
   </div>
 
   <!-- Modal -->
@@ -1645,10 +1892,10 @@
     const initialCatalogData = [
       { courseKey: 'MAT070', id: 'MAT070', name: 'Introducción al Cálculo', sct: 6, bg: 'bg-mat070', hex: '#1B4332' },
       { courseKey: 'MAT061', id: 'MAT061', name: 'Álgebra Lineal', sct: 6, bg: 'bg-mat061', hex: '#6B46C1' },
-      { courseKey: 'FIS111', id: 'FIS111', name: 'Física General Mecánica', sct: 6, bg: 'bg-fis111', hex: '#059669' },
-      { courseKey: 'INF129', id: 'INF129', name: 'Introducción a la Programación', sct: 7, bg: 'bg-inf129', hex: '#D97706' },
+      { courseKey: 'FIS111', id: 'FIS111', name: 'Física General Mecánica', sct: 6, bg: 'bg-fis111', hex: '#047857' },
+      { courseKey: 'INF129', id: 'INF129', name: 'Introducción a la Programación', sct: 7, bg: 'bg-inf129', hex: '#B45309' },
       { courseKey: 'MAT071', id: 'MAT071', name: 'Cálculo I', sct: 6, bg: 'bg-mat071', hex: '#2563EB' },
-      { courseKey: 'FIS100', id: 'FIS100', name: 'Introducción a la Física', sct: 4, bg: 'bg-fis111', hex: '#059669' },
+      { courseKey: 'FIS100', id: 'FIS100', name: 'Introducción a la Física', sct: 4, bg: 'bg-fis111', hex: '#047857' },
       { courseKey: 'MAT060', id: 'MAT060', name: 'Álgebra y Geometría', sct: 6, bg: 'bg-mat061', hex: '#6B46C1' }
     ];
 
@@ -2023,7 +2270,11 @@
     }
 
     function safeHex(hex, fallback = '#2563EB') {
-      return /^#[0-9A-Fa-f]{6}$/.test(String(hex || '')) ? hex : fallback;
+      if (!/^#[0-9A-Fa-f]{6}$/.test(String(hex || ''))) return fallback;
+      const up = String(hex).toUpperCase();
+      if (up === '#059669') return '#047857';
+      if (up === '#D97706') return '#B45309';
+      return hex;
     }
 
     function showToast(msg, isError = false) {
@@ -2035,14 +2286,29 @@
       toastTimer = setTimeout(() => box.classList.remove('show'), 3200);
     }
 
-    function toggleSidebar() {
-      document.getElementById('appSidebar').classList.toggle('open');
-      document.getElementById('sidebarBackdrop').classList.toggle('open');
+    function syncMenuToggleAria(isOpen) {
+      const btn = document.getElementById('menuToggleBtn');
+      if (!btn) return;
+      btn.setAttribute('aria-expanded', String(Boolean(isOpen)));
+      btn.setAttribute('aria-label', isOpen ? 'Cerrar menú' : 'Abrir menú');
     }
 
-    function closeSidebar() {
-      document.getElementById('appSidebar').classList.remove('open');
+    function toggleSidebar() {
+      const sb = document.getElementById('appSidebar');
+      const isOpen = sb.classList.toggle('open');
+      document.getElementById('sidebarBackdrop').classList.toggle('open', isOpen);
+      syncMenuToggleAria(isOpen);
+    }
+
+    function closeSidebar(restoreFocus = false) {
+      const sb = document.getElementById('appSidebar');
+      const wasOpen = sb ? sb.classList.contains('open') : false;
+      if (sb) sb.classList.remove('open');
       document.getElementById('sidebarBackdrop').classList.remove('open');
+      syncMenuToggleAria(false);
+      if (restoreFocus && wasOpen) {
+        document.getElementById('menuToggleBtn')?.focus();
+      }
     }
 
     function isSemesterScopedMap(obj, semesterKeys) {
@@ -2262,8 +2528,9 @@
     function getCourseBadgeStyle(course, extraCss = '') {
       const parts = [];
       if (course && /^#[0-9A-Fa-f]{6}$/.test(course.hex || '')) {
-        parts.push(`background-color: ${course.hex}`);
-        parts.push(`color: ${getReadableBadgeTextColor(course.hex)}`);
+        const accessibleHex = safeHex(course.hex);
+        parts.push(`background-color: ${accessibleHex}`);
+        parts.push(`color: ${getReadableBadgeTextColor(accessibleHex)}`);
       }
       if (extraCss) parts.push(extraCss);
       return parts.length > 0 ? `style="${parts.join('; ')}"` : '';
@@ -2646,13 +2913,13 @@
       const isAdm = window.isAdminUser(user);
       if (isAdm) {
         btn.style.display = '';
-        btn.textContent = '⚙️ Admin (Activo)';
+        btn.innerHTML = '⚙️ <span class="admin-btn-text">Admin (Activo)</span>';
       } else if (window.currentUser && !window.guestMode) {
         // Ocultar acceso admin para estudiantes autenticados no-admin
         btn.style.display = 'none';
       } else {
         btn.style.display = '';
-        btn.textContent = '⚙️ Administrador';
+        btn.innerHTML = '⚙️ <span class="admin-btn-text">Administrador</span>';
       }
     }
 
@@ -2678,13 +2945,14 @@
 
     function renderUserSedeUI() {
       const currentSede = normalizeSedeValue(state.userSede || '');
+      const optionsHtml = [
+        `<option value="" ${!currentSede ? 'selected' : ''}>📍 Multi-Sede</option>`,
+        ...USM_SEDE_OPTIONS.map(opt => `<option value="${escapeHtml(opt.value)}" ${currentSede === opt.value ? 'selected' : ''}>📍 ${escapeHtml(opt.label)}</option>`)
+      ].join('');
       const sedeSelect = document.getElementById('userSedeSelect');
-      if (sedeSelect) {
-        sedeSelect.innerHTML = [
-          `<option value="" ${!currentSede ? 'selected' : ''}>📍 Multi-Sede</option>`,
-          ...USM_SEDE_OPTIONS.map(opt => `<option value="${escapeHtml(opt.value)}" ${currentSede === opt.value ? 'selected' : ''}>📍 ${escapeHtml(opt.label)}</option>`)
-        ].join('');
-      }
+      const mobileSedeSelect = document.getElementById('mobileUserSedeSelect');
+      if (sedeSelect) sedeSelect.innerHTML = optionsHtml;
+      if (mobileSedeSelect) mobileSedeSelect.innerHTML = optionsHtml;
       const headerSub = document.getElementById('headerBrandSub');
       if (headerSub) {
         headerSub.textContent = currentSede ? `USM · ${getSedeFullLabel(currentSede)}` : 'UTFSM · Multi-Sede';
@@ -2706,15 +2974,15 @@
     function renderSemesterSelect() {
       renderUserSedeUI();
       const select = document.getElementById('semesterSelect');
-      if (!select) return;
+      const mobileSelect = document.getElementById('mobileSemesterSelect');
       const semKeys = Object.keys(state.semesters || {});
-      if (semKeys.length === 0) {
-        select.innerHTML = '<option value="">Sin semestres</option>';
-        return;
-      }
-      select.innerHTML = semKeys.map(key => `
+      const html = semKeys.length === 0
+        ? '<option value="">Sin semestres</option>'
+        : semKeys.map(key => `
         <option value="${escapeHtml(key)}" ${state.currentSemester === key ? 'selected' : ''}>Semestre ${escapeHtml(state.semesters[key].name)}</option>
       `).join('');
+      if (select) select.innerHTML = html;
+      if (mobileSelect) mobileSelect.innerHTML = html;
     }
 
     function changeSemester(val) {
@@ -2746,7 +3014,7 @@
       }
 
       container.innerHTML = courses.map(c => `
-        <button type="button" class="course-nav-item ${state.activeTab === c.id ? 'active' : ''}" onclick="navigate('${escapeHtml(c.id)}')">
+        <button type="button" class="course-nav-item ${state.activeTab === c.id ? 'active' : ''}" ${state.activeTab === c.id ? 'aria-current="page"' : ''} onclick="navigate('${escapeHtml(c.id)}')">
           <span class="course-nav-name">${escapeHtml(c.name)}</span>
           <span class="course-badge ${escapeHtml(c.bg || 'bg-mat071')}" ${getCourseBadgeStyle(c)}>${escapeHtml(c.id)}</span>
         </button>
@@ -2762,9 +3030,15 @@
       state.activeTab = tab;
       closeSidebar();
 
-      document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('active');
+        btn.removeAttribute('aria-current');
+      });
       const activeNav = document.getElementById(`btn-nav-${tab}`);
-      if (activeNav) activeNav.classList.add('active');
+      if (activeNav) {
+        activeNav.classList.add('active');
+        activeNav.setAttribute('aria-current', 'page');
+      }
 
       renderSidebar();
       const main = document.getElementById('main-content');
@@ -2802,33 +3076,25 @@
         <h2 style="margin-bottom:0.5rem;">🔐 Acceso Administrador</h2>
         <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:1.2rem;">Inicia sesión con tu cuenta de Firebase Authentication autorizada para gestionar el catálogo global.</p>
 
-        <div class="form-group">
-          <label class="form-label" for="adminEmailInput">Correo electrónico</label>
-          <input type="email" class="form-input" id="adminEmailInput" placeholder="admin@usm.cl" autocomplete="email">
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="adminPassInput">Contraseña</label>
-          <input type="password" class="form-input" id="adminPassInput" placeholder="••••••••" autocomplete="current-password">
-        </div>
-        <div id="passErrorMsg" class="alert-box alert-error" style="display:none;"></div>
+        <form onsubmit="event.preventDefault(); submitAdminLogin();" novalidate>
+          <div class="form-group">
+            <label class="form-label" for="adminEmailInput">Correo electrónico</label>
+            <input type="email" class="form-input" id="adminEmailInput" placeholder="admin@usm.cl" autocomplete="email">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="adminPassInput">Contraseña</label>
+            <input type="password" class="form-input" id="adminPassInput" placeholder="••••••••" autocomplete="current-password">
+          </div>
+          <div id="passErrorMsg" class="alert-box alert-error" style="display:none;"></div>
 
-        <div style="display:flex; justify-content:flex-end; gap:0.75rem; margin-top:0.5rem;">
-          <button type="button" class="btn-secondary" onclick="closeModal()">Cancelar</button>
-          <button type="button" class="btn-primary" id="adminLoginSubmitBtn" onclick="submitAdminLogin()">Ingresar</button>
-        </div>
+          <div style="display:flex; justify-content:flex-end; gap:0.75rem; margin-top:0.5rem;">
+            <button type="button" class="btn-secondary" onclick="closeModal()">Cancelar</button>
+            <button type="submit" class="btn-primary" id="adminLoginSubmitBtn">Ingresar</button>
+          </div>
+        </form>
       `;
 
-      modal.classList.add('open');
-      setTimeout(() => {
-        const emailEl = document.getElementById('adminEmailInput');
-        const passEl = document.getElementById('adminPassInput');
-        if (emailEl) emailEl.focus();
-        if (passEl) {
-          passEl.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') submitAdminLogin();
-          });
-        }
-      }, 60);
+      openModalOverlay('adminEmailInput');
     }
 
     async function submitAdminLogin() {
@@ -3321,7 +3587,7 @@
         <div class="card hero-card">
           <div class="hero-header">
             <div>
-              <h2>Resumen de Semestre</h2>
+              <h1 class="view-title">Resumen de Semestre</h1>
               <p style="opacity:0.85; font-size: 0.9rem;">${escapeHtml(sem?.name || '')}</p>
             </div>
           </div>
@@ -3331,7 +3597,7 @@
           </div>
           <div class="hero-sub">${ppaDetail}</div>
         </div>
-        <h3 style="margin-bottom: 1rem; font-weight: 800;">Tus Asignaturas</h3>
+        <h2 class="section-h2" style="margin-bottom: 1rem; font-weight: 800;">Tus Asignaturas</h2>
         ${courseCards.length > 0 ? courseCards : `
           <div class="card" style="text-align:center; color:var(--text-muted);">
             <p style="margin-bottom:0.85rem;">${sem ? 'No tienes asignaturas seleccionadas en este semestre.' : 'Aún no tienes un semestre creado.'} Agrega tus ramos desde el catálogo o crea tu semestre para comenzar.</p>
@@ -3375,7 +3641,7 @@
 
     function buildConditionsCardHtml(calc) {
       return `
-        <h3 style="font-size: 1.1rem; font-weight: 800; margin-bottom: 1rem; color: var(--text-main);">Estado de tu ramo</h3>
+        <h2 style="font-size: 1.1rem; font-weight: 800; margin-bottom: 1rem; color: var(--text-main);">Estado de tu ramo</h2>
         <div style="margin-bottom: 1rem;">
           <span class="status-pill ${calc.statusClass}">${calc.statusText}</span>
         </div>
@@ -3402,6 +3668,7 @@
       const heroHex = safeHex(course.hex, '#1B4332');
       const heroTextColor = getReadableBadgeTextColor(heroHex);
       const heroBadgeBg = heroTextColor === '#111827' ? 'rgba(17,24,39,0.12)' : 'rgba(255,255,255,0.2)';
+      const heroRulesBorder = heroTextColor === '#111827' ? 'rgba(17,24,39,0.28)' : 'rgba(255,255,255,0.35)';
 
       container.innerHTML = `
         <div class="card hero-card" style="background-color: ${heroHex}; color: ${heroTextColor};">
@@ -3410,7 +3677,7 @@
               <span class="course-badge" style="background: ${heroBadgeBg}; color: ${heroTextColor};">${escapeHtml(course.id)} · ${course.sct} SCT</span>
               <h1 class="hero-title" style="margin-top: 0.5rem;">${escapeHtml(course.name)}</h1>
             </div>
-            <button type="button" class="rules-btn" onclick="openRulesModal('${escapeHtml(courseId)}')">📖 Ver reglas</button>
+            <button type="button" class="rules-btn" style="color: ${heroTextColor}; background: ${heroBadgeBg}; border-color: ${heroRulesBorder};" onclick="openRulesModal('${escapeHtml(courseId)}')">📖 Ver reglas</button>
           </div>
           <div class="hero-score-box">
             <div class="hero-score" id="courseHeroScore">${calc.hasGrades ? formatGradeDisplay(calc.finalGrade, calc.isPassed) : '—'}</div>
@@ -3429,13 +3696,13 @@
         <div class="course-grid">
           <div>
             <div class="card" style="padding:0; overflow:hidden;">
-              <h3 style="padding:1.2rem 1.5rem 0.75rem; font-size:1.1rem; font-weight:800; color:var(--usm-green-text);">Evaluaciones y Ponderaciones</h3>
+              <h2 style="padding:1.2rem 1.5rem 0.75rem; font-size:1.1rem; font-weight:800; color:var(--usm-green-text);">Evaluaciones y Ponderaciones</h2>
               ${renderGroupedTables(courseId, evalGroups)}
             </div>
 
             <div class="simulator-container">
               <div class="simulator-title">🧪 PREDICCIÓN DE NOTAS PENDIENTES</div>
-              <h4 style="font-size: 1.1rem; font-weight: 800; color: var(--sim-title); margin-bottom: 0.3rem;">Simula evaluaciones aún no realizadas</h4>
+              <h2 style="font-size: 1.1rem; font-weight: 800; color: var(--sim-title); margin-bottom: 0.3rem;">Simula evaluaciones aún no realizadas</h2>
               <div class="simulator-sub">Selecciona evaluaciones que aún no has rendido para calcular cuánto necesitas.</div>
 
               <div id="simulatorContent"></div>
@@ -3449,7 +3716,7 @@
 
             <div class="global-card">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 0.5rem;">
-                <h3 style="font-size: 1.1rem; font-weight: 800; color: var(--text-main); display:flex; align-items:center; gap:0.4rem;">✦ Certamen Global</h3>
+                <h2 style="font-size: 1.1rem; font-weight: 800; color: var(--text-main); display:flex; align-items:center; gap:0.4rem;">✦ Certamen Global</h2>
               </div>
               <span class="global-tag ${calc.globalReplaced ? 'active' : ''}" id="globalStatusTag">${calc.globalReplaced ? `Activo (reemplaza ${escapeHtml(calc.globalReplaced.shortName)})` : (globalGradeVal !== '' ? 'Rendido (no mejora peor certamen)' : 'Situación opcional')}</span>
               <p class="global-desc">Voluntario. Reemplaza el certamen ya rendido con menor nota si beneficia tu promedio final.</p>
@@ -3527,12 +3794,12 @@
                     <td style="font-weight: 700;">${escapeHtml(item.name)}</td>
                     <td style="color: var(--text-muted);">${formatWeight(item.weightPercent)}</td>
                     <td>
-                      <input type="number" id="grade-input-${safeC}-${safeE}" class="input-grade" value="${escapeHtml(val)}" placeholder="—" min="0" max="100" step="0.1" onfocus="this.select()" onchange="updateGrade('${safeC}', '${safeE}', this.value, this)">
+                      <input type="number" id="grade-input-${safeC}-${safeE}" class="input-grade" aria-label="Nota de ${escapeHtml(item.name)}" value="${escapeHtml(val)}" placeholder="—" min="0" max="100" step="0.1" onfocus="this.select()" onchange="updateGrade('${safeC}', '${safeE}', this.value, this)">
                     </td>
                     <td>
                       <div class="date-input-wrap" id="date-wrap-${safeC}-${safeE}">
-                        <input type="date" id="date-input-${safeC}-${safeE}" class="input-date" value="${escapeHtml(dateVal)}" onchange="updateDate('${safeC}', '${safeE}', this.value, true)">
-                        ${dateVal ? `<button type="button" class="btn-delete-date" title="Eliminar fecha" aria-label="Eliminar fecha" onclick="clearEvalDate('${safeC}', '${safeE}')">✕</button>` : ''}
+                        <input type="date" id="date-input-${safeC}-${safeE}" class="input-date" aria-label="Fecha programada de ${escapeHtml(item.name)}" value="${escapeHtml(dateVal)}" onchange="updateDate('${safeC}', '${safeE}', this.value, true)">
+                        ${dateVal ? `<button type="button" class="btn-delete-date" title="Eliminar fecha de ${escapeHtml(item.name)}" aria-label="Eliminar fecha de ${escapeHtml(item.name)}" onclick="clearEvalDate('${safeC}', '${safeE}')">✕</button>` : ''}
                       </div>
                     </td>
                   </tr>
@@ -3733,11 +4000,13 @@
         if (wrap) {
           const existingBtn = wrap.querySelector('.btn-delete-date');
           if (value && !existingBtn) {
+            const evalItem = getCourseGroupedEvals(courseId).flatMap(g => g.items).find(it => it.id === evalId);
+            const delLabel = evalItem?.name ? `Eliminar fecha de ${evalItem.name}` : 'Eliminar fecha';
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'btn-delete-date';
-            btn.title = 'Eliminar fecha';
-            btn.setAttribute('aria-label', 'Eliminar fecha');
+            btn.title = delLabel;
+            btn.setAttribute('aria-label', delLabel);
             btn.textContent = '✕';
             btn.onclick = () => clearEvalDate(courseId, evalId);
             wrap.appendChild(btn);
@@ -3770,7 +4039,7 @@
         <div class="card">
           <div class="cal-header-bar">
             <div>
-              <h2 style="font-weight: 800;">📅 Calendario de Evaluaciones</h2>
+              <h1 class="view-title" style="font-weight: 800;">📅 Calendario de Evaluaciones</h1>
               <div style="font-weight: 700; color: var(--usm-green-text); font-size: 1.2rem; margin-top:0.2rem;">
                 ${monthNames[month]} ${year}
               </div>
@@ -3918,7 +4187,7 @@
               ${item.type === 'course' ? `
                 <div style="display:flex; align-items:center; gap:0.5rem; width:100%; flex-wrap:wrap;">
                   <span style="font-size:0.8rem; font-weight:700; color:var(--text-muted);">Reagendar a:</span>
-                  <input type="date" class="input-date" value="${escapeHtml(item.dateStr)}" onchange="changeEvaluationDate('${escapeHtml(item.courseId)}', '${escapeHtml(item.evalId)}', this.value)">
+                  <input type="date" class="input-date" aria-label="Reagendar ${escapeHtml(item.name)}" value="${escapeHtml(item.dateStr)}" onchange="changeEvaluationDate('${escapeHtml(item.courseId)}', '${escapeHtml(item.evalId)}', this.value)">
                 </div>
               ` : ''}
             </div>
@@ -3930,7 +4199,7 @@
           <button type="button" class="btn-secondary" onclick="closeModal()">Cerrar</button>
         </div>
       `;
-      modal.classList.add('open');
+      openModalOverlay();
     }
 
     function changeEvaluationDate(courseId, evalId, newDate) {
@@ -3983,8 +4252,7 @@
           <button type="button" class="btn-primary" onclick="saveCustomEvent()">Guardar Evento</button>
         </div>
       `;
-      modal.classList.add('open');
-      setTimeout(() => document.getElementById('eventTitle')?.focus(), 50);
+      openModalOverlay('eventTitle');
     }
 
     function saveCustomEvent() {
@@ -4038,7 +4306,7 @@
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.75rem; flex-wrap:wrap; margin-bottom:0.8rem;">
             <div>
-              <h2 style="margin-bottom: 0.3rem; font-weight: 800;">👨‍🏫 Horarios de Consulta</h2>
+              <h1 class="view-title" style="margin-bottom: 0.3rem; font-weight: 800;">👨‍🏫 Horarios de Consulta</h1>
               <p style="color: var(--text-muted); font-size: 0.9rem;">Atención de Alumnos · UTFSM Multi-Sede (${escapeHtml(statusSubtitle)})</p>
             </div>
           </div>
@@ -4060,7 +4328,7 @@
             }).join('')}
           </div>
 
-          <input type="text" class="search-bar" id="profSearchBar" placeholder="Buscar por nombre, sigla, sede, oficina, día, bloque/horario o correo..." oninput="filterProfsList()">
+          <input type="text" class="search-bar" id="profSearchBar" aria-label="Buscar en horarios de consulta por nombre, sigla, sede, oficina, horario o correo" placeholder="Buscar por nombre, sigla, sede, oficina, día, bloque/horario o correo..." oninput="filterProfsList()">
           <div id="profs-list">
             ${renderProfsList(getFilteredProfs())}
           </div>
@@ -4168,7 +4436,7 @@
             return `<button type="button" class="filter-pill" data-dept="${escapeHtml(d)}" onclick="filterCatalogByDept('${escapeHtml(d)}')">${escapeHtml(d)} (${cnt})</button>`;
           }).join('')}
         </div>
-        <input type="text" class="search-bar" id="catalogSearchInput" placeholder="Buscar por sigla o nombre..." oninput="filterCatalog(this.value)">
+        <input type="text" class="search-bar" id="catalogSearchInput" aria-label="Buscar asignaturas en el catálogo por sigla o nombre" placeholder="Buscar por sigla o nombre..." oninput="filterCatalog(this.value)">
         <div id="catalogListContainer" style="overflow-y:auto; max-height: 50vh; padding-right: 0.25rem;">
           ${renderCatalogItems(state.catalog)}
         </div>
@@ -4180,8 +4448,7 @@
           <button type="button" class="btn-secondary" onclick="closeModal()">Cerrar</button>
         </div>
       `;
-      modal.classList.add('open');
-      setTimeout(() => document.getElementById('catalogSearchInput')?.focus(), 50);
+      openModalOverlay('catalogSearchInput');
     }
 
     function filterCatalogByDept(dept) {
@@ -4291,7 +4558,7 @@
       container.innerHTML = `
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap; margin-bottom:1.5rem;">
-            <h2 style="font-weight:800;">📚 Biblioteca de Semestres</h2>
+            <h1 class="view-title" style="font-weight:800;">📚 Biblioteca de Semestres</h1>
             <button type="button" class="btn-primary" onclick="openCreateSemesterModal()">+ Crear Nuevo Semestre</button>
           </div>
           <div>
@@ -4309,7 +4576,7 @@
                   <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap;">
                     <div>
                       <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
-                        <h3>${escapeHtml(sem.name)}</h3>
+                        <h2 style="font-size:1.17rem; font-weight:700;">${escapeHtml(sem.name)}</h2>
                         <span class="course-badge" style="background:var(--surface-muted); color:var(--text-secondary); font-size:0.68rem;">${escapeHtml(periodKey)}</span>
                         ${isClosedExplicit
                           ? '<span class="course-badge" style="background:#FEE2E2; color:#991B1B; font-size:0.68rem;">🔒 Cerrado</span>'
@@ -4328,7 +4595,7 @@
                     ${semCourses.length > 0 ? semCourses.map(c => `
                       <div style="display:flex; justify-content:space-between; align-items:center; padding:0.55rem 0; border-bottom:1px solid var(--border-color); gap:0.5rem;">
                         <span><strong>${escapeHtml(c.id)}</strong> - ${escapeHtml(c.name)} (${c.sct} SCT)${c.customWeights ? ' · <em style="font-size:0.75rem; color:var(--text-muted);">Ponderación personalizada</em>' : ''}</span>
-                        <button type="button" title="Quitar ramo del semestre" aria-label="Quitar ramo" style="background:none; border:none; cursor:pointer; font-size:1rem;" onclick="removeCourseFromSem('${escapeHtml(semKey)}', '${escapeHtml(c.id)}')">🗑️</button>
+                        <button type="button" class="btn-icon-remove-course" title="Quitar ramo ${escapeHtml(c.id)} del semestre" aria-label="Quitar ramo ${escapeHtml(c.id)} del semestre" onclick="removeCourseFromSem('${escapeHtml(semKey)}', '${escapeHtml(c.id)}')">🗑️</button>
                       </div>
                     `).join('') : '<p style="color:var(--text-muted); font-size:0.85rem;">Sin asignaturas en este semestre.</p>'}
                   </div>
@@ -4365,11 +4632,10 @@
           <button type="button" class="btn-primary" onclick="saveNewSemester()">Crear Semestre</button>
         </div>
       `;
-      modal.classList.add('open');
+      openModalOverlay('newSemesterNameInput');
       setTimeout(() => {
         const el = document.getElementById('newSemesterNameInput');
         if (el) {
-          el.focus();
           el.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') saveNewSemester();
           });
@@ -4483,8 +4749,7 @@
           <button type="button" class="btn-primary" onclick="confirmAddAdminPeriod()">Seleccionar periodo</button>
         </div>
       `;
-      modal.classList.add('open');
-      setTimeout(() => document.getElementById('newAdminPeriodInput')?.focus(), 50);
+      openModalOverlay('newAdminPeriodInput');
     }
 
     function confirmAddAdminPeriod() {
@@ -4538,7 +4803,7 @@
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; flex-wrap:wrap; margin-bottom:1.25rem;">
             <div>
-              <h2 style="font-weight:800; margin-bottom:0.35rem;">⚙️ Panel de Administración Rumbo</h2>
+              <h1 class="view-title" style="font-weight:800; margin-bottom:0.35rem;">⚙️ Panel de Administración Rumbo</h1>
               <p style="color:var(--text-muted); font-size:0.9rem;">Conectado como <strong>${escapeHtml(adminEmail)}</strong>${emailVerified ? ' · Correo verificado ✓' : ''} · Cambios sincronizados en Cloud Firestore.</p>
             </div>
             <button type="button" class="btn-secondary" onclick="logoutAdmin()">Cerrar sesión</button>
@@ -4564,7 +4829,7 @@
               <div style="font-size:0.78rem; color:var(--text-muted);">Los cambios solo afectan al periodo seleccionado y no sobrescriben semestres pasados o cerrados.${semMeta?.version ? ` · Versión v${semMeta.version}` : ''}</div>
             </div>
             <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
-              <select class="form-select" style="width:auto; min-width:130px; padding:0.45rem 0.75rem;" onchange="changeAdminCatalogPeriod(this.value)">
+              <select class="form-select" aria-label="Seleccionar periodo de catálogo versionado" style="width:auto; min-width:130px; padding:0.45rem 0.75rem;" onchange="changeAdminCatalogPeriod(this.value)">
                 ${knownPeriods.map(pk => `<option value="${escapeHtml(pk)}" ${pk === targetPeriod ? 'selected' : ''}>${escapeHtml(pk)}</option>`).join('')}
               </select>
               <button type="button" class="btn-secondary" style="padding:0.45rem 0.75rem; font-size:0.8rem;" onclick="openAddAdminPeriodModal()">+ Periodo</button>
@@ -4576,7 +4841,7 @@
             <button type="button" class="btn-secondary" onclick="openDocumentImporterModal('admin', '${escapeHtml(targetPeriod)}', 'course')">📄 Importar programa / sílabo</button>
           </div>
 
-          <h3 style="font-weight:800; margin-bottom:1rem;">Catálogo · ${escapeHtml(targetPeriod)} (${periodCatalog.length} ramos)</h3>
+          <h2 class="section-h2" style="font-weight:800; margin-bottom:1rem;">Catálogo · ${escapeHtml(targetPeriod)} (${periodCatalog.length} ramos)</h2>
           <div id="adminCatalogList">
             ${periodCatalog.map((c, idx) => {
               const evalSummary = (c.evalGroups && c.evalGroups.length > 0)
@@ -4589,7 +4854,7 @@
                     <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
                       <span class="course-badge ${escapeHtml(c.bg || 'bg-mat071')}" ${getCourseBadgeStyle(c)}>${escapeHtml(c.id)}</span>
                       <span style="font-weight:700;">${escapeHtml(c.name)}</span>
-                      <span class="course-badge" style="font-size:0.65rem; background:${isScoped ? '#D1FAE5' : 'var(--surface-muted)'}; color:${isScoped ? '#065F46' : 'var(--text-secondary)'};">
+                      <span class="course-badge" style="font-size:0.65rem; background:${isScoped ? 'var(--status-approved-bg)' : 'var(--surface-muted)'}; color:${isScoped ? 'var(--status-approved-text)' : 'var(--text-secondary)'};">
                         ${isScoped ? `Semestral ${escapeHtml(targetPeriod)} v${c.catalogVersion || 1}` : 'Base global'}
                       </span>
                     </div>
@@ -4688,7 +4953,7 @@
       return `
         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.75rem; flex-wrap:wrap; margin-bottom:1rem;">
           <div>
-            <h3 style="font-weight:800; margin-bottom:0.25rem;">👨‍🏫 Horarios de Consulta (${allConsults.length})</h3>
+            <h2 class="section-h2" style="font-weight:800; margin-bottom:0.25rem;">👨‍🏫 Horarios de Consulta (${allConsults.length})</h2>
             <p style="font-size:0.85rem; color:var(--text-muted);">Gestión exclusiva de administrador sobre <code>/consultations</code> (multi-sede).</p>
           </div>
           <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
@@ -4715,7 +4980,7 @@
               return `<option value="${escapeHtml(r)}" ${adminConsultRamoFilter === r ? 'selected' : ''}>${escapeHtml(r)} (${cnt})</option>`;
             }).join('')}
           </select>
-          <input type="text" class="form-input" id="adminConsultSearchInput" style="flex:1.4; min-width:200px; padding:0.45rem 0.7rem;" placeholder="Filtrar por nombre, correo, oficina u horario..." value="${escapeHtml(adminConsultSearch)}" oninput="onAdminConsultSearchInput(this.value)">
+          <input type="text" class="form-input" id="adminConsultSearchInput" aria-label="Filtrar horarios de consulta por nombre, correo, oficina u horario" style="flex:1.4; min-width:200px; padding:0.45rem 0.7rem;" placeholder="Filtrar por nombre, correo, oficina u horario..." value="${escapeHtml(adminConsultSearch)}" oninput="onAdminConsultSearchInput(this.value)">
         </div>
 
         <div id="adminConsultationsList" style="max-height:52vh; overflow-y:auto; padding-right:0.25rem;">
@@ -4791,8 +5056,7 @@
           <button type="button" class="btn-primary" id="admProfSaveBtn" onclick="saveManualConsultation(${isEdit ? `'${escapeHtml(existing.docId || buildConsultationDocId(existing))}'` : 'null'})">Guardar en Firestore</button>
         </div>
       `;
-      modal.classList.add('open');
-      setTimeout(() => document.getElementById('admProfNombre')?.focus(), 50);
+      openModalOverlay('admProfNombre');
     }
 
     async function saveManualConsultation(existingDocId = null) {
@@ -4952,7 +5216,7 @@
           <button type="button" class="btn-danger" id="bulkDelConsultConfirmBtn" onclick="confirmExecuteBulkDeleteConsultations()">Eliminar lote en Firestore</button>
         </div>
       `;
-      modal.classList.add('open');
+      openModalOverlay('bulkDelRamoSelect');
       updateBulkDeleteConsultPreview();
     }
 
@@ -5151,7 +5415,7 @@
       `;
 
       renderAdminBuilderGroups();
-      modal.classList.add('open');
+      openModalOverlay('newCourseSigla');
     }
 
     function renderAdminBuilderGroups() {
@@ -5161,16 +5425,16 @@
       container.innerHTML = adminBuilderGroups.map((g, gIdx) => `
         <div class="builder-group">
           <div class="builder-group-top">
-            <input type="text" class="form-input" style="flex:1; min-width:180px; padding:0.45rem 0.65rem;" value="${escapeHtml(g.groupName)}" placeholder="Nombre del grupo (ej: Certámenes)" oninput="adminBuilderGroups[${gIdx}].groupName = this.value">
+            <input type="text" class="form-input" aria-label="Nombre del grupo ${gIdx + 1}" style="flex:1; min-width:180px; padding:0.45rem 0.65rem;" value="${escapeHtml(g.groupName)}" placeholder="Nombre del grupo (ej: Certámenes)" oninput="adminBuilderGroups[${gIdx}].groupName = this.value">
             <button type="button" class="btn-secondary" style="padding:0.4rem 0.7rem; font-size:0.78rem;" onclick="addBuilderItem(${gIdx})">+ Evaluación</button>
             ${adminBuilderGroups.length > 1 ? `<button type="button" class="btn-danger" style="padding:0.4rem 0.65rem; font-size:0.78rem;" onclick="removeBuilderGroup(${gIdx})">Quitar grupo</button>` : ''}
           </div>
           ${g.items.map((it, iIdx) => `
             <div class="builder-item-row">
-              <input type="text" class="form-input" style="padding:0.4rem 0.5rem; font-size:0.82rem;" value="${escapeHtml(it.shortName)}" placeholder="Sigla" oninput="updateBuilderItemField(${gIdx}, ${iIdx}, 'shortName', this.value)">
-              <input type="text" class="form-input" style="padding:0.4rem 0.5rem; font-size:0.82rem;" value="${escapeHtml(it.name)}" placeholder="Nombre evaluación" oninput="updateBuilderItemField(${gIdx}, ${iIdx}, 'name', this.value)">
-              <input type="number" class="form-input" style="padding:0.4rem 0.5rem; font-size:0.82rem;" value="${it.weightPercent}" min="0" max="100" step="0.1" placeholder="%" oninput="updateBuilderItemWeight(${gIdx}, ${iIdx}, this.value)">
-              <button type="button" class="btn-delete-date" title="Quitar evaluación" onclick="removeBuilderItem(${gIdx}, ${iIdx})">✕</button>
+              <input type="text" class="form-input" aria-label="Sigla de evaluación" style="padding:0.4rem 0.5rem; font-size:0.82rem;" value="${escapeHtml(it.shortName)}" placeholder="Sigla" oninput="updateBuilderItemField(${gIdx}, ${iIdx}, 'shortName', this.value)">
+              <input type="text" class="form-input" aria-label="Nombre de evaluación" style="padding:0.4rem 0.5rem; font-size:0.82rem;" value="${escapeHtml(it.name)}" placeholder="Nombre evaluación" oninput="updateBuilderItemField(${gIdx}, ${iIdx}, 'name', this.value)">
+              <input type="number" class="form-input" aria-label="Ponderación en porcentaje" style="padding:0.4rem 0.5rem; font-size:0.82rem;" value="${it.weightPercent}" min="0" max="100" step="0.1" placeholder="%" oninput="updateBuilderItemWeight(${gIdx}, ${iIdx}, this.value)">
+              <button type="button" class="btn-delete-date" title="Quitar evaluación ${escapeHtml(it.name || it.shortName || '')}" aria-label="Quitar evaluación ${escapeHtml(it.name || it.shortName || `fila ${iIdx + 1}`)}" onclick="removeBuilderItem(${gIdx}, ${iIdx})">✕</button>
             </div>
           `).join('')}
         </div>
@@ -5499,6 +5763,72 @@
     }
 
     // ============ MODALES COMPARTIDOS ============
+    let lastModalTriggerEl = null;
+
+    function getFocusableElements(root) {
+      if (!root) return [];
+      return Array.from(root.querySelectorAll(
+        'a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]:not([tabindex="-1"])'
+      )).filter(el => el.offsetParent !== null || el.getClientRects().length > 0);
+    }
+
+    function syncOverlayA11yState() {
+      const modal = document.getElementById('modalOverlay');
+      const gate = document.getElementById('authGateOverlay');
+      const headerEl = document.getElementById('appHeader') || document.querySelector('header');
+      const layoutEl = document.getElementById('appLayout') || document.querySelector('.layout');
+      const modalOpen = Boolean(modal && modal.classList.contains('open'));
+      const gateOpen = Boolean(gate && !gate.classList.contains('hidden'));
+      const appBlocked = modalOpen || gateOpen;
+
+      [headerEl, layoutEl].forEach(el => {
+        if (!el) return;
+        el.inert = appBlocked;
+        if (appBlocked) el.setAttribute('aria-hidden', 'true');
+        else el.removeAttribute('aria-hidden');
+      });
+      if (gate) {
+        gate.inert = modalOpen;
+      }
+      if (modal) {
+        modal.setAttribute('aria-hidden', String(!modalOpen));
+      }
+    }
+
+    function openModalOverlay(preferredFocusId = null) {
+      const modal = document.getElementById('modalOverlay');
+      const body = document.getElementById('modalBody');
+      if (!modal || !body) return;
+
+      const wasOpen = modal.classList.contains('open');
+      if (!wasOpen && document.activeElement && document.activeElement !== document.body) {
+        lastModalTriggerEl = document.activeElement;
+      }
+
+      const heading = body.querySelector('h1, h2, h3');
+      if (heading) {
+        if (!heading.id) heading.id = 'modalTitleHeading';
+        modal.setAttribute('aria-labelledby', heading.id);
+        modal.removeAttribute('aria-label');
+      } else {
+        modal.removeAttribute('aria-labelledby');
+        modal.setAttribute('aria-label', 'Diálogo');
+      }
+
+      modal.classList.add('open');
+      syncOverlayA11yState();
+
+      setTimeout(() => {
+        if (!modal.classList.contains('open')) return;
+        const target = preferredFocusId ? document.getElementById(preferredFocusId) : null;
+        if (target && typeof target.focus === 'function') {
+          target.focus();
+          return;
+        }
+        const focusables = getFocusableElements(body);
+        if (focusables.length > 0) focusables[0].focus();
+      }, 50);
+    }
 
     function openConfirmModal(title, message, onConfirm) {
       const modal = document.getElementById('modalOverlay');
@@ -5508,7 +5838,7 @@
         <h2 style="margin-bottom:0.75rem;">${escapeHtml(title)}</h2>
         <p style="color:var(--text-muted); margin-bottom:1.5rem; line-height:1.5;">${escapeHtml(message)}</p>
         <div style="display:flex; justify-content:flex-end; gap:0.75rem;">
-          <button type="button" class="btn-secondary" onclick="closeModal()">Cancelar</button>
+          <button type="button" class="btn-secondary" id="confirmModalCancelBtn" onclick="closeModal()">Cancelar</button>
           <button type="button" class="btn-danger" id="confirmModalActionBtn">Confirmar</button>
         </div>
       `;
@@ -5516,11 +5846,21 @@
         closeModal();
         onConfirm();
       };
-      modal.classList.add('open');
+      openModalOverlay('confirmModalCancelBtn');
     }
 
     function closeModal() {
-      document.getElementById('modalOverlay').classList.remove('open');
+      const modal = document.getElementById('modalOverlay');
+      const wasOpen = Boolean(modal && modal.classList.contains('open'));
+      if (modal) modal.classList.remove('open');
+      syncOverlayA11yState();
+      if (wasOpen && lastModalTriggerEl && lastModalTriggerEl.isConnected && typeof lastModalTriggerEl.focus === 'function') {
+        const toFocus = lastModalTriggerEl;
+        lastModalTriggerEl = null;
+        setTimeout(() => {
+          if (!toFocus.closest('[inert]')) toFocus.focus();
+        }, 20);
+      }
     }
 
     function openRulesModal(courseId) {
@@ -5549,10 +5889,10 @@
           </ul>
         </div>
         <div style="text-align:right;">
-          <button type="button" class="btn-primary" onclick="closeModal()">Entendido</button>
+          <button type="button" class="btn-primary" id="rulesModalCloseBtn" onclick="closeModal()">Entendido</button>
         </div>
       `;
-      modal.classList.add('open');
+      openModalOverlay('rulesModalCloseBtn');
     }
 
     document.getElementById('modalOverlay').addEventListener('click', (e) => {
@@ -5561,8 +5901,39 @@
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        closeModal();
-        closeSidebar();
+        const modal = document.getElementById('modalOverlay');
+        if (modal && modal.classList.contains('open')) {
+          closeModal();
+        } else {
+          closeSidebar(true);
+        }
+        return;
+      }
+      if (e.key === 'Tab') {
+        const modal = document.getElementById('modalOverlay');
+        const gate = document.getElementById('authGateOverlay');
+        let trapRoot = null;
+        if (modal && modal.classList.contains('open')) {
+          trapRoot = document.getElementById('modalBody');
+        } else if (gate && !gate.classList.contains('hidden')) {
+          trapRoot = document.getElementById('authBentoCard');
+        }
+        if (!trapRoot) return;
+        const focusables = getFocusableElements(trapRoot);
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey) {
+          if (document.activeElement === first || !trapRoot.contains(document.activeElement)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else {
+          if (document.activeElement === last || !trapRoot.contains(document.activeElement)) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
       }
     });
 
@@ -5608,7 +5979,7 @@
     function bindAuthEnterKeys() {
       const bindEnter = (id, fn) => {
         const el = document.getElementById(id);
-        if (!el) return;
+        if (!el || el.form) return;
         el.addEventListener('keydown', (e) => {
           if (e.key === 'Enter') fn();
         });
@@ -6062,6 +6433,7 @@
       }
       updateAccountHeaderButton();
       updateAdminHeaderButtonVisibility();
+      syncOverlayA11yState();
     }
 
     // ============ INTRO DE ENTRADA OPCIÓN 2 (DIAL + ESTELA LÍQUIDA) ============
@@ -6340,10 +6712,14 @@
       const isReg = mode === 'register';
       const tabLogin = document.getElementById('authTabLogin');
       const tabReg = document.getElementById('authTabRegister');
+      const tabPanel = document.getElementById('authTabPanel');
       tabLogin.classList.toggle('active', !isReg);
       tabReg.classList.toggle('active', isReg);
       tabLogin.setAttribute('aria-selected', String(!isReg));
       tabReg.setAttribute('aria-selected', String(isReg));
+      tabLogin.setAttribute('tabindex', isReg ? '-1' : '0');
+      tabReg.setAttribute('tabindex', isReg ? '0' : '-1');
+      if (tabPanel) tabPanel.setAttribute('aria-labelledby', isReg ? 'authTabRegister' : 'authTabLogin');
       document.getElementById('authConfirmGroup').style.display = isReg ? 'block' : 'none';
       document.getElementById('authStrengthWrap').style.display = isReg ? 'block' : 'none';
       document.getElementById('authForgotBtn').style.display = isReg ? 'none' : 'inline';
@@ -6353,6 +6729,17 @@
       document.getElementById('authInfoBox').style.display = 'none';
       document.getElementById('authPassInput').setAttribute('autocomplete', isReg ? 'new-password' : 'current-password');
       if (isReg) updateAuthPassStrength();
+    }
+
+    function handleAuthTabKeydown(e) {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'Home' && e.key !== 'End') return;
+      e.preventDefault();
+      let nextMode = authMode === 'register' ? 'login' : 'register';
+      if (e.key === 'Home') nextMode = 'login';
+      else if (e.key === 'End') nextMode = 'register';
+      switchAuthTab(nextMode);
+      const targetTab = document.getElementById(nextMode === 'register' ? 'authTabRegister' : 'authTabLogin');
+      if (targetTab) targetTab.focus();
     }
 
     function toggleAuthPassVis(inputId, btn) {
@@ -6777,22 +7164,31 @@
 
         <details style="margin-top:0.65rem; background:var(--surface-subtle); border:1px solid var(--border-color); border-radius:10px; padding:0.65rem 0.85rem;">
           <summary style="cursor:pointer; font-size:0.84rem; font-weight:700; color:var(--usm-green-text);">🔑 Cambiar contraseña y recifrar bóveda E2E</summary>
-          <div style="margin-top:0.6rem; display:grid; gap:0.5rem;">
-            <input type="password" class="form-input" id="chgPassCurrent" placeholder="Contraseña actual" autocomplete="current-password">
-            <input type="password" class="form-input" id="chgPassNew" placeholder="Nueva contraseña (mín. 8 caracteres)" autocomplete="new-password">
-            <input type="password" class="form-input" id="chgPassConfirm" placeholder="Confirmar nueva contraseña" autocomplete="new-password">
+          <form onsubmit="event.preventDefault(); submitChangePasswordAndReencrypt();" novalidate style="margin-top:0.6rem; display:grid; gap:0.5rem;">
+            <div>
+              <label class="form-label" for="chgPassCurrent" style="font-size:0.8rem;">Contraseña actual</label>
+              <input type="password" class="form-input" id="chgPassCurrent" placeholder="Contraseña actual" autocomplete="current-password">
+            </div>
+            <div>
+              <label class="form-label" for="chgPassNew" style="font-size:0.8rem;">Nueva contraseña</label>
+              <input type="password" class="form-input" id="chgPassNew" placeholder="Nueva contraseña (mín. 8 caracteres)" autocomplete="new-password">
+            </div>
+            <div>
+              <label class="form-label" for="chgPassConfirm" style="font-size:0.8rem;">Confirmar nueva contraseña</label>
+              <input type="password" class="form-input" id="chgPassConfirm" placeholder="Confirmar nueva contraseña" autocomplete="new-password">
+            </div>
             <div id="chgPassError" class="alert-box alert-error" style="display:none; margin:0;"></div>
-            <button type="button" class="btn-primary" id="chgPassSubmitBtn" style="font-size:0.82rem; padding:0.5rem 0.85rem;" onclick="submitChangePasswordAndReencrypt()">Actualizar contraseña y recifrar</button>
-          </div>
+            <button type="submit" class="btn-primary" id="chgPassSubmitBtn" style="font-size:0.82rem; padding:0.5rem 0.85rem;">Actualizar contraseña y recifrar</button>
+          </form>
         </details>
 
         <div style="display:flex; justify-content:flex-end; gap:0.65rem; flex-wrap:wrap; margin-top:1rem;">
-          <button type="button" class="btn-secondary" onclick="closeModal()">Cerrar</button>
+          <button type="button" class="btn-secondary" id="accountModalCloseBtn" onclick="closeModal()">Cerrar</button>
           <button type="button" class="btn-primary" onclick="manualCloudSyncFromModal()">Sincronizar ahora</button>
           <button type="button" class="btn-danger" onclick="logoutUser()">Cerrar sesión</button>
         </div>
       `;
-      modal.classList.add('open');
+      openModalOverlay('accountModalCloseBtn');
     }
 
     // ============ IMPORTADOR AUTOMÁTICO DE RAMOS Y HORARIOS (SOLO ADMIN) ============
@@ -6835,7 +7231,7 @@
         </p>
 
         <div id="importerStep1">
-          <div style="display:grid; grid-template-columns: 1.3fr 0.85fr 0.95fr; gap:0.6rem; margin-bottom:0.85rem;">
+          <div class="imp-step1-grid">
             <div class="form-group" style="margin:0;">
               <label class="form-label" for="impDocKindSelect">Tipo de importación</label>
               <select class="form-select" id="impDocKindSelect" onchange="importerDocKind = this.value; document.getElementById('impExtraLabel').textContent = this.value === 'consultations' ? 'Texto adicional opcional (listado de profesores/horarios)' : 'Texto adicional opcional (tabla o texto del programa)';">
@@ -6857,8 +7253,8 @@
             </div>
           </div>
 
-          <div class="doc-dropzone" id="docDropzone" onclick="document.getElementById('docFileInput').click()">
-            <div style="font-size:1.9rem; margin-bottom:0.35rem;">📥</div>
+          <div class="doc-dropzone" id="docDropzone" role="button" tabindex="0" aria-label="Haz clic o arrastra tus archivos aquí para importar (PDF, DOCX, TXT, MD, CSV)" onclick="document.getElementById('docFileInput').click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('docFileInput').click();}">
+            <div style="font-size:1.9rem; margin-bottom:0.35rem;" aria-hidden="true">📥</div>
             <div style="font-weight:700; color:var(--usm-green-text);">Haz clic o arrastra tus archivos aquí</div>
             <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">Soporta varios archivos a la vez (PDF, DOCX, TXT, MD, CSV)</div>
             <input type="file" id="docFileInput" multiple accept=".pdf,.docx,.txt,.md,.csv,.png,.jpg,.jpeg" style="display:none;" onchange="handleImporterFiles(this.files)">
@@ -6875,8 +7271,10 @@
             <p style="font-size:0.76rem; color:var(--text-muted); margin:0.5rem 0;">
               Si lo dejas vacío, se usa el lector automático integrado 100% gratis en tu navegador. Si ingresas tu propia API key de Google AI Studio, solo se guarda temporalmente en <em>sessionStorage</em> de esta pestaña (nunca se sube a Firebase ni a GitHub).
             </p>
+            <label class="form-label" for="docGeminiKeyInput" style="font-size:0.78rem;">API Key de Gemini (opcional)</label>
             <input type="password" class="form-input" id="docGeminiKeyInput" placeholder="AIza... (opcional)" value="${escapeHtml(savedKey)}" oninput="sessionStorage.setItem('rumbo_gemini_key', this.value.trim())">
-            <input type="text" class="form-input" id="docGeminiModelInput" placeholder="Modelo Gemini" value="gemini-2.5-flash" style="margin-top:0.45rem; font-size:0.82rem;">
+            <label class="form-label" for="docGeminiModelInput" style="font-size:0.78rem; margin-top:0.45rem;">Modelo Gemini</label>
+            <input type="text" class="form-input" id="docGeminiModelInput" placeholder="Modelo Gemini" value="gemini-2.5-flash" style="font-size:0.82rem;">
           </details>
 
           <div id="importerStatusBox" class="alert-box alert-warn" style="display:none;"></div>
@@ -6891,7 +7289,7 @@
         <div id="importerStep2" style="display:none;"></div>
       `;
 
-      modal.classList.add('open');
+      openModalOverlay('impDocKindSelect');
 
       const dz = document.getElementById('docDropzone');
       if (dz) {
@@ -6925,7 +7323,7 @@
       box.innerHTML = importerFiles.map((f, idx) => `
         <span class="doc-file-chip">
           📎 ${escapeHtml(f.name)}
-          <button type="button" style="border:none; background:none; cursor:pointer; font-weight:800; color:var(--danger-text);" onclick="removeImporterFile(${idx})">×</button>
+          <button type="button" class="btn-chip-remove" title="Quitar archivo ${escapeHtml(f.name)}" aria-label="Quitar archivo ${escapeHtml(f.name)}" onclick="removeImporterFile(${idx})">×</button>
         </span>
       `).join('');
     }
@@ -7641,17 +8039,17 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
           ${importerParsedConsultations.map((c, idx) => {
             const rowSede = normalizeSedeValue(c.sede) || 'Casa Central';
             return `
-            <div style="background:var(--surface-subtle); border:1px solid var(--border-color); border-radius:10px; padding:0.65rem; margin-bottom:0.55rem; display:grid; grid-template-columns:1fr 1fr; gap:0.45rem;">
-              <input type="text" class="form-input" style="padding:0.35rem 0.5rem; font-size:0.8rem;" value="${escapeHtml(c.nombre)}" placeholder="Nombre profesor(a)" onchange="importerParsedConsultations[${idx}].nombre = this.value">
-              <input type="email" class="form-input" style="padding:0.35rem 0.5rem; font-size:0.8rem;" value="${escapeHtml(c.email)}" placeholder="correo@usm.cl" onchange="importerParsedConsultations[${idx}].email = this.value">
-              <input type="text" class="form-input" style="padding:0.35rem 0.5rem; font-size:0.8rem; text-transform:uppercase;" value="${escapeHtml(c.ramo)}" placeholder="Sigla (ej. MAT070)" onchange="importerParsedConsultations[${idx}].ramo = this.value.toUpperCase().trim()">
-              <select class="form-select" style="padding:0.35rem 0.5rem; font-size:0.8rem;" onchange="importerParsedConsultations[${idx}].sede = this.value">
+            <div class="imp-consult-row-grid">
+              <input type="text" class="form-input" aria-label="Nombre del profesor (fila ${idx + 1})" style="padding:0.35rem 0.5rem; font-size:0.8rem;" value="${escapeHtml(c.nombre)}" placeholder="Nombre profesor(a)" onchange="importerParsedConsultations[${idx}].nombre = this.value">
+              <input type="email" class="form-input" aria-label="Correo del profesor (fila ${idx + 1})" style="padding:0.35rem 0.5rem; font-size:0.8rem;" value="${escapeHtml(c.email)}" placeholder="correo@usm.cl" onchange="importerParsedConsultations[${idx}].email = this.value">
+              <input type="text" class="form-input" aria-label="Sigla del ramo (fila ${idx + 1})" style="padding:0.35rem 0.5rem; font-size:0.8rem; text-transform:uppercase;" value="${escapeHtml(c.ramo)}" placeholder="Sigla (ej. MAT070)" onchange="importerParsedConsultations[${idx}].ramo = this.value.toUpperCase().trim()">
+              <select class="form-select" aria-label="Sede USM (fila ${idx + 1})" style="padding:0.35rem 0.5rem; font-size:0.8rem;" onchange="importerParsedConsultations[${idx}].sede = this.value">
                 ${USM_SEDE_OPTIONS.map(opt => `<option value="${escapeHtml(opt.value)}" ${opt.value === rowSede ? 'selected' : ''}>${escapeHtml(opt.label)}</option>`).join('')}
               </select>
-              <input type="text" class="form-input" style="padding:0.35rem 0.5rem; font-size:0.8rem;" value="${escapeHtml(c.oficina)}" placeholder="Oficina (ej. A-157)" onchange="importerParsedConsultations[${idx}].oficina = this.value">
+              <input type="text" class="form-input" aria-label="Oficina o sala (fila ${idx + 1})" style="padding:0.35rem 0.5rem; font-size:0.8rem;" value="${escapeHtml(c.oficina)}" placeholder="Oficina (ej. A-157)" onchange="importerParsedConsultations[${idx}].oficina = this.value">
               <div style="display:flex; gap:0.35rem;">
-                <input type="text" class="form-input" style="flex:1; padding:0.35rem 0.5rem; font-size:0.8rem;" value="${escapeHtml(c.horario)}" placeholder="Horario de atención" onchange="importerParsedConsultations[${idx}].horario = this.value">
-                <button type="button" class="btn-danger" style="padding:0.3rem 0.5rem;" title="Quitar fila" onclick="importerParsedConsultations.splice(${idx}, 1); renderImporterConsultationsStep2();">×</button>
+                <input type="text" class="form-input" aria-label="Horario de atención (fila ${idx + 1})" style="flex:1; padding:0.35rem 0.5rem; font-size:0.8rem;" value="${escapeHtml(c.horario)}" placeholder="Horario de atención" onchange="importerParsedConsultations[${idx}].horario = this.value">
+                <button type="button" class="btn-danger" style="padding:0.3rem 0.5rem;" title="Quitar fila" aria-label="Quitar fila de ${escapeHtml(c.nombre || `profesor ${idx + 1}`)}" onclick="importerParsedConsultations.splice(${idx}, 1); renderImporterConsultationsStep2();">×</button>
               </div>
             </div>
           `;
@@ -7740,9 +8138,9 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
 
       step2.innerHTML = `
         <div class="doc-name-highlight">
-          <div style="font-weight:800; color:var(--usm-green-text); font-size:0.95rem; margin-bottom:0.4rem;">
+          <label for="impCourseName" style="display:block; font-weight:800; color:var(--usm-green-text); font-size:0.95rem; margin-bottom:0.4rem;">
             ✅ ¡Listo! Destino: <strong>${escapeHtml(importerTargetSemester || getAdminCatalogPeriod())}</strong> · Confirma el nombre del ramo:
-          </div>
+          </label>
           <input type="text" class="form-input" id="impCourseName" value="${escapeHtml(importerParsedData.name || '')}" placeholder="Ej: Física General Electromagnetismo" style="background:var(--surface-elevated); font-weight:600;">
         </div>
         ${importerParsedConsultations.length > 0 ? `
@@ -7752,7 +8150,7 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
           </div>
         ` : ''}
 
-        <div style="display:grid; grid-template-columns: 1fr 0.6fr 0.55fr; gap:0.65rem; margin-bottom:0.9rem;">
+        <div class="imp-step2-meta-grid">
           <div class="form-group" style="margin:0;">
             <label class="form-label" for="impCourseSigla">Sigla</label>
             <input type="text" class="form-input" id="impCourseSigla" value="${escapeHtml(importerParsedData.sigla)}" placeholder="FIS120" style="text-transform:uppercase;">
@@ -7778,11 +8176,11 @@ Incluye TODOS los certámenes, controles, tareas, laboratorios y controles de la
               <div style="font-weight:800; font-size:0.84rem; color:var(--usm-green-text); margin-bottom:0.45rem;">${escapeHtml(g.groupName)}</div>
               ${g.items.map((it, iIdx) => `
                 <div class="doc-preview-row">
-                  <input type="text" class="form-input" value="${escapeHtml(it.name)}" placeholder="Nombre" onchange="importerParsedData.evalGroups[${gIdx}].items[${iIdx}].name = this.value">
-                  <input type="number" step="0.01" class="form-input" value="${Number(it.weightPercent) || 0}" placeholder="%" oninput="updateImporterWeight(${gIdx}, ${iIdx}, this.value)">
-                  <input type="date" class="form-input" value="${escapeHtml(it.date || '')}" onchange="importerParsedData.evalGroups[${gIdx}].items[${iIdx}].date = this.value">
-                  <input type="number" min="0" max="100" step="0.1" class="form-input" value="${it.grade !== null && it.grade !== undefined ? it.grade : ''}" placeholder="Nota" onchange="importerParsedData.evalGroups[${gIdx}].items[${iIdx}].grade = this.value === '' ? null : Number(this.value)">
-                  <button type="button" class="btn-danger" style="padding:0.35rem 0.55rem;" onclick="removeImporterItem(${gIdx}, ${iIdx})">×</button>
+                  <input type="text" class="form-input" aria-label="Nombre de evaluación" value="${escapeHtml(it.name)}" placeholder="Nombre" onchange="importerParsedData.evalGroups[${gIdx}].items[${iIdx}].name = this.value">
+                  <input type="number" step="0.01" class="form-input" aria-label="Ponderación en porcentaje" value="${Number(it.weightPercent) || 0}" placeholder="%" oninput="updateImporterWeight(${gIdx}, ${iIdx}, this.value)">
+                  <input type="date" class="form-input" aria-label="Fecha de evaluación" value="${escapeHtml(it.date || '')}" onchange="importerParsedData.evalGroups[${gIdx}].items[${iIdx}].date = this.value">
+                  <input type="number" min="0" max="100" step="0.1" class="form-input" aria-label="Nota obtenida" value="${it.grade !== null && it.grade !== undefined ? it.grade : ''}" placeholder="Nota" onchange="importerParsedData.evalGroups[${gIdx}].items[${iIdx}].grade = this.value === '' ? null : Number(this.value)">
+                  <button type="button" class="btn-danger" style="padding:0.35rem 0.55rem;" title="Quitar evaluación" aria-label="Quitar evaluación ${escapeHtml(it.name || `fila ${iIdx + 1}`)}" onclick="removeImporterItem(${gIdx}, ${iIdx})">×</button>
                 </div>
               `).join('')}
             </div>
